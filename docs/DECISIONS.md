@@ -8,6 +8,9 @@ This is a lightweight decision log for choices that are easy to re-litigate. It 
 the decision, the reason, the alternatives considered, and the conditions that should
 trigger a new review. Add a new dated entry instead of silently changing a decision.
 
+This file records decisions, not live implementation status. For current benchmark
+coverage, see `README.md`, `src/data/benchmarks.json` and the adapter code.
+
 ## Index
 
 | # | Decision | Status | Date |
@@ -157,13 +160,13 @@ additional view, not a replacement.
 
 **Decision:** Start with these sources:
 
-| Benchmark | Source | Current state |
+| Benchmark | Source | Initial scope (2026-12-07) |
 | --- | --- | --- |
-| DeepSWE v1.1 | Fireworks Specialized Intelligence Index | top-10 snapshot wired in |
-| SWE-bench Verified | SWE-bench | definition ready, adapter pending |
-| LMArena Elo | LMArena | definition ready, adapter pending |
-| AIME 2026 | vendor reports / Artificial Analysis | definition ready, adapter pending |
-| GPQA Diamond | vendor reports / Artificial Analysis | definition ready, adapter pending |
+| DeepSWE v1.1 | Fireworks Specialized Intelligence Index | top-10 snapshot |
+| SWE-bench Verified | SWE-bench | definition + aliases; adapter tracked in code |
+| LMArena Elo | LMArena | definition + aliases; adapter tracked in code |
+| AIME 2026 | vendor reports / Artificial Analysis | definition + aliases; adapter tracked in code |
+| GPQA Diamond | vendor reports / Artificial Analysis | definition + aliases; adapter tracked in code |
 
 Rules:
 
