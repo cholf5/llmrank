@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """Sanity checks for the generated model snapshot and benchmark layer."""
 
 import json

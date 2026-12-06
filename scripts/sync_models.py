@@ -1,14 +1,13 @@
-#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build assets/data.js from the models.dev catalogue.
+"""Build src/data/models.json from the models.dev catalogue.
 
 Usage:
-    python3 build_data.py                 # downloads https://models.dev/api.json
-    python3 build_data.py api.json        # uses a local snapshot
-    python3 build_data.py --as-of 2026-12-06
+    python scripts/sync_models.py                 # downloads https://models.dev/api.json
+    python scripts/sync_models.py api.json        # uses a local snapshot
+    python scripts/sync_models.py --as-of 2026-12-06
 
-The output is a plain JS file (window.LADDER_DATA) so index.html also works
-when opened directly from disk (file://), without a web server.
+The output is JSON consumed by the React app at build time. The download is
+cached in .cache/api.json (gitignored).
 """
 
 import datetime
