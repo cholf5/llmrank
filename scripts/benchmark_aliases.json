@@ -1,0 +1,14 @@
+{
+  "deepswe-1.1": {
+    "Gemini 4 Carbon": "google/gemini-4-carbon",
+    "MiniMax M3.1 Flash": "minimax/MiniMax-M3.1-Flash",
+    "Claude Opus 5": "anthropic/claude-opus-5",
+    "Gemini 4 Hydrogen": "google/gemini-4-hydrogen",
+    "Qwen 4 Max": "alibaba/qwen4-max",
+    "GPT-6 Astra": "openai/gpt-6-astra",
+    "Kimi K3": "moonshotai/kimi-k3",
+    "DeepSeek V4.1 Flash (1017)": "deepseek/deepseek-v4.1-flash-1017",
+    "GPT-6.1 Sol": "openai/gpt-6.1-sol",
+    "Inkling 2 Small": "thinkingmachines/inkling-2-small"
+  }
+}

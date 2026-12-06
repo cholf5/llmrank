@@ -1,0 +1,69 @@
+import type { Model } from './types';
+
+export function clamp01(value: number): number {
+  return Math.max(0, Math.min(1, value));
+}
+
+export function logNorm(value: number | null | undefined, floor: number, ceiling: number): number {
+  if (!value || value <= 0) return 0;
+  return clamp01(Math.log10(Math.max(value, floor) / floor) / Math.log10(ceiling / floor));
+}
+
+function trimDecimal(value: string): string {
+  return value.includes('.') ? value.replace(/0+$/, '').replace(/\.$/, '') : value;
+}
+
+export function fmtTokens(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value) || value <= 0) return '—';
+  if (value >= 1e6) return `${trimDecimal((value / 1e6).toFixed(2))}M`;
+  if (value >= 1e3) return `${trimDecimal((value / 1e3).toFixed(value >= 1e5 ? 0 : 1))}K`;
+  return String(Math.round(value));
+}
+
+export function fmtPrice(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return '—';
+  if (value === 0) return '免费';
+  const raw =
+    value < 0.1 ? value.toFixed(4) : value < 1 ? value.toFixed(3) : value < 100 ? value.toFixed(2) : value.toFixed(0);
+  return `$${trimDecimal(raw)}`;
+}
+
+export function fmtX(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return '—';
+  if (value >= 100) return String(Math.round(value));
+  if (value >= 10) return value.toFixed(0);
+  if (value >= 1) return trimDecimal(value.toFixed(1));
+  return trimDecimal(value.toFixed(2));
+}
+
+export function fmtDate(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const date = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return '—';
+  return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export function fmtDateFull(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const date = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return '—';
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+    date.getDate(),
+  ).padStart(2, '0')}`;
+}
+
+export function fmtKnowledge(value: string | null | undefined): string {
+  return value ? String(value).replace('-', '.') : '—';
+}
+
+export function pricePair(model: Model): string {
+  if (model.costIn == null && model.costOut == null) return '—';
+  if (model.costIn === 0 && model.costOut === 0) return '免费';
+  return `${fmtPrice(model.costIn)} / ${fmtPrice(model.costOut)}`;
+}
+
+export function fmtBenchmark(value: number | null | undefined, unit: string): string {
+  if (value == null) return '—';
+  if (unit === 'Elo') return String(Math.round(value));
+  return `${value.toFixed(1)}${unit}`;
+}

@@ -1,0 +1,30 @@
+LLM Rank — third-party data notice
+
+Model metadata
+  Source: models.dev (https://models.dev)
+  API: https://models.dev/api.json
+  This project is not affiliated with models.dev. Model names, provider names and
+  trademarks belong to their respective owners. Review models.dev's own license and
+  terms before redistributing a snapshot.
+
+Benchmark scores
+  DeepSWE v1.1 — Fireworks Specialized Intelligence Index
+    https://fireworks.ai/specialized-intelligence-index/benchmarks/code-generation/deepswe-v1-1
+    Snapshot date: 2026-12-03 (top-10 rows, manually mapped).
+
+  SWE-bench Verified — SWE-bench
+    https://www.swebench.com/
+
+  LMArena Elo — LMArena
+    https://lmarena.ai/leaderboard
+
+  AIME 2026 / GPQA Diamond — vendor reports, aggregated by Artificial Analysis
+    https://artificialanalysis.ai/
+
+  Scores are cited as facts with source and date. Leaderboard layouts, descriptions and
+  other expressive content remain the property of their publishers. Do not scrape or
+  redistribute a source in bulk without checking its terms. Benchmark numbers from
+  different scaffolds, sampling settings or dataset versions are not directly comparable.
+
+Code
+  MIT License. See LICENSE.

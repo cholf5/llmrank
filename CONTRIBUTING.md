@@ -1,0 +1,46 @@
+# Contributing
+
+## Development
+
+```bash
+npm ci
+npm run dev
+npm run lint
+npm test
+npm run build
+```
+
+## Data changes
+
+- `src/data/models.json` is generated. Do not hand-edit it; run `python scripts/sync_models.py`.
+- `src/data/benchmarks.json` is the curated benchmark snapshot. Keep the shape:
+  `scores[modelId][benchmarkId] = number`.
+- `scripts/benchmark_aliases.json` maps leaderboard display names to canonical model ids.
+- Every benchmark score needs:
+  - source name and URL in the benchmark definition;
+  - a date (`updated`) or an explicit note that it is a vendor-reported number;
+  - a coverage status (`complete`, `partial`, `pending`);
+  - a scaffold/methodology note when the leaderboard provides one.
+- Run both validators before opening a PR:
+
+```bash
+python scripts/sync_benchmarks.py
+python scripts/validate_data.py
+```
+
+## Adding a benchmark
+
+1. Add a definition to `src/data/benchmarks.json` with `id`, `name`, `category`, `unit`,
+   `higherIsBetter`, `source`, `sourceUrl`, `updated`, `description`, `coverage`.
+2. Add scores keyed by canonical model id.
+3. Add alias mappings for the source's display names.
+4. Update `NOTICE` and the benchmark table in `README.md`.
+5. If the source has an API, add an adapter to `scripts/sync_benchmarks.py`; otherwise
+   document the manual curation step.
+
+## Pull requests
+
+- Keep the spec index and measured benchmark layers separate.
+- Missing data must render as `—` or `待同步`, never as zero.
+- Add or update a test when changing formatting, sorting or scoring logic.
+- Do not commit `.cache/`, `dist/`, `node_modules/` or `public/CNAME`.

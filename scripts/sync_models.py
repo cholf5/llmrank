@@ -1,0 +1,612 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Build assets/data.js from the models.dev catalogue.
+
+Usage:
+    python3 build_data.py                 # downloads https://models.dev/api.json
+    python3 build_data.py api.json        # uses a local snapshot
+    python3 build_data.py --as-of 2026-12-06
+
+The output is a plain JS file (window.LADDER_DATA) so index.html also works
+when opened directly from disk (file://), without a web server.
+"""
+
+import datetime
+import json
+import math
+import os
+import re
+import sys
+import urllib.request
+from bisect import bisect_left, bisect_right
+from collections import defaultdict
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "src", "data", "models.json")
+CACHE = os.path.join(ROOT, ".cache", "api.json")
+API_URL = "https://models.dev/api.json"
+
+# ---------------------------------------------------------------------------
+# Lab metadata (display name, monogram, accent colour)
+# ---------------------------------------------------------------------------
+LAB_META = {
+    "openai": ("OpenAI", "OA", "#10a37f"),
+    "anthropic": ("Anthropic", "AN", "#d97757"),
+    "google": ("Google", "GO", "#4285f4"),
+    "deepseek": ("DeepSeek", "DS", "#4d6bfe"),
+    "meta": ("Meta", "ME", "#0866ff"),
+    "mistral": ("Mistral", "MI", "#fa520f"),
+    "xai": ("xAI", "XA", "#cbd5e1"),
+    "alibaba": ("阿里云 Qwen", "QW", "#ff6a00"),
+    "moonshotai": ("月之暗面 Kimi", "KM", "#8b5cf6"),
+    "zhipuai": ("智谱 GLM", "GL", "#2563eb"),
+    "minimax": ("MiniMax", "MM", "#f43f5e"),
+    "nvidia": ("NVIDIA", "NV", "#76b900"),
+    "cohere": ("Cohere", "CO", "#39594d"),
+    "xiaomi": ("小米 MiMo", "XM", "#ff6900"),
+    "tencent": ("腾讯混元", "HY", "#00a4ff"),
+    "bytedance-seed": ("字节 Seed", "BD", "#325ab4"),
+    "stepfun": ("阶跃星辰", "SF", "#22c55e"),
+    "amazon": ("Amazon Nova", "AM", "#ff9900"),
+    "microsoft": ("Microsoft", "MS", "#00a4ef"),
+    "thinkingmachines": ("Thinking Machines", "TM", "#e11d48"),
+    "perplexity": ("Perplexity", "PX", "#20b8cd"),
+    "inclusionai": ("蚂蚁 InclusionAI", "IA", "#1677ff"),
+    "sakana": ("Sakana AI", "SA", "#f59e0b"),
+    "morph": ("Morph", "MO", "#a855f7"),
+    "writer": ("Writer", "WR", "#14b8a6"),
+    "upstage": ("Upstage", "UP", "#6366f1"),
+    "poolside": ("Poolside", "PO", "#84cc16"),
+    "inception": ("Inception", "IN", "#ec4899"),
+    "nousresearch": ("Nous Research", "NR", "#eab308"),
+    "arcee-ai": ("Arcee AI", "AR", "#06b6d4"),
+    "rekaai": ("Reka AI", "RK", "#f97316"),
+    "aleph-alpha": ("Aleph Alpha", "AA", "#7c3aed"),
+    "openbmb": ("OpenBMB", "OB", "#0ea5e9"),
+    "baai": ("BAAI", "BA", "#ef4444"),
+    "baidu": ("百度", "DU", "#2932e1"),
+    "baichuan": ("百川智能", "BC", "#f43f5e"),
+    "huawei": ("华为", "HW", "#cf0a2c"),
+    "liquid": ("Liquid AI", "LQ", "#22d3ee"),
+    "aion-labs": ("Aion Labs", "AL", "#a3e635"),
+    "swiss-ai": ("Swiss AI", "SW", "#dc2626"),
+    "ibm": ("IBM", "IB", "#0f62fe"),
+    "meituan": ("美团 LongCat", "MT", "#ffd100"),
+    "sarvam": ("Sarvam AI", "SV", "#f59e0b"),
+    "sdaia": ("SDAIA", "SD", "#10b981"),
+    "aisingapore": ("AI Singapore", "SG", "#ef4444"),
+    "trendyol": ("Trendyol", "TY", "#f97316"),
+    "meragpt": ("MeraGPT", "MG", "#8b5cf6"),
+    "reflection": ("Reflection", "RF", "#64748b"),
+    "unbiased": ("Unbiased", "UB", "#14b8a6"),
+    "vispark": ("Vispark", "VP", "#f472b6"),
+    "quiverai": ("QuiverAI", "QV", "#06b6d4"),
+    "substrate-ai": ("Substrate AI", "SB", "#84cc16"),
+    "subquadratic": ("Subquadratic", "SQ", "#e879f9"),
+    "paperinstruments": ("Paper Instruments", "PI", "#fb923c"),
+    "fireworks": ("Fireworks", "FW", "#f97316"),
+    "recursive": ("Recursive", "RC", "#a78bfa"),
+    "motif-technologies": ("Motif", "MF", "#2dd4bf"),
+    "allenai": ("Allen AI", "AI2", "#38bdf8"),
+    "mixedbread": ("Mixedbread", "MB", "#fbbf24"),
+    "moondream": ("Moondream", "MD", "#f472b6"),
+    "vivgrid": ("Vivgrid", "VV", "#60a5fa"),
+    "lightonai": ("LightOn", "LO", "#f59e0b"),
+    "ricursiveai": ("Ricursive AI", "RI", "#a78bfa"),
+    "deepreinforce": ("DeepReinforce", "DR", "#0ea5e9"),
+    "paddlepaddle": ("PaddlePaddle", "PP", "#0284c7"),
+    "particle-ai": ("Particle AI", "PA", "#f43f5e"),
+    "mindlab": ("MindLab", "ML", "#ec4899"),
+}
+
+PALETTE = [
+    "#38bdf8", "#a78bfa", "#fb7185", "#34d399", "#fbbf24", "#f472b6",
+    "#60a5fa", "#c084fc", "#4ade80", "#fb923c", "#e879f9", "#2dd4bf",
+]
+
+# Providers whose listings make good canonical representatives when the lab
+# itself has no provider entry in models.dev.
+PROVIDER_PRIORITY = [
+    "openrouter", "vercel", "nano-gpt", "llmgateway-providers", "llmgateway",
+    "kilo", "poe", "aimlapi", "fireworks-ai", "togetherai", "deepinfra",
+    "groq", "azure", "amazon-bedrock", "google-vertex", "huggingface",
+]
+
+# These labs publish stylised/roleplay merges or narrow tool models rather than
+# foundation models, which would add noise to a general capability ladder.
+EXCLUDED_LABS = {
+    "relace", "perceptron", "pipecat-ai", "inference-net", "opendatalab",
+    "thedrummer", "sao10k", "gryphe", "cognitivecomputations",
+    "anthracite-org", "mancer", "undi95", "radixark", "elorian-labs",
+    "tngtech",
+}
+
+NAME_PREFIX = re.compile(
+    r"^(?:Anthropic|OpenAI|Google|Meta|Mistral|DeepSeek|Alibaba|Qwen/|Qwen|xAI|X\.AI|"
+    r"Z\.AI|ZAI|MiniMax|Moonshot\s*AI|NVIDIA|Cohere|Amazon|Microsoft|Tencent|"
+    r"ByteDance|Sakana\s*AI|Thinking\s*Machines|Perplexity|Upstage|InclusionAI|"
+    r"IBM|Writer|Morph|Poolside|AionLabs|Aion\s*Labs|TheDrummer|Sao10K|Relace|"
+    r"Perceptron|Inference\.net|Particle\s*AI|LiquidAI|Elorian|Venice)\s*:\s*",
+    re.IGNORECASE,
+)
+NAME_SUFFIX = re.compile(
+    r"\s*(?:\((?:free|latest|\$+)\)|\[(?:free|beta)\]|\bfree\b|\bfree\s*$|\$\$\$\$)\s*$",
+    re.IGNORECASE,
+)
+LAB_PAREN = re.compile(r"\s*\([^)]*\b(?:AI|Labs)\b[^)]*\)\s*$", re.IGNORECASE)
+CHANNEL_PAREN = re.compile(r"\s*\([^()]*(?:\([^()]*\))?[^()]*\)\s*$")
+CHANNEL_WORDS = re.compile(
+    r"(Alibaba Cloud|Tencent Cloud|Perplexity|Sakana\s*AI|Vertex\s*AI|Azure|AWS|"
+    r"OpenRouter|Google\s*Cloud|Cloud)",
+    re.IGNORECASE,
+)
+
+# Non-conversational / specialist models are not part of the general ladder.
+BAD_NAME = re.compile(
+    r"(embed|rerank|moderation|\bguard\b|classif|detect|ocr|translat|voxtral|"
+    r"\btts\b|whisper|speech|\baudio\b|video|\bimage\b|computer[\s-]*use|realtime|"
+    r"\blive\b|character|health|qwen-mt|phone|lyria|restyler|robotic|"
+    r"safety|calibration|bevformer|streampetr|sparsedrive|paligemma)",
+    re.IGNORECASE,
+)
+BAD_TYPES = {"embedding", "image", "video", "speech", "transcription", "reranking"}
+
+
+def clean_name(name):
+    text = (name or "").strip()
+    text = NAME_PREFIX.sub("", text)
+    text = re.sub(r"^[A-Za-z][A-Za-z0-9_.-]*/", "", text)
+    text = LAB_PAREN.sub("", text)
+    while True:
+        match = CHANNEL_PAREN.search(text)
+        if not match or not CHANNEL_WORDS.search(match.group(0)):
+            break
+        text = text[:match.start()].rstrip()
+    text = NAME_SUFFIX.sub("", text)
+    text = re.sub(r"\s+", " ", text).strip(" -–—")
+    return text or (name or "").strip()
+
+
+def norm_name(name):
+    return re.sub(r"[^a-z0-9]+", "", (name or "").lower())
+
+
+def clamp01(value):
+    return max(0.0, min(1.0, value))
+
+
+def log_norm(value, floor, ceiling):
+    """Map value onto 0..1 on a log scale."""
+    if not value or value <= 0:
+        return 0.0
+    return clamp01(
+        math.log10(max(value, floor) / floor) / math.log10(ceiling / floor)
+    )
+
+
+def blended_price(cost):
+    if not cost:
+        return None
+    inp, out = cost.get("input"), cost.get("output")
+    if inp is None and out is None:
+        return None
+    if inp is None:
+        inp = out
+    if out is None:
+        out = inp
+    return (inp * 3 + out) / 4
+
+
+def parse_date(value, fallback):
+    if not value:
+        return fallback
+    try:
+        return datetime.date.fromisoformat(str(value)[:10])
+    except ValueError:
+        return fallback
+
+
+def parse_knowledge(value):
+    if not value:
+        return None
+    text = str(value)
+    if len(text) == 7:
+        text += "-01"
+    elif len(text) == 4:
+        text += "-01-01"
+    try:
+        return datetime.date.fromisoformat(text[:10])
+    except ValueError:
+        return None
+
+
+def load_source(argv):
+    args = argv[1:]
+    path = None
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if arg == "--as-of":
+            index += 2
+            continue
+        if arg.startswith("--"):
+            index += 1
+            continue
+        path = arg
+        index += 1
+    path = path or CACHE
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    print("Downloading", API_URL, "...")
+    with urllib.request.urlopen(API_URL, timeout=120) as resp:
+        raw = resp.read()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as fh:
+        fh.write(raw)
+    return json.loads(raw.decode("utf-8"))
+
+
+def main():
+    as_of = datetime.date.today()
+    for i, arg in enumerate(sys.argv):
+        if arg == "--as-of" and i + 1 < len(sys.argv):
+            as_of = datetime.date.fromisoformat(sys.argv[i + 1])
+
+    data = load_source(sys.argv)
+    print("providers:", len(data))
+
+    owners = set()
+    for pid, provider in data.items():
+        for model in provider.get("models", {}).values():
+            canon = model.get("canonical_model_id") or ""
+            if canon.startswith(pid + "/"):
+                owners.add(pid)
+                break
+    print("owner providers:", len(owners))
+
+    providers_by_canon = defaultdict(set)
+    providers_by_name = defaultdict(set)
+    for pid, provider in data.items():
+        for mid, model in provider.get("models", {}).items():
+            canon = model.get("canonical_model_id")
+            if canon:
+                providers_by_canon[canon].add(pid)
+            providers_by_name[norm_name(clean_name(model.get("name")))].add(pid)
+
+    groups = defaultdict(list)
+    for pid, provider in data.items():
+        for mid, model in provider.get("models", {}).items():
+            modalities = model.get("modalities") or {}
+            if "text" not in (modalities.get("output") or []):
+                continue
+            if model.get("type") in BAD_TYPES:
+                continue
+            item = dict(model)
+            item["_clean"] = clean_name(model.get("name"))
+            canon = model.get("canonical_model_id")
+            if canon:
+                groups[canon].append((pid, mid, item))
+            elif pid in owners:
+                groups["name:" + norm_name(item["_clean"])].append((pid, mid, item))
+
+    # Fold canonical-less owner entries into a canonical group with the same
+    # display name (e.g. OpenAI's gpt-5.5-pro alias).
+    name_to_canon = {}
+    for key, items in groups.items():
+        if not key.startswith("name:"):
+            name_to_canon.setdefault(norm_name(items[0][2]["_clean"]), key)
+    for key in list(groups):
+        if key.startswith("name:"):
+            target = name_to_canon.get(key[5:])
+            if target:
+                groups[target].extend(groups.pop(key))
+
+    # Consolidate canonical aliases that share the same lab and display name
+    # (e.g. anthropic/claude-haiku-4-5 and ...-20251001). Prefer the shorter
+    # canonical id as the surviving key.
+    consolidated = {}
+    for key in sorted(groups, key=lambda k: (k.startswith("name:"), len(k), k)):
+        items = groups[key]
+        canon = None if key.startswith("name:") else key
+        lab = canon.split("/")[0] if canon else items[0][0]
+        name_key = lab + "|" + norm_name(clean_name(items[0][2]["_clean"]))
+        if name_key in consolidated:
+            consolidated[name_key][1].extend(items)
+        else:
+            consolidated[name_key] = [key, items]
+    groups = {key: items for key, items in consolidated.values()}
+
+    priority = {pid: i for i, pid in enumerate(PROVIDER_PRIORITY)}
+    records = []
+
+    for key, items in groups.items():
+        canon = None if key.startswith("name:") else key
+        lab = canon.split("/")[0] if canon else items[0][0]
+        if lab in EXCLUDED_LABS:
+            continue
+
+        # Drop groups that only contain deprecated entries, otherwise prefer a
+        # still-supported provider listing.
+        items = [i for i in items if i[2].get("status") != "deprecated"] or items
+        if all(i[2].get("status") == "deprecated" for i in items):
+            continue
+
+        # Pick a representative listing.
+        def rep_key(item):
+            pid, mid, model = item
+            cost = model.get("cost") or {}
+            limits = model.get("limit") or {}
+            own = 1 if pid == lab else 0
+            complete = (
+                (1 if cost.get("input") is not None else 0)
+                + (1 if cost.get("output") is not None else 0)
+                + (1 if limits.get("context") else 0)
+                + (1 if model.get("knowledge") else 0)
+            )
+            return (own, complete, -priority.get(pid, 999), model.get("last_updated") or "")
+
+        items.sort(key=rep_key, reverse=True)
+        pid, mid, model = items[0]
+        name = model["_clean"]
+        if BAD_NAME.search(name) or name.lower() in {"auto", "restyler 1"}:
+            continue
+
+        limits = model.get("limit") or {}
+        ctx = int(limits.get("context") or 0)
+        out = int(limits.get("output") or 0)
+        cost = model.get("cost") or {}
+        cost_in = cost.get("input")
+        cost_out = cost.get("output")
+        cost_cache = cost.get("cache_read")
+        blend = blended_price(cost)
+
+        if ctx <= 0 and out <= 0:
+            continue
+
+        modalities = model.get("modalities") or {}
+        modalities_in = modalities.get("input") or []
+        modalities_out = modalities.get("output") or []
+        reasoning_opts = sorted(
+            {r.get("type") for r in (model.get("reasoning_options") or []) if r.get("type")}
+        )
+
+        release = parse_date(model.get("release_date"), datetime.date(2024, 1, 1))
+        updated = model.get("last_updated")
+        knowledge_date = parse_knowledge(model.get("knowledge"))
+
+        # Coverage across every provider in the catalogue.
+        coverage = set(providers_by_canon.get(canon, set())) if canon else set()
+        coverage |= set(providers_by_name.get(norm_name(name), set()))
+        coverage |= {i[0] for i in items}
+        coverage.discard(None)
+
+        score, parts = score_model(
+            ctx=ctx,
+            out=out,
+            blend=blend,
+            release=release,
+            reasoning=bool(model.get("reasoning")),
+            tool=bool(model.get("tool_call")),
+            structured=bool(model.get("structured_output")),
+            vision="image" in modalities_in,
+            knowledge=knowledge_date,
+            providers=len(coverage),
+            as_of=as_of,
+        )
+
+        record = {
+            "id": canon or (lab + "/" + mid),
+            "name": name,
+            "lab": lab,
+            "family": model.get("family"),
+            "desc": re.sub(r"\s+", " ", model.get("description") or "").strip()[:400],
+            "ctx": ctx,
+            "out": out,
+            "costIn": cost_in,
+            "costOut": cost_out,
+            "costCache": cost_cache,
+            "blend": round(blend, 4) if blend is not None else None,
+            "reasoning": bool(model.get("reasoning")),
+            "tool": bool(model.get("tool_call")),
+            "structured": bool(model.get("structured_output")),
+            "vision": "image" in modalities_in,
+            "open": bool(model.get("open_weights")),
+            "knowledge": model.get("knowledge"),
+            "release": model.get("release_date"),
+            "updated": updated,
+            "status": model.get("status"),
+            "modalities": modalities_in,
+            "outModalities": modalities_out,
+            "reasoningOptions": reasoning_opts,
+            "temperature": model.get("temperature"),
+            "providers": len(coverage),
+            "score": score,
+            "parts": parts,
+            "canonical": canon,
+            "path": canon or (pid + "/" + mid),
+            "repProvider": pid,
+            "repProviderName": data[pid].get("name") or pid,
+        }
+        records.append(record)
+
+    # Final guard: never show two rows with the same lab + display name.
+    # Canonical aliases (dated ids, spaced/hyphenated names) can slip past the
+    # grouping pass, so pick the most complete/representative listing once more.
+    def record_quality(item):
+        return (
+            1 if item["canonical"] else 0,
+            1 if item["costIn"] is not None and item["costOut"] is not None else 0,
+            item["providers"],
+            item["ctx"],
+            item["out"],
+            -(item["blend"] if item["blend"] is not None else 1e9),
+            item["release"] or "",
+        )
+
+    deduped = {}
+    for record in records:
+        key = (record["lab"], norm_name(record["name"]))
+        existing = deduped.get(key)
+        if existing is None or record_quality(record) > record_quality(existing):
+            deduped[key] = record
+    records = list(deduped.values())
+
+    # The same canonical id can also arrive once from a canonical group and
+    # once from a provider-specific alias group; keep one stable row per id.
+    by_id = {}
+    for record in records:
+        existing = by_id.get(record["id"])
+        if existing is None or record_quality(record) > record_quality(existing):
+            by_id[record["id"]] = record
+    records = list(by_id.values())
+
+    # ---- value score (capability per dollar) --------------------------------
+    perf_values = []
+    for record in records:
+        perf = performance_score(record, as_of)
+        record["_perf"] = perf
+        if record["blend"] is not None:
+            value_raw = perf / max(record["blend"], 0.05)
+            record["_valueRaw"] = value_raw
+            perf_values.append(value_raw)
+
+    perf_values.sort()
+    median = perf_values[len(perf_values) // 2] if perf_values else 1.0
+
+    for record in records:
+        raw = record.pop("_valueRaw", None)
+        record.pop("_perf", None)
+        if raw is None:
+            record["value"] = 0.0
+            record["valueX"] = None
+        else:
+            # Percentile rank on capability-per-dollar (ties share a midpoint).
+            lo = bisect_left(perf_values, raw)
+            hi = bisect_right(perf_values, raw)
+            record["value"] = round(
+                100.0 * ((lo + hi) / 2.0) / max(1, len(perf_values)), 1
+            )
+            record["valueX"] = round(raw / median, 2) if median else None
+
+    records.sort(key=lambda r: (-r["score"], r["name"].lower()))
+
+    # ---- lab metadata for the labs that survived ---------------------------
+    labs = {}
+    fallback_colors = {}
+    all_labs = sorted({r["lab"] for r in records})
+    for index, lab in enumerate(all_labs):
+        if lab in LAB_META:
+            name, code, color = LAB_META[lab]
+        else:
+            name = lab.replace("-", " ").replace("_", " ").title()
+            code = re.sub(r"[^A-Za-z0-9]", "", name)[:2].upper() or "??"
+            color = PALETTE[index % len(PALETTE)]
+        labs[lab] = {"name": name, "code": code, "color": color}
+        fallback_colors[lab] = color
+
+    free_count = sum(1 for r in records if r["blend"] == 0)
+    open_count = sum(1 for r in records if r["open"])
+    longest = max((r["ctx"] for r in records), default=0)
+
+    payload = {
+        "asOf": as_of.isoformat(),
+        "source": "https://models.dev",
+        "counts": {
+            "models": len(records),
+            "labs": len(all_labs),
+            "providers": len(data),
+            "free": free_count,
+            "open": open_count,
+            "longestContext": longest,
+        },
+        "labs": labs,
+        "models": records,
+    }
+
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, ensure_ascii=False, indent=2)
+        fh.write("\n")
+
+    print("models:", len(records), "labs:", len(all_labs), "free:", free_count)
+    print("longest context:", longest)
+    print("wrote", OUT)
+    print("\nTop 15:")
+    for r in records[:15]:
+        print(
+            f"  {r['score']:5.1f}  {labs[r['lab']]['name']:<18} {r['name']:<36}"
+            f" ctx={r['ctx']:<8} ${r['costIn']}/${r['costOut']}"
+        )
+
+
+def score_model(ctx, out, blend, release, reasoning, tool, structured, vision,
+                knowledge, providers, as_of):
+    ctx_n = log_norm(ctx, 16000, 1050000)
+    out_n = log_norm(out, 4000, 131072)
+    if blend is None:
+        price_n = 0.35  # neutral when a price is not published
+    else:
+        price_n = log_norm(max(blend, 0.01), 0.05, 100)
+    rec_n = clamp01(
+        (release - datetime.date(2024, 6, 1)).days
+        / max(1, (as_of - datetime.date(2024, 6, 1)).days)
+    )
+    know_n = 0.0
+    if knowledge:
+        know_n = clamp01(
+            (knowledge - datetime.date(2024, 1, 1)).days
+            / max(1, (as_of - datetime.date(2024, 1, 1)).days)
+        )
+    eco_n = clamp01(math.log10(max(providers, 1)) / math.log10(200))
+
+    parts = {
+        "ctx": round(ctx_n * 0.24 * 100, 1),
+        "out": round(out_n * 0.12 * 100, 1),
+        "price": round(price_n * 0.22 * 100, 1),
+        "recency": round(rec_n * 0.10 * 100, 1),
+        "caps": round(
+            (0.10 * reasoning + 0.06 * tool + 0.04 * structured + 0.04 * vision) * 100,
+            1,
+        ),
+        "knowledge": round(know_n * 0.04 * 100, 1),
+        "ecosystem": round(eco_n * 0.04 * 100, 1),
+    }
+    return round(sum(parts.values()), 1), parts
+
+
+def performance_score(record, as_of):
+    """Capability-only score (no price) used for the value ratio."""
+    ctx_n = log_norm(record["ctx"], 16000, 1050000)
+    out_n = log_norm(record["out"], 4000, 131072)
+    release = parse_date(record["release"], datetime.date(2024, 1, 1))
+    rec_n = clamp01(
+        (release - datetime.date(2024, 6, 1)).days
+        / max(1, (as_of - datetime.date(2024, 6, 1)).days)
+    )
+    knowledge = parse_knowledge(record["knowledge"])
+    know_n = 0.0
+    if knowledge:
+        know_n = clamp01(
+            (knowledge - datetime.date(2024, 1, 1)).days
+            / max(1, (as_of - datetime.date(2024, 1, 1)).days)
+        )
+    eco_n = clamp01(math.log10(max(record["providers"], 1)) / math.log10(200))
+    cap_n = (
+        (1 if record["reasoning"] else 0)
+        + (1 if record["tool"] else 0)
+        + (1 if record["structured"] else 0)
+        + (1 if record["vision"] else 0)
+    ) / 4.0
+    return 100 * (
+        0.34 * ctx_n
+        + 0.22 * out_n
+        + 0.14 * rec_n
+        + 0.12 * cap_n
+        + 0.10 * know_n
+        + 0.08 * eco_n
+    )
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,152 @@
+# LLM Rank
+
+Open-source LLM leaderboard and comparison, built on [models.dev](https://models.dev) specs plus independent benchmark data. The Chinese name is **LLM 天梯榜**.
+
+> Specs and prices are useful, but they are not capability. LLM Rank keeps the **spec index** and **measured benchmark** layers separate, and shows `—` instead of inventing a score.
+
+## Features
+
+- **Ladder views** — spec index (T0–T5) and value (S–D), plus context, output, input price, output price, release date and provider coverage.
+- **Measured capability** — DeepSWE v1.1 is wired into the ladder, detail drawer and comparison table. SWE-bench Verified, LMArena Elo, AIME and GPQA definitions are ready for adapters.
+- **Filters** — lab, blended price band, reasoning / tools / vision / open weights, and keyword search.
+- **Compare up to 4 models** — radar profile, benchmark row, best-value highlighting and deltas against a reference model.
+- **Detail drawer** — score composition, specs, benchmark provenance, modalities and capabilities.
+- **Shareable state** — metric, lab, query, price band, capability filters and selected models live in the URL hash.
+- **Static by design** — no backend, no database, deployable to GitHub Pages or any static host.
+
+## Quick start
+
+```bash
+npm ci
+npm run dev          # http://localhost:5173
+npm run build        # dist/
+npm test
+npm run lint
+```
+
+Python 3.10+ is required only for data scripts. They use the standard library.
+
+## Data
+
+```
+src/data/models.json       generated from models.dev/api.json
+src/data/benchmarks.json   benchmark definitions + curated scores
+scripts/sync_models.py     fetch, dedupe, score and write models.json
+scripts/sync_benchmarks.py validate the benchmark snapshot
+scripts/validate_data.py   schema and cross-reference checks
+```
+
+```bash
+python scripts/sync_models.py          # downloads models.dev/api.json into .cache/
+python scripts/sync_benchmarks.py
+python scripts/validate_data.py
+```
+
+Model rows are deduplicated by canonical id and lab + display name. Non-conversational
+models (image, video, audio, embeddings, rerankers, OCR, detection, moderation) are excluded.
+The current snapshot contains **471 general-purpose models, 62 labs and 327 providers**.
+
+### Benchmark coverage
+
+| Benchmark | Source | Status |
+| --- | --- | --- |
+| DeepSWE v1.1 | Fireworks SII | top-10 snapshot |
+| SWE-bench Verified | SWE-bench | adapter pending |
+| LMArena Elo | LMArena | adapter pending |
+| AIME 2026 | vendor reports / Artificial Analysis | adapter pending |
+| GPQA Diamond | vendor reports / Artificial Analysis | adapter pending |
+
+`src/data/benchmarks.json` stores definitions and scores keyed by canonical model id.
+`scripts/benchmark_aliases.json` maps leaderboard names to canonical ids. A score must
+carry its source and date; do not merge different scaffolds into one number.
+
+DeepSWE scores are currently a manually reviewed snapshot. To refresh them, update
+`src/data/benchmarks.json` or add a source adapter to `scripts/sync_benchmarks.py` after
+confirming the source's terms; the scheduled workflow deliberately does not scrape it.
+
+### Why no single “capability score” yet
+
+Benchmark coverage is sparse: only a few models appear on every leaderboard. Mixing a
+missing score into a composite index would silently punish models that have not been
+tested. Until coverage is broad enough, the ladder keeps the spec index separate and
+shows benchmark data as its own column, row and tab.
+
+## Scoring
+
+The spec index is a **selection aid derived from public metadata**, not a benchmark.
+Each component is normalised to 0–100 and weighted:
+
+| Component | Weight |
+| --- | ---: |
+| Context window | 24% |
+| Max output | 12% |
+| Price positioning | 22% |
+| Recency | 10% |
+| Capabilities (reasoning 10, tools 6, structured 4, vision 4) | 24% |
+| Knowledge cutoff | 4% |
+| Provider ecosystem | 4% |
+
+Price positioning uses a log scale and is only a proxy for model class; more expensive
+does not automatically mean better. Value = capability score ÷ blended price, where
+blended price = (input × 3 + output) ÷ 4. Value is a percentile rank inside the dataset.
+
+## Data updates on GitHub Pages
+
+GitHub Pages is static, so data updates are build-time updates:
+
+1. `.github/workflows/update-data.yml` runs daily at 03:17 UTC, or on demand.
+2. It runs `sync_models.py`, validates the benchmark layer, runs tests, builds and deploys.
+3. If `src/data/*.json` changed, it commits the snapshot with `[skip ci]` for history.
+4. If validation fails, the workflow stops and the last successful deployment stays live.
+
+`.github/workflows/deploy.yml` handles normal pushes to `main`. `.github/workflows/ci.yml`
+runs lint, tests and build on pull requests.
+
+To avoid runtime CORS, rate limits and 6+ MB payloads, the browser never fetches the raw
+models.dev API. The generated JSON is bundled at build time.
+
+## Deployment
+
+The Vite `base` is `./`, so the same build works at `username.github.io/llm-rank/` and
+on a custom domain. To use a custom domain:
+
+```bash
+cp public/CNAME.example public/CNAME
+# edit public/CNAME, e.g. llmrank.io
+```
+
+Then configure the domain in GitHub Pages. DNS and HTTPS are handled by GitHub.
+
+## Project structure
+
+```
+src/
+  components/     React components (ladder, compare, detail, about)
+  data/           generated models snapshot + benchmark snapshot
+  lib/            types, formatting, metrics, tiers
+  App.tsx         state, filtering, URL hash, modals
+scripts/          Python data pipeline
+.github/          CI, Pages deploy and scheduled data refresh
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Benchmark additions need a source URL, a date,
+a coverage note and an alias mapping; please do not add a score without provenance.
+
+## License and attribution
+
+Code is MIT licensed. Model metadata comes from models.dev; benchmark scores are cited
+from their respective sources. See [NOTICE](NOTICE). This project is not affiliated with
+models.dev, Fireworks, SWE-bench, LMArena, Artificial Analysis or any model provider.
+
+## 中文简介
+
+**LLM Rank / LLM 天梯榜** 是一个开源的大模型排行榜与对比工具。规格数据来自
+models.dev，实测能力单独接入 DeepSWE 等 benchmark，缺失数据不会伪造。
+
+- `npm ci && npm run dev` 本地开发
+- `npm test` / `npm run lint` 质量检查
+- `python scripts/sync_models.py` 更新模型快照
+- GitHub Actions 每天自动更新数据并部署到 Pages
+- 详见页面的「榜单说明」和 `src/data/benchmarks.json` 的 provenance 字段

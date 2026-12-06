@@ -1,0 +1,58 @@
+name: Refresh data
+
+on:
+  schedule:
+    # Daily at 03:17 UTC (11:17 Beijing). GitHub may delay scheduled runs.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - name: Sync models.dev snapshot
+        run: python scripts/sync_models.py
+      - name: Validate benchmark layer
+        run: python scripts/sync_benchmarks.py
+      - name: Validate data
+        run: python scripts/validate_data.py
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+      - name: Commit refreshed snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/models.json src/data/benchmarks.json
+          if git diff --cached --quiet; then
+            echo "No data changes."
+          else
+            git commit -m "chore(data): refresh snapshots [skip ci]"
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v4

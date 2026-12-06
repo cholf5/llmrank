@@ -1,0 +1,78 @@
+{
+  "asOf": "2026-12-06",
+  "notes": "DeepSWE v1.1 currently contains a manually reviewed top-10 snapshot. SWE-bench, LMArena, AIME and GPQA definitions are ready; their score adapters are pending. Scores are facts cited from the listed source and date, not re-run by this project.",
+  "benchmarks": [
+    {
+      "id": "deepswe-1.1",
+      "name": "DeepSWE v1.1",
+      "category": "coding",
+      "unit": "%",
+      "higherIsBetter": true,
+      "source": "Fireworks Specialized Intelligence Index",
+      "sourceUrl": "https://fireworks.ai/specialized-intelligence-index/benchmarks/code-generation/deepswe-v1-1",
+      "updated": "2026-12-03",
+      "description": "长链路调试任务：根因藏在可见症状的多层之外。avg@3，含 cost/task 与耗时。",
+      "coverage": "partial"
+    },
+    {
+      "id": "swe-bench-verified",
+      "name": "SWE-bench Verified",
+      "category": "coding",
+      "unit": "%",
+      "higherIsBetter": true,
+      "source": "SWE-bench",
+      "sourceUrl": "https://www.swebench.com/",
+      "updated": "",
+      "description": "500 个人工验证的 GitHub issue 修复任务。不同 scaffold 的结果不可直接比较。",
+      "coverage": "pending"
+    },
+    {
+      "id": "lmarena-elo",
+      "name": "LMArena Elo",
+      "category": "general",
+      "unit": "Elo",
+      "higherIsBetter": true,
+      "source": "LMArena",
+      "sourceUrl": "https://lmarena.ai/leaderboard",
+      "updated": "",
+      "description": "人类盲测偏好 Elo；偏体感，不等同于代码或数学能力。",
+      "coverage": "pending"
+    },
+    {
+      "id": "aime-2026",
+      "name": "AIME 2026",
+      "category": "reasoning",
+      "unit": "%",
+      "higherIsBetter": true,
+      "source": "Vendor reports / Artificial Analysis",
+      "sourceUrl": "https://artificialanalysis.ai/",
+      "updated": "",
+      "description": "竞赛数学；注意不同厂商的 sampling、工具调用和题集版本可能不同。",
+      "coverage": "pending"
+    },
+    {
+      "id": "gpqa-diamond",
+      "name": "GPQA Diamond",
+      "category": "reasoning",
+      "unit": "%",
+      "higherIsBetter": true,
+      "source": "Vendor reports / Artificial Analysis",
+      "sourceUrl": "https://artificialanalysis.ai/",
+      "updated": "",
+      "description": "研究生级科学问答；同样受 scaffold 与采样设置影响。",
+      "coverage": "pending"
+    }
+  ],
+  "scores": {
+    "google/gemini-4-carbon": { "deepswe-1.1": 75.5 },
+    "minimax/MiniMax-M3.1-Flash": { "deepswe-1.1": 73.2 },
+    "anthropic/claude-opus-5": { "deepswe-1.1": 72.3 },
+    "google/gemini-4-hydrogen": { "deepswe-1.1": 71.7 },
+    "alibaba/qwen4-max": { "deepswe-1.1": 71.1 },
+    "openai/gpt-6-astra": { "deepswe-1.1": 71.0 },
+    "moonshotai/kimi-k3": { "deepswe-1.1": 70.2 },
+    "deepseek/deepseek-v4.1-flash-1017": { "deepswe-1.1": 69.6 },
+    "openai/gpt-6.1-sol": { "deepswe-1.1": 69.3 },
+    "thinkingmachines/inkling-2-small": { "deepswe-1.1": 69.0 }
+  }
+}
