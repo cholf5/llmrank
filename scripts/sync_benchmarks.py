@@ -1,24 +1,72 @@
 # -*- coding: utf-8 -*-
-"""Validate and refresh benchmark data.
+"""Validate, refresh and merge the benchmark snapshot.
 
-Current state:
-- DeepSWE v1.1 has a manually reviewed top-10 snapshot in src/data/benchmarks.json.
-- SWE-bench / LMArena / AIME / GPQA definitions are present but their score
-  adapters are intentionally not automated yet. Add an adapter here when the
-  source's terms and data format are confirmed.
+Usage:
+    python scripts/sync_benchmarks.py                     # validate committed data
+    python scripts/sync_benchmarks.py --list              # show registered adapters
+    python scripts/sync_benchmarks.py --refresh           # refresh every adapter
+    python scripts/sync_benchmarks.py --refresh swe-bench-verified lmarena-elo
+    python scripts/sync_benchmarks.py --refresh --offline # use .cache/ only
+    python scripts/sync_benchmarks.py --refresh --dry-run # print without writing
 
-This script is safe to run in CI: it validates the committed snapshot and exits
-non-zero if a score points at an unknown model or an alias is broken.
+The default run is offline and safe for CI. ``--refresh`` downloads the source,
+normalizes it, maps leaderboard names to canonical model ids and rewrites
+``src/data/benchmarks.json``. A failed adapter, or one that produces no mapped
+scores, leaves the previous scores untouched.
+
+Adapters:
+    swe-bench-verified  official SWE-bench leaderboard JSON (mini-SWE-agent only)
+    lmarena-elo         LMArena text arena through the Hugging Face datasets API
+    aime-2026           Artificial Analysis API (ARTIFICIAL_ANALYSIS_API_KEY)
+    gpqa-diamond        Artificial Analysis API (ARTIFICIAL_ANALYSIS_API_KEY)
+
+Only the standard library is used. Raw payloads are cached in .cache/benchmarks/.
 """
 
+import argparse
+import datetime
 import json
+import math
 import os
+import re
 import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Tuple
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELS = os.path.join(ROOT, "src", "data", "models.json")
 BENCHMARKS = os.path.join(ROOT, "src", "data", "benchmarks.json")
 ALIASES = os.path.join(ROOT, "scripts", "benchmark_aliases.json")
+CACHE_DIR = os.path.join(ROOT, ".cache", "benchmarks")
+
+USER_AGENT = "llm-rank/0.1 (+https://github.com/makecindy/llm-rank)"
+HTTP_TIMEOUT = 150
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+NOTES = (
+    "DeepSWE v1.1 is a manually reviewed top-10 snapshot. SWE-bench Verified uses "
+    "one mini-SWE-agent major series (bash-only) at a time; LMArena uses the text "
+    "arena (style control, overall). AIME 2026 and GPQA Diamond refresh from the "
+    "Artificial Analysis API when ARTIFICIAL_ANALYSIS_API_KEY is set. Scores are "
+    "facts cited from the listed source and date, not re-run by this project."
+)
+
+
+class AdapterError(RuntimeError):
+    """The source responded, but its data could not be used."""
+
+
+class AdapterUnavailable(AdapterError):
+    """The adapter cannot run here (missing credential or cache)."""
+
+
+# ---------------------------------------------------------------------------
+# I/O helpers
+# ---------------------------------------------------------------------------
 
 
 def load(path):
@@ -26,49 +74,937 @@ def load(path):
         return json.load(fh)
 
 
-def main():
-    models = load(MODELS)
-    benchmarks = load(BENCHMARKS)
-    aliases = load(ALIASES)
-    model_ids = {m["id"] for m in models["models"]}
-    benchmark_ids = {b["id"] for b in benchmarks["benchmarks"]}
+def save(path, data):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=2)
+        fh.write("\n")
+    os.replace(tmp, path)
 
+
+def today():
+    return datetime.date.today().isoformat()
+
+
+def cache_file(name):
+    return os.path.join(CACHE_DIR, name + ".json")
+
+
+def read_cache(name):
+    """Return (payload, fetched_at). Missing or unreadable caches return (None, None)."""
+    path = cache_file(name)
+    if not os.path.exists(path):
+        return None, None
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return None, None
+    if isinstance(data, dict) and "payload" in data:
+        return data.get("payload"), data.get("fetchedAt")
+    return data, None
+
+
+def write_cache(name, payload, fetched_at):
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    path = cache_file(name)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(
+            {"fetchedAt": fetched_at, "payload": payload},
+            fh,
+            ensure_ascii=False,
+        )
+    os.replace(tmp, path)
+
+
+def http_json(url, headers=None, timeout=HTTP_TIMEOUT):
+    request_headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "application/json",
+        "Accept-Encoding": "identity",
+    }
+    if headers:
+        request_headers.update(headers)
+    request = urllib.request.Request(url, headers=request_headers)
+
+    last_error = None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                charset = response.headers.get_content_charset() or "utf-8"
+                return json.loads(response.read().decode(charset))
+        except urllib.error.HTTPError as exc:
+            last_error = exc
+            if exc.code in (429, 500, 502, 503, 504) and attempt < 2:
+                time.sleep(2 ** attempt)
+                continue
+            raise AdapterError("HTTP %s from %s" % (exc.code, url)) from exc
+        except (urllib.error.URLError, OSError, ValueError) as exc:
+            last_error = exc
+            if attempt < 2:
+                time.sleep(2 ** attempt)
+                continue
+            raise AdapterError("could not fetch %s: %s" % (url, exc)) from exc
+
+    raise AdapterError("could not fetch %s: %s" % (url, last_error))
+
+
+# ---------------------------------------------------------------------------
+# Leaderboard name normalization
+# ---------------------------------------------------------------------------
+
+# Parenthetical text is only treated as a run configuration when it contains a
+# real year or a known effort/context marker. Numeric tags such as (0324) are
+# model versions, not configurations, and must stay part of the name.
+CONFIG_WORDS = (
+    "high",
+    "max",
+    "thinking",
+    "reasoning",
+    "instant",
+    "minimal",
+    "medium",
+    "non-thinking",
+    "non-reasoning",
+    "effort",
+    "budget",
+)
+YEAR_RE = re.compile(r"(?:19|20)\d{2}")
+CONTEXT_RE = re.compile(r"\b\d+(?:\.\d+)?[km]\b", re.IGNORECASE)
+TRAILING_PAREN_RE = re.compile(r"\s*\(([^()]*)\)\s*$")
+
+
+def split_variant(name):
+    """Split ``Name (config)`` into ``(base, config)`` when config is a real run setting."""
+    match = TRAILING_PAREN_RE.search(name)
+    if not match:
+        return name.strip(), ""
+    detail = match.group(1)
+    low = detail.lower()
+    is_setting = (
+        YEAR_RE.search(low) is not None
+        or any(word in low for word in CONFIG_WORDS)
+        or CONTEXT_RE.search(low) is not None
+    )
+    if not is_setting:
+        return name.strip(), ""
+    return name[: match.start()].strip(), detail
+
+
+def normalize_tokens(value):
+    text = value.lower().replace("+", " plus ")
+    text = re.sub(r"(?<=[a-z])(?=[0-9])", " ", text)
+    text = re.sub(r"(?<=[0-9])(?=[a-z])", " ", text)
+    text = re.sub(r"[^a-z0-9.]+", " ", text)
+    tokens = [token.strip(".") for token in text.split()]
+    return tuple(sorted(token for token in tokens if token))
+
+
+def variant_rank(name):
+    """Lower is preferred when several rows describe the same canonical model."""
+    _base, detail = split_variant(name)
+    if not detail:
+        return 0
+    low = detail.lower()
+    if "non-thinking" in low or "non-reasoning" in low:
+        return 6
+    if "instant" in low:
+        return 7
+    if "minimal" in low:
+        return 8
+    if "xhigh" in low:
+        return 4
+    if "high" in low:
+        return 1
+    if "thinking" in low or "reasoning" in low:
+        return 2
+    if "max" in low:
+        return 3
+    if "medium" in low:
+        return 5
+    # A date-only parenthetical is effectively the plain model.
+    return 0.5
+
+
+def build_name_index(models):
+    """Map a normalized token set to a unique canonical model id.
+
+    Ambiguous token sets (for example two models whose display names normalize
+    to the same tokens) are dropped rather than guessed.
+    """
+    by_norm: Dict[Tuple[str, ...], Optional[str]] = {}
+    for model in models:
+        model_id = model.get("id")
+        if not model_id:
+            continue
+        keys = {
+            normalize_tokens(model.get("name") or ""),
+            normalize_tokens(model_id.split("/")[-1]),
+        }
+        for key in keys:
+            if not key:
+                continue
+            if key not in by_norm:
+                by_norm[key] = model_id
+            elif by_norm[key] != model_id:
+                by_norm[key] = None
+    return {key: value for key, value in by_norm.items() if value}
+
+
+def resolve_name(display_name, aliases, index):
+    if display_name in aliases:
+        return aliases[display_name], "alias"
+    for candidate in (display_name, split_variant(display_name)[0]):
+        model_id = index.get(normalize_tokens(candidate))
+        if model_id:
+            return model_id, "auto"
+    return None, None
+
+
+@dataclass
+class Candidate:
+    name: str
+    score: float
+    date: str
+    model_id: str
+    how: str
+
+
+def _candidate_key(candidate, prefer_score=False):
+    date_digits = re.sub(r"\D", "", candidate.date or "")
+    date_value = int(date_digits) if date_digits else 0
+    if prefer_score:
+        tail = (-candidate.score, variant_rank(candidate.name), -date_value)
+    else:
+        tail = (variant_rank(candidate.name), -candidate.score, -date_value)
+    return (0 if candidate.how == "alias" else 1,) + tail
+
+
+def select_scores(rows, aliases, index, no_auto=False, prefer_score=False):
+    """Resolve source rows and pick one configuration per canonical model.
+
+    ``rows`` is an iterable of ``(display_name, score, date)``. By default the
+    plain/default configuration wins; ``prefer_score`` chooses the strongest
+    published configuration instead (used by the Artificial Analysis adapter).
+    """
+    groups: Dict[str, List[Candidate]] = {}
+    unresolved: List[str] = []
+
+    for name, score, date in rows:
+        model_id, how = resolve_name(name, aliases, index)
+        if how == "auto" and no_auto:
+            model_id, how = None, None
+        if not model_id:
+            unresolved.append(name)
+            continue
+        groups.setdefault(model_id, []).append(
+            Candidate(name=name, score=float(score), date=date or "", model_id=model_id, how=how)
+        )
+
+    chosen = {}
+    for model_id, candidates in groups.items():
+        chosen[model_id] = sorted(
+            candidates, key=lambda candidate: _candidate_key(candidate, prefer_score)
+        )[0]
+
+    auto_matched = sum(1 for candidate in chosen.values() if candidate.how == "auto")
+
+    scores = {model_id: round(candidate.score, 1) for model_id, candidate in chosen.items()}
+    matches = {candidate.name: model_id for model_id, candidate in chosen.items()}
+    return scores, matches, unresolved, auto_matched
+
+
+# ---------------------------------------------------------------------------
+# Adapters
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class AdapterResult:
+    benchmark_id: str
+    scores: Dict[str, float] = field(default_factory=dict)
+    matches: Dict[str, str] = field(default_factory=dict)
+    updated: str = ""
+    source_rows: int = 0
+    unresolved: List[str] = field(default_factory=list)
+    auto_matched: int = 0
+    note: str = ""
+    skipped: bool = False
+    reason: str = ""
+
+
+class Adapter:
+    benchmark_id = ""
+    cache_name = ""
+    source_url = ""
+
+    def fetch(self):
+        raise NotImplementedError
+
+    def parse(self, payload, fetched_at, aliases, index, no_auto=False):
+        raise NotImplementedError
+
+
+class SweBenchAdapter(Adapter):
+    benchmark_id = "swe-bench-verified"
+    cache_name = "swe-bench-verified"
+    source_url = (
+        "https://raw.githubusercontent.com/SWE-bench/swe-bench.github.io/"
+        "master/data/leaderboards.json"
+    )
+
+    def fetch(self):
+        return http_json(self.source_url)
+
+    def parse(self, payload, fetched_at, aliases, index, no_auto=False):
+        leaderboards = payload.get("leaderboards") if isinstance(payload, dict) else None
+        if not isinstance(leaderboards, list):
+            raise AdapterError("SWE-bench payload has no 'leaderboards' list")
+
+        verified = None
+        for leaderboard in leaderboards:
+            if str(leaderboard.get("name") or "").strip().lower() == "verified":
+                verified = leaderboard
+                break
+        if verified is None:
+            raise AdapterError("SWE-bench payload has no Verified leaderboard")
+
+        results = verified.get("results") or []
+        mini = [row for row in results if row.get("agent") == "mini-SWE-agent"]
+        if not mini:
+            raise AdapterError("Verified leaderboard has no mini-SWE-agent rows")
+
+        by_major: Dict[int, List[dict]] = {}
+        for row in mini:
+            by_major.setdefault(_version_major(row.get("mini-swe-agent_version")), []).append(row)
+        major = max(by_major)
+        selected = by_major[major]
+
+        best: Dict[str, Tuple[tuple, str, dict]] = {}
+        for row in selected:
+            name = str(row.get("model_display") or "").strip()
+            resolved = row.get("resolved")
+            if not name or not isinstance(resolved, (int, float)):
+                continue
+            version = _version_tuple(row.get("mini-swe-agent_version"))
+            date = str(row.get("date") or "")
+            previous = best.get(name)
+            if previous is None or (version, date) > previous[:2]:
+                best[name] = (version, date, row)
+
+        rows = [
+            (name, float(record[2]["resolved"]), record[1])
+            for name, record in best.items()
+        ]
+        scores, matches, unresolved, auto_matched = select_scores(
+            rows, aliases, index, no_auto=no_auto
+        )
+        updated = max((record[1] for record in best.values()), default="")
+
+        return AdapterResult(
+            benchmark_id=self.benchmark_id,
+            scores=scores,
+            matches=matches,
+            updated=updated,
+            source_rows=len(selected),
+            unresolved=unresolved,
+            auto_matched=auto_matched,
+            note="mini-SWE-agent v%d.x bash-only; %d Verified rows in the latest major series"
+            % (major, len(selected)),
+        )
+
+
+class LmArenaAdapter(Adapter):
+    benchmark_id = "lmarena-elo"
+    cache_name = "lmarena-elo"
+    source_url = "https://arena.ai/leaderboard/text"
+    dataset = "lmarena-ai/leaderboard-dataset"
+    config = "text_style_control"
+    split = "latest"
+    category = "overall"
+    page_size = 100
+
+    def _url(self, offset):
+        params = {
+            "dataset": self.dataset,
+            "config": self.config,
+            "split": self.split,
+            "where": "\"category\"='%s'" % self.category,
+            "offset": offset,
+            "length": self.page_size,
+        }
+        return "https://datasets-server.huggingface.co/filter?" + urllib.parse.urlencode(params)
+
+    def fetch(self):
+        rows = []
+        total = None
+        offset = 0
+        while True:
+            payload = http_json(self._url(offset))
+            page = payload.get("rows") if isinstance(payload, dict) else None
+            if not isinstance(page, list):
+                raise AdapterError("LMArena response has no 'rows' list")
+            for item in page:
+                row = (
+                    item.get("row")
+                    if isinstance(item, dict) and isinstance(item.get("row"), dict)
+                    else item
+                )
+                if isinstance(row, dict):
+                    rows.append(row)
+            if total is None and isinstance(payload, dict):
+                total = payload.get("num_rows_total")
+            offset += len(page)
+            if not page:
+                break
+            if isinstance(total, int) and offset >= total:
+                break
+            if total is None and len(page) < self.page_size:
+                break
+            if offset > 50000:
+                raise AdapterError("LMArena pagination guard tripped")
+
+        if not rows:
+            raise AdapterError("LMArena returned no rows")
+        dates = [str(row.get("leaderboard_publish_date") or "") for row in rows]
+        return {
+            "rows": rows,
+            "num_rows_total": total if isinstance(total, int) else len(rows),
+            "publish_date": max(dates) if dates else "",
+        }
+
+    def parse(self, payload, fetched_at, aliases, index, no_auto=False):
+        rows = payload.get("rows") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            raise AdapterError("LMArena payload has no 'rows' list")
+
+        data = []
+        dates = []
+        for row in rows:
+            if str(row.get("category") or "").lower() != self.category:
+                continue
+            name = str(row.get("model_name") or "").strip()
+            rating = row.get("rating")
+            if not name or not isinstance(rating, (int, float)):
+                continue
+            date = str(row.get("leaderboard_publish_date") or "")
+            dates.append(date)
+            data.append((name, float(rating), date))
+
+        scores, matches, unresolved, auto_matched = select_scores(
+            data, aliases, index, no_auto=no_auto
+        )
+        updated = str(payload.get("publish_date") or "") or (max(dates) if dates else "")
+
+        return AdapterResult(
+            benchmark_id=self.benchmark_id,
+            scores=scores,
+            matches=matches,
+            updated=updated,
+            source_rows=len(data),
+            unresolved=unresolved,
+            auto_matched=auto_matched,
+            note="text arena, style control, overall; %s (%s)" % (self.dataset, self.split),
+        )
+
+
+class ArtificialAnalysisAdapter(Adapter):
+    source_url = "https://artificialanalysis.ai/data-api/docs"
+    default_api_url = "https://artificialanalysis.ai/api/v2/data/llms/models"
+
+    def __init__(self, benchmark_id, eval_keys):
+        self.benchmark_id = benchmark_id
+        self.eval_keys = eval_keys
+        # Both benchmarks are served by one API response.
+        self.cache_name = "artificial-analysis"
+
+    def fetch(self):
+        api_key = os.environ.get("ARTIFICIAL_ANALYSIS_API_KEY", "").strip()
+        if not api_key:
+            raise AdapterUnavailable(
+                "ARTIFICIAL_ANALYSIS_API_KEY is not set; see README for the free API key"
+            )
+        base = os.environ.get("ARTIFICIAL_ANALYSIS_API_URL", self.default_api_url).strip()
+        if not base:
+            raise AdapterUnavailable("ARTIFICIAL_ANALYSIS_API_URL is empty")
+
+        models = []
+        page = 1
+        while True:
+            url = base if page == 1 else _add_query(base, page=page)
+            payload = http_json(url, headers={"x-api-key": api_key})
+            data = payload.get("data") if isinstance(payload, dict) else payload
+            if not isinstance(data, list):
+                raise AdapterError("Artificial Analysis response has no model list")
+            models.extend(item for item in data if isinstance(item, dict))
+
+            pagination = payload.get("pagination") if isinstance(payload, dict) else None
+            if not isinstance(pagination, dict):
+                break
+            total_pages = pagination.get("total_pages")
+            has_more = pagination.get("has_more")
+            if isinstance(total_pages, int) and page < total_pages:
+                page += 1
+                continue
+            if has_more is True:
+                page += 1
+                if page > 200:
+                    raise AdapterError("Artificial Analysis pagination guard tripped")
+                continue
+            break
+
+        if not models:
+            raise AdapterError("Artificial Analysis returned no models")
+        return {"data": models, "fetched_at": today()}
+
+    def parse(self, payload, fetched_at, aliases, index, no_auto=False):
+        data = payload.get("data") if isinstance(payload, dict) else payload
+        if not isinstance(data, list):
+            raise AdapterError("Artificial Analysis payload has no model list")
+
+        rows = []
+        for model in data:
+            evaluations = model.get("evaluations")
+            if not isinstance(evaluations, dict):
+                continue
+            value = None
+            for key in self.eval_keys:
+                if key in evaluations:
+                    value = evaluations[key]
+                    break
+            if value is None:
+                continue
+            try:
+                score = _percent(value)
+            except (TypeError, ValueError):
+                continue
+            name = str(model.get("name") or model.get("slug") or "").strip()
+            if not name:
+                continue
+            rows.append((name, score, ""))
+
+        scores, matches, unresolved, auto_matched = select_scores(
+            rows, aliases, index, no_auto=no_auto, prefer_score=True
+        )
+        updated = str(payload.get("fetched_at") or "") or (fetched_at or today())
+        note = "Artificial Analysis evaluations: %s" % ", ".join(self.eval_keys)
+        if not rows and self.benchmark_id == "aime-2026":
+            note += "; no aime_2026 field found (the generic 'aime' field is AIME 2025)"
+
+        return AdapterResult(
+            benchmark_id=self.benchmark_id,
+            scores=scores,
+            matches=matches,
+            updated=updated,
+            source_rows=len(rows),
+            unresolved=unresolved,
+            auto_matched=auto_matched,
+            note=note,
+        )
+
+
+ADAPTERS = [
+    SweBenchAdapter(),
+    LmArenaAdapter(),
+    ArtificialAnalysisAdapter("aime-2026", ("aime_2026", "aime2026")),
+    ArtificialAnalysisAdapter("gpqa-diamond", ("gpqa_diamond", "gpqa")),
+]
+ADAPTER_BY_ID = {adapter.benchmark_id: adapter for adapter in ADAPTERS}
+
+
+def _version_major(version):
+    match = re.match(r"(\d+)", str(version or "0"))
+    return int(match.group(1)) if match else 0
+
+
+def _version_tuple(version):
+    parts = [int(part) for part in re.findall(r"\d+", str(version or ""))]
+    return tuple(parts) if parts else (0,)
+
+
+def _percent(value):
+    if isinstance(value, bool):
+        raise ValueError("boolean is not a score")
+    if not isinstance(value, (int, float)):
+        value = float(value)
+    value = float(value)
+    if not math.isfinite(value):
+        raise ValueError("non-finite score")
+    if 0.0 <= value <= 1.0:
+        value *= 100.0
+    if 0.0 <= value <= 100.0:
+        return round(value, 1)
+    raise ValueError("score outside 0..100")
+
+
+def _add_query(url, **params):
+    parts = urllib.parse.urlsplit(url)
+    query = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+    query.extend((key, str(value)) for key, value in params.items())
+    return urllib.parse.urlunsplit(
+        (parts.scheme, parts.netloc, parts.path, urllib.parse.urlencode(query), parts.fragment)
+    )
+
+
+# ---------------------------------------------------------------------------
+# Refresh orchestration
+# ---------------------------------------------------------------------------
+
+
+def load_payload(adapter, offline):
+    cached, cached_at = read_cache(adapter.cache_name)
+    if offline:
+        if cached is None:
+            raise AdapterUnavailable("no cached payload for %s" % adapter.cache_name)
+        return cached, cached_at
+
+    try:
+        payload = adapter.fetch()
+    except AdapterUnavailable as exc:
+        if cached is None:
+            raise
+        print("  warning: %s; using cache from %s" % (exc, cached_at or "unknown date"))
+        return cached, cached_at
+    except AdapterError as exc:
+        if cached is None:
+            raise
+        print("  warning: %s; using cache from %s" % (exc, cached_at or "unknown date"))
+        return cached, cached_at
+
+    fetched_at = today()
+    write_cache(adapter.cache_name, payload, fetched_at)
+    return payload, fetched_at
+
+
+def run_refresh(ids, aliases, index, offline=False, no_auto=False, strict=False):
+    results = []
+    strict_errors = []
+    memo: Dict[str, Tuple[object, str]] = {}
+
+    for benchmark_id in ids:
+        adapter = ADAPTER_BY_ID[benchmark_id]
+        try:
+            if adapter.cache_name not in memo:
+                memo[adapter.cache_name] = load_payload(adapter, offline)
+            payload, fetched_at = memo[adapter.cache_name]
+            result = adapter.parse(
+                payload,
+                fetched_at,
+                aliases.get(benchmark_id, {}),
+                index,
+                no_auto=no_auto,
+            )
+        except AdapterUnavailable as exc:
+            print("  skip %s: %s" % (benchmark_id, exc))
+            results.append(AdapterResult(benchmark_id, skipped=True, reason=str(exc)))
+            if strict:
+                strict_errors.append("%s: %s" % (benchmark_id, exc))
+            continue
+        except AdapterError as exc:
+            print("  error %s: %s" % (benchmark_id, exc))
+            results.append(AdapterResult(benchmark_id, skipped=True, reason=str(exc)))
+            if strict:
+                strict_errors.append("%s: %s" % (benchmark_id, exc))
+            continue
+        results.append(result)
+
+    return results, strict_errors
+
+
+def apply_results(benchmarks, results, date, model_count=None):
+    merged = json.loads(json.dumps(benchmarks))
+    definitions = {bench["id"]: bench for bench in merged.get("benchmarks", [])}
+    scores = merged.setdefault("scores", {})
+
+    for result in results:
+        if result.skipped:
+            continue
+        if not result.scores:
+            print(
+                "  warning: %s produced no mapped scores; keeping existing data%s"
+                % (
+                    result.benchmark_id,
+                    (" (%s)" % result.note) if result.note else "",
+                )
+            )
+            continue
+
+        definition = definitions.get(result.benchmark_id)
+        if definition is None:
+            print("  warning: %s is not defined in benchmarks.json" % result.benchmark_id)
+            continue
+
+        for model_scores in scores.values():
+            model_scores.pop(result.benchmark_id, None)
+
+        for model_id, value in result.scores.items():
+            scores.setdefault(model_id, {})[result.benchmark_id] = value
+
+        definition["updated"] = result.updated or date
+        definition["coverage"] = (
+            "complete"
+            if model_count and len(result.scores) >= model_count
+            else "partial"
+        )
+
+    merged["scores"] = {
+        model_id: dict(sorted(model_scores.items()))
+        for model_id, model_scores in sorted(scores.items())
+        if model_scores
+    }
+    merged["asOf"] = date
+    merged["notes"] = NOTES
+    return merged
+
+
+# ---------------------------------------------------------------------------
+# Validation
+# ---------------------------------------------------------------------------
+
+
+def validate(models_file, benchmarks, aliases):
     errors = []
 
-    if len(benchmark_ids) != len(benchmarks["benchmarks"]):
+    models = models_file.get("models") or []
+    model_ids = {model.get("id") for model in models}
+    definitions = benchmarks.get("benchmarks") or []
+    benchmark_ids = [definition.get("id") for definition in definitions]
+    by_id = {definition.get("id"): definition for definition in definitions}
+
+    if len(benchmark_ids) != len(set(benchmark_ids)):
         errors.append("duplicate benchmark ids")
+    if not benchmarks.get("asOf"):
+        errors.append("benchmarks.asOf is missing")
+    if not isinstance(benchmarks.get("notes"), str) or not benchmarks.get("notes").strip():
+        errors.append("benchmarks.notes is missing")
 
-    for model_id, scores in benchmarks["scores"].items():
+    for definition in definitions:
+        benchmark_id = definition.get("id") or "<missing id>"
+        for key in ("id", "name", "category", "unit", "source", "sourceUrl", "description"):
+            value = definition.get(key)
+            if not isinstance(value, str) or not value.strip():
+                errors.append("%s: missing %s" % (benchmark_id, key))
+        if not isinstance(definition.get("higherIsBetter"), bool):
+            errors.append("%s: higherIsBetter must be a boolean" % benchmark_id)
+        if definition.get("coverage") not in ("complete", "partial", "pending"):
+            errors.append("%s: coverage must be complete, partial or pending" % benchmark_id)
+        updated = definition.get("updated") or ""
+        if updated and not DATE_RE.match(str(updated)):
+            errors.append("%s: updated must be YYYY-MM-DD" % benchmark_id)
+
+    for model_id, model_scores in (benchmarks.get("scores") or {}).items():
         if model_id not in model_ids:
-            errors.append(f"unknown model id in scores: {model_id}")
-        for benchmark_id, value in scores.items():
-            if benchmark_id not in benchmark_ids:
-                errors.append(f"{model_id}: unknown benchmark {benchmark_id}")
-            if value is not None and not isinstance(value, (int, float)):
-                errors.append(f"{model_id}/{benchmark_id}: non-numeric score {value!r}")
+            errors.append("unknown model id in scores: %s" % model_id)
+        if not isinstance(model_scores, dict):
+            errors.append("%s: score entry must be an object" % model_id)
+            continue
+        for benchmark_id, value in model_scores.items():
+            if benchmark_id not in by_id:
+                errors.append("%s: unknown benchmark %s" % (model_id, benchmark_id))
+                continue
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+            ):
+                errors.append("%s/%s: non-numeric score %r" % (model_id, benchmark_id, value))
+                continue
+            unit = by_id[benchmark_id].get("unit")
+            if unit == "%" and not 0 <= value <= 100:
+                errors.append("%s/%s: percent score outside 0..100" % (model_id, benchmark_id))
+            elif unit == "Elo" and not 0 < value < 4000:
+                errors.append("%s/%s: Elo score outside a sane range" % (model_id, benchmark_id))
 
-    for benchmark_id, mapping in aliases.items():
-        if benchmark_id not in benchmark_ids:
-            errors.append(f"unknown benchmark in aliases: {benchmark_id}")
-        for source_name, model_id in mapping.items():
-            if model_id not in model_ids:
-                errors.append(f"alias {benchmark_id}/{source_name}: unknown model id {model_id}")
+    if not isinstance(aliases, dict):
+        errors.append("benchmark_aliases.json must contain an object")
+    else:
+        for benchmark_id, mapping in aliases.items():
+            if benchmark_id not in by_id:
+                errors.append("unknown benchmark in aliases: %s" % benchmark_id)
+                continue
+            if not isinstance(mapping, dict):
+                errors.append("%s: alias entry must be an object" % benchmark_id)
+                continue
+            for source_name, model_id in mapping.items():
+                if not isinstance(source_name, str) or not source_name.strip():
+                    errors.append("%s: empty alias name" % benchmark_id)
+                if model_id not in model_ids:
+                    errors.append(
+                        "alias %s/%s: unknown model id %s"
+                        % (benchmark_id, source_name, model_id)
+                    )
+
+    return errors
+
+
+def print_results(results):
+    for result in results:
+        if result.skipped:
+            print(
+                "%-22s %s"
+                % (result.benchmark_id, "skipped (%s)" % (result.reason or "unavailable"))
+            )
+            continue
+        print(
+            "%-22s %4d scores  updated %-10s rows %-4d unmapped %-4d auto %-4d  %s"
+            % (
+                result.benchmark_id,
+                len(result.scores),
+                result.updated or "—",
+                result.source_rows,
+                len(result.unresolved),
+                result.auto_matched,
+                result.note,
+            )
+        )
+        if result.auto_matched:
+            print(
+                "    %d row(s) auto-matched; add reviewed names to "
+                "scripts/benchmark_aliases.json to pin them" % result.auto_matched
+            )
+        if result.unresolved:
+            preview = ", ".join(result.unresolved[:6])
+            if len(result.unresolved) > 6:
+                preview += ", …"
+            print("    unmapped: %s" % preview)
+
+
+def print_summary(benchmarks):
+    scores = benchmarks.get("scores") or {}
+    for definition in benchmarks.get("benchmarks", []):
+        count = sum(1 for model_scores in scores.values() if definition["id"] in model_scores)
+        print(
+            "%-24s %3d scores  [%s]  updated %s"
+            % (
+                definition["name"],
+                count,
+                definition["coverage"],
+                definition["updated"] or "—",
+            )
+        )
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(
+        description="Validate or refresh the benchmark snapshot."
+    )
+    parser.add_argument(
+        "--refresh",
+        nargs="*",
+        metavar="ID",
+        help="refresh these benchmark ids (omit values to refresh every adapter)",
+    )
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="use .cache/benchmarks payloads; never touch the network",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="build and validate the refreshed snapshot without writing it",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="exit non-zero when an adapter is skipped or fails",
+    )
+    parser.add_argument(
+        "--no-auto-match",
+        action="store_true",
+        help="only use explicit entries from benchmark_aliases.json",
+    )
+    parser.add_argument(
+        "--list",
+        action="store_true",
+        help="list registered adapters and exit",
+    )
+    return parser
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+
+    if args.list:
+        for adapter in ADAPTERS:
+            print("%-22s %s" % (adapter.benchmark_id, adapter.source_url))
+        return 0
+
+    models_file = load(MODELS)
+    benchmarks = load(BENCHMARKS)
+    aliases = load(ALIASES)
+
+    if args.refresh is None:
+        errors = validate(models_file, benchmarks, aliases)
+        print_summary(benchmarks)
+        if errors:
+            print("Benchmark validation failed:")
+            for error in errors:
+                print("  -", error)
+            return 1
+        print("Benchmark snapshot OK.")
+        return 0
+
+    requested = args.refresh or [adapter.benchmark_id for adapter in ADAPTERS]
+    unknown = [benchmark_id for benchmark_id in requested if benchmark_id not in ADAPTER_BY_ID]
+    if unknown:
+        print("Unknown benchmark id(s): %s" % ", ".join(unknown))
+        print("Registered: %s" % ", ".join(ADAPTER_BY_ID))
+        return 2
+
+    index = build_name_index(models_file.get("models") or [])
+    print("Refreshing %d adapter(s)%s" % (len(requested), " from cache" if args.offline else ""))
+    results, strict_errors = run_refresh(
+        requested,
+        aliases,
+        index,
+        offline=args.offline,
+        no_auto=args.no_auto_match,
+        strict=args.strict,
+    )
+    print_results(results)
+
+    if not any(not result.skipped and result.scores for result in results):
+        print("No benchmark scores refreshed; benchmarks.json left unchanged.")
+        if strict_errors:
+            print("Strict mode: adapter failures:")
+            for error in strict_errors:
+                print("  -", error)
+            return 1
+        return 0
+
+    merged = apply_results(
+        benchmarks,
+        results,
+        today(),
+        model_count=len(models_file.get("models") or []),
+    )
+    errors = validate(models_file, merged, aliases)
+    print_summary(merged)
 
     if errors:
-        print("Benchmark validation failed:")
+        print("Refreshed snapshot failed validation:")
         for error in errors:
             print("  -", error)
         return 1
 
-    for benchmark in benchmarks["benchmarks"]:
-        count = sum(
-            1
-            for scores in benchmarks["scores"].values()
-            if benchmark["id"] in scores
-        )
-        print(f"{benchmark['name']:<24} {count:>3} scores  [{benchmark['coverage']}]")
+    if args.dry_run:
+        print("Dry run: benchmarks.json was not written.")
+    else:
+        save(BENCHMARKS, merged)
+        print("Wrote %s." % os.path.relpath(BENCHMARKS, ROOT))
 
-    print("Benchmark snapshot OK.")
+    if strict_errors:
+        print("Strict mode: adapter failures:")
+        for error in strict_errors:
+            print("  -", error)
+        return 1
     return 0
 
 

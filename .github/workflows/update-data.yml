@@ -5,6 +5,11 @@ on:
     # Daily at 03:17 UTC (11:17 Beijing). GitHub may delay scheduled runs.
     - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      refresh_benchmarks:
+        description: Refresh benchmark scores from the SWE-bench, LMArena and Artificial Analysis adapters
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,10 +36,17 @@ jobs:
       - run: npm ci
       - name: Sync models.dev snapshot
         run: python scripts/sync_models.py
+      - name: Refresh benchmark adapters
+        if: github.event_name == 'workflow_dispatch' && inputs.refresh_benchmarks
+        env:
+          ARTIFICIAL_ANALYSIS_API_KEY: ${{ secrets.ARTIFICIAL_ANALYSIS_API_KEY }}
+        run: python scripts/sync_benchmarks.py --refresh
       - name: Validate benchmark layer and data
         run: |
           python scripts/sync_benchmarks.py
           python scripts/validate_data.py
+      - name: Test data pipeline
+        run: python -m unittest discover -s scripts -p "test_*.py"
 
       # Generated files never enter git. Keep a short-lived workflow artifact
       # so a failed deployment can be investigated or rolled back.

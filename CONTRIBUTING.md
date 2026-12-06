@@ -22,12 +22,19 @@ npm run build
   - a date (`updated`) or an explicit note that it is a vendor-reported number;
   - a coverage status (`complete`, `partial`, `pending`);
   - a scaffold/methodology note when the leaderboard provides one.
-- Run both validators before opening a PR:
+- Run the validators and the Python adapter tests before opening a PR:
 
 ```bash
 python scripts/sync_benchmarks.py
 python scripts/validate_data.py
+python -m unittest discover -s scripts -p "test_*.py"
 ```
+
+To refresh a benchmark from its source, run `python scripts/sync_benchmarks.py --refresh`
+(or `npm run refresh:benchmarks`), inspect the diff, and commit the reviewed
+`src/data/benchmarks.json` and `scripts/benchmark_aliases.json` changes. Raw source
+payloads are cached in `.cache/benchmarks/`; `--offline` replays them, and `--dry-run`
+prints the merged snapshot without writing.
 
 ## Adding a benchmark
 
@@ -36,8 +43,10 @@ python scripts/validate_data.py
 2. Add scores keyed by canonical model id.
 3. Add alias mappings for the source's display names.
 4. Update `NOTICE` and the benchmark table in `README.md`.
-5. If the source has an API, add an adapter to `scripts/sync_benchmarks.py`; otherwise
-   document the manual curation step.
+5. If the source has an API or a stable public file, add an adapter to
+   `scripts/sync_benchmarks.py`: fetch the payload, normalize it, resolve names through
+   `scripts/benchmark_aliases.json`, and return an `AdapterResult`. Add fixture-based tests
+   to `scripts/test_sync_benchmarks.py`. Otherwise document the manual curation step.
 
 ## Pull requests
 

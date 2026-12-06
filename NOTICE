@@ -12,14 +12,19 @@ Benchmark scores
     https://fireworks.ai/specialized-intelligence-index/benchmarks/code-generation/deepswe-v1-1
     Snapshot date: 2026-12-03 (top-10 rows, manually mapped).
 
-  SWE-bench Verified — SWE-bench
-    https://www.swebench.com/
+  SWE-bench Verified — SWE-bench (mini-SWE-agent)
+    https://www.swebench.com/verified.html
+    Leaderboard data: https://github.com/SWE-bench/swe-bench.github.io
+    Snapshot date: 2026-02-26 (mini-SWE-agent v2.x bash-only rows, 13 mapped).
 
   LMArena Elo — LMArena
-    https://lmarena.ai/leaderboard
+    https://arena.ai/leaderboard/text
+    Dataset: https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+    Snapshot date: 2026-11-22 (text arena, style control, overall category).
 
-  AIME 2026 / GPQA Diamond — vendor reports, aggregated by Artificial Analysis
-    https://artificialanalysis.ai/
+  AIME 2026 / GPQA Diamond — Artificial Analysis
+    https://artificialanalysis.ai/data-api/docs
+    Refreshed through the Artificial Analysis API when ARTIFICIAL_ANALYSIS_API_KEY is set.
 
   Scores are cited as facts with source and date. Leaderboard layouts, descriptions and
   other expressive content remain the property of their publishers. Do not scrape or

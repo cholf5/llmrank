@@ -18,6 +18,8 @@
     "format": "prettier --write .",
     "sync:models": "python3 scripts/sync_models.py",
     "sync:benchmarks": "python3 scripts/sync_benchmarks.py",
+    "refresh:benchmarks": "python3 scripts/sync_benchmarks.py --refresh",
+    "test:py": "python3 -m unittest discover -s scripts -p \"test_*.py\"",
     "validate:data": "python3 scripts/validate_data.py",
     "sync:data": "python3 scripts/sync_models.py && python3 scripts/sync_benchmarks.py && python3 scripts/validate_data.py",
     "predev": "node scripts/ensure-data.mjs",

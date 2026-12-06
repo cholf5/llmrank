@@ -1,6 +1,6 @@
 {
-  "asOf": "2026-12-06",
-  "notes": "DeepSWE v1.1 currently contains a manually reviewed top-10 snapshot. SWE-bench, LMArena, AIME and GPQA definitions are ready; their score adapters are pending. Scores are facts cited from the listed source and date, not re-run by this project.",
+  "asOf": "2026-12-07",
+  "notes": "DeepSWE v1.1 is a manually reviewed top-10 snapshot. SWE-bench Verified uses one mini-SWE-agent major series (bash-only) at a time; LMArena uses the text arena (style control, overall). AIME 2026 and GPQA Diamond refresh from the Artificial Analysis API when ARTIFICIAL_ANALYSIS_API_KEY is set. Scores are facts cited from the listed source and date, not re-run by this project.",
   "benchmarks": [
     {
       "id": "deepswe-1.1",
@@ -20,11 +20,11 @@
       "category": "coding",
       "unit": "%",
       "higherIsBetter": true,
-      "source": "SWE-bench",
-      "sourceUrl": "https://www.swebench.com/",
-      "updated": "",
-      "description": "500 个人工验证的 GitHub issue 修复任务。不同 scaffold 的结果不可直接比较。",
-      "coverage": "pending"
+      "source": "SWE-bench (mini-SWE-agent)",
+      "sourceUrl": "https://www.swebench.com/verified.html",
+      "updated": "2026-02-26",
+      "description": "500 个人工验证的 GitHub issue 修复任务，数据来自官方 leaderboards.json。采用 mini-SWE-agent 最新大版本（当前 v2.x）的 bash-only 结果；其他 scaffold 与 v1.x 不合并。",
+      "coverage": "partial"
     },
     {
       "id": "lmarena-elo",
@@ -32,11 +32,11 @@
       "category": "general",
       "unit": "Elo",
       "higherIsBetter": true,
-      "source": "LMArena",
-      "sourceUrl": "https://lmarena.ai/leaderboard",
-      "updated": "",
-      "description": "人类盲测偏好 Elo；偏体感，不等同于代码或数学能力。",
-      "coverage": "pending"
+      "source": "LMArena (Arena)",
+      "sourceUrl": "https://arena.ai/leaderboard/text",
+      "updated": "2026-11-22",
+      "description": "人类盲测偏好分（Arena score / Bradley–Terry），数据来自 lmarena-ai/leaderboard-dataset。取自 text arena、style control、overall 类别；同一模型有多个推理档位时优先默认配置，其次 High/Thinking。",
+      "coverage": "partial"
     },
     {
       "id": "aime-2026",
@@ -44,10 +44,10 @@
       "category": "reasoning",
       "unit": "%",
       "higherIsBetter": true,
-      "source": "Vendor reports / Artificial Analysis",
-      "sourceUrl": "https://artificialanalysis.ai/",
+      "source": "Artificial Analysis",
+      "sourceUrl": "https://artificialanalysis.ai/data-api/docs",
       "updated": "",
-      "description": "竞赛数学；注意不同厂商的 sampling、工具调用和题集版本可能不同。",
+      "description": "竞赛数学。通过 Artificial Analysis API 的 AIME 评测同步，需要 ARTIFICIAL_ANALYSIS_API_KEY；只读取 aime_2026 字段，忽略仍为 2025 年的 aime 字段。不同厂商的 sampling、工具调用和题集版本可能不同。",
       "coverage": "pending"
     },
     {
@@ -56,23 +56,575 @@
       "category": "reasoning",
       "unit": "%",
       "higherIsBetter": true,
-      "source": "Vendor reports / Artificial Analysis",
-      "sourceUrl": "https://artificialanalysis.ai/",
+      "source": "Artificial Analysis",
+      "sourceUrl": "https://artificialanalysis.ai/data-api/docs",
       "updated": "",
-      "description": "研究生级科学问答；同样受 scaffold 与采样设置影响。",
+      "description": "研究生级科学问答。通过 Artificial Analysis API 的 GPQA Diamond 评测同步；需要 ARTIFICIAL_ANALYSIS_API_KEY，且受 scaffold 与采样设置影响。",
       "coverage": "pending"
     }
   ],
   "scores": {
-    "google/gemini-4-carbon": { "deepswe-1.1": 75.5 },
-    "minimax/MiniMax-M3.1-Flash": { "deepswe-1.1": 73.2 },
-    "anthropic/claude-opus-5": { "deepswe-1.1": 72.3 },
-    "google/gemini-4-hydrogen": { "deepswe-1.1": 71.7 },
-    "alibaba/qwen4-max": { "deepswe-1.1": 71.1 },
-    "openai/gpt-6-astra": { "deepswe-1.1": 71.0 },
-    "moonshotai/kimi-k3": { "deepswe-1.1": 70.2 },
-    "deepseek/deepseek-v4.1-flash-1017": { "deepswe-1.1": 69.6 },
-    "openai/gpt-6.1-sol": { "deepswe-1.1": 69.3 },
-    "thinkingmachines/inkling-2-small": { "deepswe-1.1": 69.0 }
+    "alibaba/qwen-max": {
+      "lmarena-elo": 1373.6
+    },
+    "alibaba/qwen2.5-72b-instruct": {
+      "lmarena-elo": 1302.8
+    },
+    "alibaba/qwen2.5-coder-32b-instruct": {
+      "lmarena-elo": 1270.6
+    },
+    "alibaba/qwen3-235b-a22b": {
+      "lmarena-elo": 1374.7
+    },
+    "alibaba/qwen3-235b-a22b-instruct-2507": {
+      "lmarena-elo": 1422.2
+    },
+    "alibaba/qwen3-235b-a22b-thinking-2507": {
+      "lmarena-elo": 1400.0
+    },
+    "alibaba/qwen3-30b-a3b": {
+      "lmarena-elo": 1326.4
+    },
+    "alibaba/qwen3-30b-a3b-instruct-2507": {
+      "lmarena-elo": 1382.2
+    },
+    "alibaba/qwen3-32b": {
+      "lmarena-elo": 1346.7
+    },
+    "alibaba/qwen3-coder-480b-a35b-instruct": {
+      "lmarena-elo": 1387.4
+    },
+    "alibaba/qwen3-max": {
+      "lmarena-elo": 1423.2
+    },
+    "alibaba/qwen3-max-preview": {
+      "lmarena-elo": 1434.4
+    },
+    "alibaba/qwen3-next-80b-a3b-instruct": {
+      "lmarena-elo": 1398.7
+    },
+    "alibaba/qwen3-next-80b-a3b-thinking": {
+      "lmarena-elo": 1369.6
+    },
+    "alibaba/qwen3-vl-235b-a22b-instruct": {
+      "lmarena-elo": 1413.2
+    },
+    "alibaba/qwen3-vl-235b-a22b-thinking": {
+      "lmarena-elo": 1394.7
+    },
+    "alibaba/qwen3.5-122b-a10b": {
+      "lmarena-elo": 1416.6
+    },
+    "alibaba/qwen3.5-27b": {
+      "lmarena-elo": 1408.6
+    },
+    "alibaba/qwen3.5-35b-a3b": {
+      "lmarena-elo": 1394.0
+    },
+    "alibaba/qwen3.5-397b-a17b": {
+      "lmarena-elo": 1441.5
+    },
+    "alibaba/qwen3.5-flash": {
+      "lmarena-elo": 1396.1
+    },
+    "alibaba/qwen3.6-max-preview": {
+      "lmarena-elo": 1459.8
+    },
+    "alibaba/qwen3.6-plus": {
+      "lmarena-elo": 1442.8
+    },
+    "alibaba/qwen3.7-plus": {
+      "lmarena-elo": 1455.4
+    },
+    "alibaba/qwen3.8-27b": {
+      "lmarena-elo": 1435.0
+    },
+    "alibaba/qwen3.8-max-preview": {
+      "lmarena-elo": 1483.5
+    },
+    "alibaba/qwen4-max": {
+      "deepswe-1.1": 71.1
+    },
+    "anthropic/claude-3-5-haiku-20241022": {
+      "lmarena-elo": 1324.7
+    },
+    "anthropic/claude-3-7-sonnet-20250219": {
+      "lmarena-elo": 1372.4
+    },
+    "anthropic/claude-3-haiku-20240307": {
+      "lmarena-elo": 1261.8
+    },
+    "anthropic/claude-fable-5": {
+      "lmarena-elo": 1504.1
+    },
+    "anthropic/claude-fable-5-1": {
+      "lmarena-elo": 1502.1
+    },
+    "anthropic/claude-fable-5-2": {
+      "lmarena-elo": 1502.2
+    },
+    "anthropic/claude-haiku-4-5": {
+      "lmarena-elo": 1414.0,
+      "swe-bench-verified": 66.6
+    },
+    "anthropic/claude-haiku-5-5": {
+      "lmarena-elo": 1421.1
+    },
+    "anthropic/claude-opus-4-0": {
+      "lmarena-elo": 1414.2
+    },
+    "anthropic/claude-opus-4-1": {
+      "lmarena-elo": 1449.8
+    },
+    "anthropic/claude-opus-4-1-20250805": {
+      "lmarena-elo": 1447.9
+    },
+    "anthropic/claude-opus-4-5": {
+      "lmarena-elo": 1469.5,
+      "swe-bench-verified": 76.8
+    },
+    "anthropic/claude-opus-4-6": {
+      "lmarena-elo": 1496.5,
+      "swe-bench-verified": 75.6
+    },
+    "anthropic/claude-opus-4-7": {
+      "lmarena-elo": 1494.0
+    },
+    "anthropic/claude-opus-4-8": {
+      "lmarena-elo": 1474.0
+    },
+    "anthropic/claude-opus-5": {
+      "deepswe-1.1": 72.3,
+      "lmarena-elo": 1489.7
+    },
+    "anthropic/claude-opus-5-5": {
+      "lmarena-elo": 1507.0
+    },
+    "anthropic/claude-sonnet-4-0": {
+      "lmarena-elo": 1390.8
+    },
+    "anthropic/claude-sonnet-4-5": {
+      "lmarena-elo": 1455.0,
+      "swe-bench-verified": 71.4
+    },
+    "anthropic/claude-sonnet-4-6": {
+      "lmarena-elo": 1471.9
+    },
+    "anthropic/claude-sonnet-5": {
+      "lmarena-elo": 1460.7
+    },
+    "anthropic/claude-sonnet-5-5": {
+      "lmarena-elo": 1473.0
+    },
+    "arcee-ai/trinity-large-thinking": {
+      "lmarena-elo": 1367.3
+    },
+    "cohere/c4ai-aya-expanse-32b": {
+      "lmarena-elo": 1267.3
+    },
+    "cohere/command-a": {
+      "lmarena-elo": 1353.6
+    },
+    "cohere/command-r-08-2024": {
+      "lmarena-elo": 1227.0
+    },
+    "deepseek/deepseek-r1": {
+      "lmarena-elo": 1398.0
+    },
+    "deepseek/deepseek-r1-0528": {
+      "lmarena-elo": 1421.4
+    },
+    "deepseek/deepseek-v3": {
+      "lmarena-elo": 1358.4
+    },
+    "deepseek/deepseek-v3-0324": {
+      "lmarena-elo": 1395.1
+    },
+    "deepseek/deepseek-v3.1": {
+      "lmarena-elo": 1417.2
+    },
+    "deepseek/deepseek-v3.1-terminus": {
+      "lmarena-elo": 1415.1
+    },
+    "deepseek/deepseek-v3.2": {
+      "lmarena-elo": 1424.7,
+      "swe-bench-verified": 70.0
+    },
+    "deepseek/deepseek-v3.2-exp": {
+      "lmarena-elo": 1421.9
+    },
+    "deepseek/deepseek-v4-flash": {
+      "lmarena-elo": 1435.6
+    },
+    "deepseek/deepseek-v4-pro-0813": {
+      "lmarena-elo": 1458.0
+    },
+    "deepseek/deepseek-v4.1-flash-1017": {
+      "deepswe-1.1": 69.6
+    },
+    "google/gemini-2.5-flash": {
+      "lmarena-elo": 1409.2
+    },
+    "google/gemini-2.5-pro": {
+      "lmarena-elo": 1445.4
+    },
+    "google/gemini-3-flash-preview": {
+      "lmarena-elo": 1473.0,
+      "swe-bench-verified": 75.8
+    },
+    "google/gemini-3-pro-preview": {
+      "lmarena-elo": 1485.8,
+      "swe-bench-verified": 69.6
+    },
+    "google/gemini-3.1-flash-lite-preview": {
+      "lmarena-elo": 1433.1
+    },
+    "google/gemini-3.1-pro-preview": {
+      "lmarena-elo": 1486.7
+    },
+    "google/gemini-3.5-flash": {
+      "lmarena-elo": 1478.2
+    },
+    "google/gemini-3.5-flash-lite": {
+      "lmarena-elo": 1455.2
+    },
+    "google/gemini-3.6-flash": {
+      "lmarena-elo": 1482.5
+    },
+    "google/gemini-3.7-flash": {
+      "lmarena-elo": 1489.7
+    },
+    "google/gemini-3.8-flash": {
+      "lmarena-elo": 1498.0
+    },
+    "google/gemini-4-argon": {
+      "lmarena-elo": 1519.8
+    },
+    "google/gemini-4-carbon": {
+      "deepswe-1.1": 75.5,
+      "lmarena-elo": 1526.5
+    },
+    "google/gemini-4-hydrogen": {
+      "deepswe-1.1": 71.7,
+      "lmarena-elo": 1490.1
+    },
+    "google/gemini-4-neon": {
+      "lmarena-elo": 1512.2
+    },
+    "google/gemma-2-27b-it": {
+      "lmarena-elo": 1289.5
+    },
+    "google/gemma-3-12b-it": {
+      "lmarena-elo": 1341.8
+    },
+    "google/gemma-3-27b-it": {
+      "lmarena-elo": 1365.4
+    },
+    "google/gemma-3-4b-it": {
+      "lmarena-elo": 1303.2
+    },
+    "google/gemma-4-31b-it": {
+      "lmarena-elo": 1452.2
+    },
+    "ibm/granite-4-h-small": {
+      "lmarena-elo": 1287.3
+    },
+    "ibm/granite-4.2-8b": {
+      "lmarena-elo": 1289.4
+    },
+    "inception/mercury-2": {
+      "lmarena-elo": 1343.0
+    },
+    "meta/llama-3.1-70b-instruct": {
+      "lmarena-elo": 1293.4
+    },
+    "meta/llama-3.1-8b-instruct": {
+      "lmarena-elo": 1211.2
+    },
+    "meta/llama-3.2-1b-instruct": {
+      "lmarena-elo": 1111.2
+    },
+    "meta/llama-3.2-3b-instruct": {
+      "lmarena-elo": 1166.9
+    },
+    "meta/llama-3.3-70b-instruct": {
+      "lmarena-elo": 1318.1
+    },
+    "meta/muse-spark-1.1": {
+      "lmarena-elo": 1491.2
+    },
+    "meta/muse-spark-1.2": {
+      "lmarena-elo": 1492.8
+    },
+    "meta/muse-spark-1.3": {
+      "lmarena-elo": 1497.8
+    },
+    "meta/muse-wonder-1.0": {
+      "lmarena-elo": 1511.9
+    },
+    "microsoft/phi-4": {
+      "lmarena-elo": 1256.3
+    },
+    "minimax/MiniMax-M2": {
+      "lmarena-elo": 1343.5
+    },
+    "minimax/MiniMax-M2.5": {
+      "lmarena-elo": 1390.9,
+      "swe-bench-verified": 75.8
+    },
+    "minimax/MiniMax-M2.7": {
+      "lmarena-elo": 1414.8
+    },
+    "minimax/MiniMax-M3": {
+      "lmarena-elo": 1434.1
+    },
+    "minimax/MiniMax-M3.1-Flash": {
+      "deepswe-1.1": 73.2
+    },
+    "minimax/minimax-m1-80k": {
+      "lmarena-elo": 1363.8
+    },
+    "mistral/mistral-large-2512": {
+      "lmarena-elo": 1414.7
+    },
+    "mistral/mistral-large-4": {
+      "lmarena-elo": 1423.5
+    },
+    "mistral/mistral-medium-latest": {
+      "lmarena-elo": 1222.8
+    },
+    "mistral/mistral-small-24b-instruct-2501": {
+      "lmarena-elo": 1274.4
+    },
+    "mistral/mixtral-8x7b-instruct-v0.1": {
+      "lmarena-elo": 1197.3
+    },
+    "moonshotai/kimi-k2.5": {
+      "lmarena-elo": 1449.6,
+      "swe-bench-verified": 70.8
+    },
+    "moonshotai/kimi-k2.6": {
+      "lmarena-elo": 1461.0
+    },
+    "moonshotai/kimi-k3": {
+      "deepswe-1.1": 70.2,
+      "lmarena-elo": 1487.9
+    },
+    "moonshotai/kimi-k3.1-pro": {
+      "lmarena-elo": 1483.1
+    },
+    "nvidia/llama-3.1-nemotron-70b-instruct": {
+      "lmarena-elo": 1298.7
+    },
+    "openai/gpt-4-turbo": {
+      "lmarena-elo": 1324.5
+    },
+    "openai/gpt-4.1": {
+      "lmarena-elo": 1414.5
+    },
+    "openai/gpt-4.1-mini": {
+      "lmarena-elo": 1382.7
+    },
+    "openai/gpt-4.1-nano": {
+      "lmarena-elo": 1322.2
+    },
+    "openai/gpt-4o-2024-05-13": {
+      "lmarena-elo": 1346.1
+    },
+    "openai/gpt-4o-2024-08-06": {
+      "lmarena-elo": 1335.6
+    },
+    "openai/gpt-4o-mini": {
+      "lmarena-elo": 1317.5
+    },
+    "openai/gpt-5": {
+      "lmarena-elo": 1435.0
+    },
+    "openai/gpt-5-mini": {
+      "lmarena-elo": 1390.3,
+      "swe-bench-verified": 56.2
+    },
+    "openai/gpt-5-nano": {
+      "lmarena-elo": 1337.9
+    },
+    "openai/gpt-5.1": {
+      "lmarena-elo": 1438.5
+    },
+    "openai/gpt-5.2": {
+      "lmarena-elo": 1435.2,
+      "swe-bench-verified": 72.8
+    },
+    "openai/gpt-5.2-codex": {
+      "swe-bench-verified": 72.8
+    },
+    "openai/gpt-5.3-chat-latest": {
+      "lmarena-elo": 1450.3
+    },
+    "openai/gpt-5.4": {
+      "lmarena-elo": 1464.9
+    },
+    "openai/gpt-5.4-mini": {
+      "lmarena-elo": 1447.1
+    },
+    "openai/gpt-5.4-nano": {
+      "lmarena-elo": 1401.1
+    },
+    "openai/gpt-5.5": {
+      "lmarena-elo": 1476.2
+    },
+    "openai/gpt-5.5-instant": {
+      "lmarena-elo": 1473.4
+    },
+    "openai/gpt-5.6-luna": {
+      "lmarena-elo": 1453.0
+    },
+    "openai/gpt-5.6-sol": {
+      "lmarena-elo": 1485.2
+    },
+    "openai/gpt-5.6-terra": {
+      "lmarena-elo": 1468.1
+    },
+    "openai/gpt-6-astra": {
+      "deepswe-1.1": 71.0,
+      "lmarena-elo": 1475.4
+    },
+    "openai/gpt-6-luna": {
+      "lmarena-elo": 1443.0
+    },
+    "openai/gpt-6-sol": {
+      "lmarena-elo": 1457.9
+    },
+    "openai/gpt-6.1-sol": {
+      "deepswe-1.1": 69.3,
+      "lmarena-elo": 1481.9
+    },
+    "openai/gpt-6.1-terra": {
+      "lmarena-elo": 1473.9
+    },
+    "openai/gpt-6.2-astra": {
+      "lmarena-elo": 1466.7
+    },
+    "openai/gpt-6.2-sol": {
+      "lmarena-elo": 1463.7
+    },
+    "openai/gpt-oss-120b": {
+      "lmarena-elo": 1351.7
+    },
+    "openai/gpt-oss-20b": {
+      "lmarena-elo": 1317.5
+    },
+    "openai/o1": {
+      "lmarena-elo": 1402.3
+    },
+    "openai/o3": {
+      "lmarena-elo": 1431.5
+    },
+    "openai/o3-mini": {
+      "lmarena-elo": 1348.2
+    },
+    "openai/o4-mini": {
+      "lmarena-elo": 1390.8
+    },
+    "reflection/beam-1.0-501b-a23b": {
+      "lmarena-elo": 1433.7
+    },
+    "stepfun/step-3.5-flash": {
+      "lmarena-elo": 1392.8
+    },
+    "stepfun/step-5-preview": {
+      "lmarena-elo": 1449.1
+    },
+    "tencent/hy3": {
+      "lmarena-elo": 1455.5
+    },
+    "thinkingmachines/inkling": {
+      "lmarena-elo": 1443.4
+    },
+    "thinkingmachines/inkling-2-mini": {
+      "lmarena-elo": 1366.9
+    },
+    "thinkingmachines/inkling-2-small": {
+      "deepswe-1.1": 69.0,
+      "lmarena-elo": 1412.2
+    },
+    "thinkingmachines/inkling-small": {
+      "lmarena-elo": 1405.2
+    },
+    "upstage/solar-pro4": {
+      "lmarena-elo": 1387.6
+    },
+    "xai/grok-4-fast-non-reasoning": {
+      "lmarena-elo": 1418.4
+    },
+    "xai/grok-4-fast-reasoning": {
+      "lmarena-elo": 1405.2
+    },
+    "xai/grok-4.1-fast-reasoning": {
+      "lmarena-elo": 1430.7
+    },
+    "xai/grok-4.3": {
+      "lmarena-elo": 1441.6
+    },
+    "xai/grok-4.5": {
+      "lmarena-elo": 1465.6
+    },
+    "xai/grok-4.6": {
+      "lmarena-elo": 1456.9
+    },
+    "xai/grok-4.7": {
+      "lmarena-elo": 1443.8
+    },
+    "xiaomi/mimo-v2-flash": {
+      "lmarena-elo": 1386.4
+    },
+    "xiaomi/mimo-v2.5": {
+      "lmarena-elo": 1433.7
+    },
+    "xiaomi/mimo-v2.5-pro": {
+      "lmarena-elo": 1466.3
+    },
+    "xiaomi/mimo-v2.6-flash": {
+      "lmarena-elo": 1448.3
+    },
+    "xiaomi/mimo-v2.6-pro": {
+      "lmarena-elo": 1481.3
+    },
+    "zhipuai/glm-4.5": {
+      "lmarena-elo": 1411.0
+    },
+    "zhipuai/glm-4.5-air": {
+      "lmarena-elo": 1372.9
+    },
+    "zhipuai/glm-4.5v": {
+      "lmarena-elo": 1352.1
+    },
+    "zhipuai/glm-4.6": {
+      "lmarena-elo": 1424.4
+    },
+    "zhipuai/glm-4.6v": {
+      "lmarena-elo": 1378.2
+    },
+    "zhipuai/glm-4.7": {
+      "lmarena-elo": 1441.3
+    },
+    "zhipuai/glm-4.7-flash": {
+      "lmarena-elo": 1364.6
+    },
+    "zhipuai/glm-5": {
+      "lmarena-elo": 1457.2,
+      "swe-bench-verified": 72.8
+    },
+    "zhipuai/glm-5.1": {
+      "lmarena-elo": 1464.8
+    },
+    "zhipuai/glm-5.2": {
+      "lmarena-elo": 1475.2
+    },
+    "zhipuai/glm-5.3": {
+      "lmarena-elo": 1481.1
+    },
+    "zhipuai/glm-5.3-flash": {
+      "lmarena-elo": 1475.8
+    }
   }
 }
