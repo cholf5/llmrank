@@ -12,9 +12,10 @@ npm run build
 
 ## Data changes
 
-- `src/data/models.json` is generated. Do not hand-edit it; run `python scripts/sync_models.py`.
-- `src/data/benchmarks.json` is the curated benchmark snapshot. Keep the shape:
-  `scores[modelId][benchmarkId] = number`.
+- `src/data/models.json` is generated and gitignored. Do not hand-edit or commit it;
+  run `python scripts/sync_models.py` (or `npm run sync:data`).
+- `src/data/benchmarks.json` is the curated benchmark source. It is small and reviewable,
+  so it stays in git. Keep the shape: `scores[modelId][benchmarkId] = number`.
 - `scripts/benchmark_aliases.json` maps leaderboard display names to canonical model ids.
 - Every benchmark score needs:
   - source name and URL in the benchmark definition;
@@ -43,4 +44,4 @@ python scripts/validate_data.py
 - Keep the spec index and measured benchmark layers separate.
 - Missing data must render as `—` or `待同步`, never as zero.
 - Add or update a test when changing formatting, sorting or scoring logic.
-- Do not commit `.cache/`, `dist/`, `node_modules/` or `public/CNAME`.
+- Do not commit `src/data/models.json`, `.cache/`, `dist/`, `node_modules/` or `public/CNAME`.

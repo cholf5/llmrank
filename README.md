@@ -18,23 +18,35 @@ Open-source LLM leaderboard and comparison, built on [models.dev](https://models
 
 ```bash
 npm ci
-npm run dev          # http://localhost:5173
-npm run build        # dist/
+python3 scripts/sync_models.py   # generated file, gitignored
+npm run dev                     # http://localhost:5173
+npm run build                   # dist/
 npm test
 npm run lint
 ```
+
+`python3 scripts/sync_models.py` is needed for a fresh clone because the generated
+model snapshot is intentionally not committed. `npm run sync:data` runs the full
+model + benchmark pipeline and validators. `npm run dev` / `npm run build` fail with
+a clear message if the snapshot is missing.
 
 Python 3.10+ is required only for data scripts. They use the standard library.
 
 ## Data
 
 ```
-src/data/models.json       generated from models.dev/api.json
-src/data/benchmarks.json   benchmark definitions + curated scores
+src/data/models.json       generated from models.dev/api.json (gitignored)
+src/data/benchmarks.json   benchmark definitions + curated scores (source, committed)
 scripts/sync_models.py     fetch, dedupe, score and write models.json
 scripts/sync_benchmarks.py validate the benchmark snapshot
 scripts/validate_data.py   schema and cross-reference checks
+scripts/ensure-data.mjs    friendly local predev/prebuild check
 ```
+
+The generated model snapshot is a build artifact. It is created inside the GitHub
+Actions runner, bundled into `dist/`, and never committed. The benchmark file is
+different: it is a small, manually curated source of truth with provenance, so it
+stays in the repository for review.
 
 ```bash
 python scripts/sync_models.py          # downloads models.dev/api.json into .cache/
@@ -96,14 +108,25 @@ GitHub Pages is static, so data updates are build-time updates:
 
 1. `.github/workflows/update-data.yml` runs daily at 03:17 UTC, or on demand.
 2. It runs `sync_models.py`, validates the benchmark layer, runs tests, builds and deploys.
-3. If `src/data/*.json` changed, it commits the snapshot with `[skip ci]` for history.
+3. Generated JSON stays in the runner: it is bundled into `dist/` and **never committed**.
+   A 30-day workflow artifact (`data-snapshot`) is uploaded for debugging and rollback.
 4. If validation fails, the workflow stops and the last successful deployment stays live.
+5. `deploy.yml` and `ci.yml` also generate the snapshot before building, so a code push
+   never depends on a committed data file.
 
 `.github/workflows/deploy.yml` handles normal pushes to `main`. `.github/workflows/ci.yml`
 runs lint, tests and build on pull requests.
 
 To avoid runtime CORS, rate limits and 6+ MB payloads, the browser never fetches the raw
 models.dev API. The generated JSON is bundled at build time.
+
+### Why generated data is not committed
+
+Committing every data refresh adds hundreds of kilobytes of churn, creates merge
+conflicts and makes the repository history noisy. The pipeline is deterministic and
+the inputs are external, so the snapshot can be rebuilt at any time. If you need a
+longer audit trail than the 30-day Actions artifact, publish snapshots as GitHub
+Release assets instead of commits.
 
 ## Deployment
 
@@ -122,7 +145,7 @@ Then configure the domain in GitHub Pages. DNS and HTTPS are handled by GitHub.
 ```
 src/
   components/     React components (ladder, compare, detail, about)
-  data/           generated models snapshot + benchmark snapshot
+  data/           models.json (generated, gitignored) + benchmarks.json (source)
   lib/            types, formatting, metrics, tiers
   App.tsx         state, filtering, URL hash, modals
 scripts/          Python data pipeline
@@ -145,8 +168,9 @@ models.dev, Fireworks, SWE-bench, LMArena, Artificial Analysis or any model prov
 **LLM Rank / LLM 天梯榜** 是一个开源的大模型排行榜与对比工具。规格数据来自
 models.dev，实测能力单独接入 DeepSWE 等 benchmark，缺失数据不会伪造。
 
-- `npm ci && npm run dev` 本地开发
+- `npm ci && python3 scripts/sync_models.py && npm run dev` 本地开发
 - `npm test` / `npm run lint` 质量检查
-- `python scripts/sync_models.py` 更新模型快照
+- `npm run sync:data` 更新模型快照并校验 benchmark
+- 生成的 `src/data/models.json` 不提交到 git；GitHub Actions 构建时生成
 - GitHub Actions 每天自动更新数据并部署到 Pages
 - 详见页面的「榜单说明」和 `src/data/benchmarks.json` 的 provenance 字段
