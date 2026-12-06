@@ -4,10 +4,12 @@ Open-source LLM leaderboard and comparison, built on [models.dev](https://models
 
 > Specs and prices are useful, but they are not capability. LLM Rank keeps the **spec index** and **measured benchmark** layers separate, and shows `—` instead of inventing a score.
 
+Architecture decisions are recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
+
 ## Features
 
 - **Ladder views** — spec index (T0–T5) and value (S–D), plus context, output, input price, output price, release date and provider coverage.
-- **Measured capability** — DeepSWE v1.1 is wired into the ladder, detail drawer and comparison table. SWE-bench Verified, LMArena Elo, AIME and GPQA definitions are ready for adapters.
+- **Measured capability** — DeepSWE v1.1 has its own ladder; SWE-bench Verified, LMArena Elo, AIME 2026 and GPQA Diamond also appear in the detail drawer. Scores are refreshed by source adapters where the source allows it.
 - **Filters** — lab, blended price band, reasoning / tools / vision / open weights, and keyword search.
 - **Compare up to 4 models** — radar profile, benchmark row, best-value highlighting and deltas against a reference model.
 - **Detail drawer** — score composition, specs, benchmark provenance, modalities and capabilities.
@@ -38,7 +40,7 @@ Python 3.10+ is required only for data scripts. They use the standard library.
 src/data/models.json       generated from models.dev/api.json (gitignored)
 src/data/benchmarks.json   benchmark definitions + curated scores (source, committed)
 scripts/sync_models.py     fetch, dedupe, score and write models.json
-scripts/sync_benchmarks.py validate the benchmark snapshot
+scripts/sync_benchmarks.py validate, refresh and merge benchmark scores
 scripts/validate_data.py   schema and cross-reference checks
 scripts/ensure-data.mjs    friendly local predev/prebuild check
 ```
@@ -50,7 +52,9 @@ stays in the repository for review.
 
 ```bash
 python scripts/sync_models.py          # downloads models.dev/api.json into .cache/
-python scripts/sync_benchmarks.py
+python scripts/sync_benchmarks.py      # validate only; no network access
+python scripts/sync_benchmarks.py --refresh            # fetch and merge adapters
+python scripts/sync_benchmarks.py --refresh --offline  # replay .cache/benchmarks/
 python scripts/validate_data.py
 ```
 
@@ -63,18 +67,35 @@ The current snapshot contains **471 general-purpose models, 62 labs and 327 prov
 | Benchmark | Source | Status |
 | --- | --- | --- |
 | DeepSWE v1.1 | Fireworks SII | top-10 snapshot |
-| SWE-bench Verified | SWE-bench | adapter pending |
-| LMArena Elo | LMArena | adapter pending |
-| AIME 2026 | vendor reports / Artificial Analysis | adapter pending |
-| GPQA Diamond | vendor reports / Artificial Analysis | adapter pending |
+| SWE-bench Verified | SWE-bench (mini-SWE-agent) | adapter synced — v2.x, bash-only |
+| LMArena Elo | LMArena text arena | adapter synced — style control, overall |
+| AIME 2026 | Artificial Analysis | adapter ready — needs API key |
+| GPQA Diamond | Artificial Analysis | adapter ready — needs API key |
 
 `src/data/benchmarks.json` stores definitions and scores keyed by canonical model id.
 `scripts/benchmark_aliases.json` maps leaderboard names to canonical ids. A score must
 carry its source and date; do not merge different scaffolds into one number.
 
-DeepSWE scores are currently a manually reviewed snapshot. To refresh them, update
-`src/data/benchmarks.json` or add a source adapter to `scripts/sync_benchmarks.py` after
-confirming the source's terms; the scheduled workflow deliberately does not scrape it.
+The benchmark layer is refreshed by adapters in `scripts/sync_benchmarks.py`:
+
+- **swe-bench-verified** — the official SWE-bench leaderboard JSON. Only
+  `mini-SWE-agent` rows from the latest major series are used; other scaffolds and
+  older major versions are never merged.
+- **lmarena-elo** — the `lmarena-ai/leaderboard-dataset` text arena through the
+  Hugging Face datasets API (`text_style_control`, split `latest`, category `overall`).
+- **aime-2026 / gpqa-diamond** — the Artificial Analysis API. Set
+  `ARTIFICIAL_ANALYSIS_API_KEY` (free key from the Insights Platform) to enable them;
+  `ARTIFICIAL_ANALYSIS_API_URL` overrides the endpoint. Only the `aime_2026` field feeds
+  AIME 2026; the API's generic `aime` field currently means AIME 2025 and is ignored.
+
+`--refresh` downloads the source, normalizes rows, resolves display names through the
+alias file (with an exact-token fallback), and replaces scores for that benchmark only.
+A failed fetch or an empty mapping leaves the previous scores untouched. Raw payloads are
+cached in `.cache/benchmarks/` (gitignored) so `--offline` can replay a reviewed refresh.
+
+DeepSWE scores are still a manually reviewed snapshot. To refresh them, update
+`src/data/benchmarks.json` directly; the scheduled workflow deliberately does not scrape
+the Fireworks page.
 
 ### Why no single “capability score” yet
 
@@ -107,7 +128,10 @@ blended price = (input × 3 + output) ÷ 4. Value is a percentile rank inside th
 GitHub Pages is static, so data updates are build-time updates:
 
 1. `.github/workflows/update-data.yml` runs daily at 03:17 UTC, or on demand.
-2. It runs `sync_models.py`, validates the benchmark layer, runs tests, builds and deploys.
+2. It runs `sync_models.py`, validates the benchmark layer, runs the Python data tests,
+   runs the web tests, builds and deploys. A manual dispatch with the `refresh_benchmarks`
+   input also runs the benchmark adapters before validation; scheduled runs validate the
+   reviewed snapshot instead of replacing it.
 3. Generated JSON stays in the runner: it is bundled into `dist/` and **never committed**.
    A 30-day workflow artifact (`data-snapshot`) is uploaded for debugging and rollback.
 4. If validation fails, the workflow stops and the last successful deployment stays live.
@@ -149,6 +173,7 @@ src/
   lib/            types, formatting, metrics, tiers
   App.tsx         state, filtering, URL hash, modals
 scripts/          Python data pipeline
+docs/             technical decision log
 .github/          CI, Pages deploy and scheduled data refresh
 ```
 
@@ -169,8 +194,9 @@ models.dev, Fireworks, SWE-bench, LMArena, Artificial Analysis or any model prov
 models.dev，实测能力单独接入 DeepSWE 等 benchmark，缺失数据不会伪造。
 
 - `npm ci && python3 scripts/sync_models.py && npm run dev` 本地开发
-- `npm test` / `npm run lint` 质量检查
+- `npm test` / `npm run lint` / `npm run test:py` 质量检查
 - `npm run sync:data` 更新模型快照并校验 benchmark
+- `npm run refresh:benchmarks` 从 SWE-bench、LMArena 与 Artificial Analysis 适配器刷新实测分数（AIME / GPQA 需要 `ARTIFICIAL_ANALYSIS_API_KEY`）
 - 生成的 `src/data/models.json` 不提交到 git；GitHub Actions 构建时生成
 - GitHub Actions 每天自动更新数据并部署到 Pages
 - 详见页面的「榜单说明」和 `src/data/benchmarks.json` 的 provenance 字段
