@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import type { Counts, LabMeta, Model } from '../lib/types';
 import { fmtDate, fmtPrice, fmtTokens } from '../lib/format';
 import { tierForScore } from '../lib/config';
+import { useI18n } from '../lib/locale-context';
 
 interface HeroProps {
   counts: Counts;
@@ -11,6 +12,7 @@ interface HeroProps {
 }
 
 export function Hero({ counts, top, labs, onOpenDetail }: HeroProps) {
+  const { locale, t } = useI18n();
   const lab = top ? labs[top.lab] : undefined;
   const tier = top ? tierForScore(top.score) : undefined;
 
@@ -24,27 +26,29 @@ export function Hero({ counts, top, labs, onOpenDetail }: HeroProps) {
             <span />
           </p>
           <h1>
-            把大模型
+            {t('hero.titleLine1')}
             <br />
-            <span className="grad-text">放上天梯。</span>
+            <span className="grad-text">{t('hero.titleLine2')}</span>
           </h1>
           <p className="lede">
-            基于 <a href="https://models.dev" target="_blank" rel="noreferrer">models.dev</a>{' '}
-            的公开规格与价格，再加上 DeepSWE 等独立 benchmark，把 <b>{counts.models}</b>{' '}
-            个通用模型重新排成一座天梯。规格分与实测能力分开呈现，缺失数据不伪造。
+            {t('hero.ledeBefore')}
+            <a href="https://models.dev" target="_blank" rel="noreferrer">
+              models.dev
+            </a>
+            {t('hero.ledeAfter', { models: counts.models })}
           </p>
-          <div className="hero-badges" aria-label="功能">
+          <div className="hero-badges" aria-label={t('hero.featuresAria')}>
             <span>
               <i className="dot dot-cyan" />
-              规格指数
+              {t('hero.badgeSpec')}
             </span>
             <span>
               <i className="dot dot-violet" />
-              DeepSWE 实测
+              {t('hero.badgeSwe')}
             </span>
             <span>
               <i className="dot dot-emerald" />
-              并排对比
+              {t('hero.badgeCompare')}
             </span>
           </div>
         </div>
@@ -53,7 +57,9 @@ export function Hero({ counts, top, labs, onOpenDetail }: HeroProps) {
           className="champion-card"
           role="button"
           tabIndex={0}
-          aria-label={top ? `查看综合榜首 ${top.name} 的详情` : '暂无榜首'}
+          aria-label={
+            top ? t('hero.championAria', { name: top.name }) : t('hero.championAriaEmpty')
+          }
           onClick={() => top && onOpenDetail(top.id)}
           onKeyDown={(event) => {
             if (top && (event.key === 'Enter' || event.key === ' ')) {
@@ -65,7 +71,7 @@ export function Hero({ counts, top, labs, onOpenDetail }: HeroProps) {
           <div className="champion-glow" aria-hidden="true" />
           <div className="champion-head">
             <span className="champion-tag">
-              <span className="crown">♛</span> 综合榜首
+              <span className="crown">♛</span> {t('hero.championTag')}
             </span>
             <span className="champion-rank">#1</span>
           </div>
@@ -75,29 +81,29 @@ export function Hero({ counts, top, labs, onOpenDetail }: HeroProps) {
                 <i className="lab-dot" />
                 <b>{lab.name}</b>
                 <span>·</span>
-                <span>{top.family || '通用模型'}</span>
+                <span>{top.family || t('common.general')}</span>
               </div>
               <h2>{top.name}</h2>
-              <p>{top.desc || 'models.dev 收录的通用大模型。'}</p>
+              <p>{top.desc || t('hero.championDesc')}</p>
               <div className="champion-score-row">
                 <div className="champion-score">
                   <strong>{top.score.toFixed(1)}</strong>
-                  <span>综合指数</span>
+                  <span>{t('hero.specIndex')}</span>
                 </div>
                 <div className="champion-mini">
                   <div>
-                    <span>上下文</span>
+                    <span>{t('hero.context')}</span>
                     <b>{fmtTokens(top.ctx)}</b>
                   </div>
                   <div>
-                    <span>输入 / 输出</span>
+                    <span>{t('hero.inputOutput')}</span>
                     <b>
-                      {fmtPrice(top.costIn)} / {fmtPrice(top.costOut)}
+                      {fmtPrice(top.costIn, locale)} / {fmtPrice(top.costOut, locale)}
                     </b>
                   </div>
                   <div>
-                    <span>渠道</span>
-                    <b>{top.providers} 家</b>
+                    <span>{t('hero.providers')}</span>
+                    <b>{top.providers}</b>
                   </div>
                 </div>
               </div>
@@ -106,39 +112,40 @@ export function Hero({ counts, top, labs, onOpenDetail }: HeroProps) {
               </div>
               <div className="champion-foot">
                 <span>
-                  发布 <b>{fmtDate(top.release)}</b> · {top.open ? '开放权重' : '闭源'}
+                  {t('hero.released')} <b>{fmtDate(top.release, locale)}</b> ·{' '}
+                  {top.open ? t('common.openWeights') : t('common.closed')}
                 </span>
                 <span>
-                  {tier.id} · {tier.label} · 查看详情 →
+                  {tier.id} · {t(tier.labelKey)} · {t('hero.viewDetail')}
                 </span>
               </div>
             </>
           ) : (
-            <p>正在读取模型数据…</p>
+            <p>{t('hero.loading')}</p>
           )}
         </aside>
       </section>
 
-      <section className="stat-strip" aria-label="数据概览">
+      <section className="stat-strip" aria-label={t('hero.overviewAria')}>
         <div className="stat">
-          <span className="stat-label">收录模型</span>
+          <span className="stat-label">{t('hero.statModels')}</span>
           <strong>{counts.models}</strong>
-          <small>去重后的通用模型</small>
+          <small>{t('hero.statModelsSub')}</small>
         </div>
         <div className="stat">
-          <span className="stat-label">覆盖实验室</span>
+          <span className="stat-label">{t('hero.statLabs')}</span>
           <strong>{counts.labs}</strong>
-          <small>模型厂商 / 研究机构</small>
+          <small>{t('hero.statLabsSub')}</small>
         </div>
         <div className="stat">
-          <span className="stat-label">接入渠道</span>
+          <span className="stat-label">{t('hero.statProviders')}</span>
           <strong>{counts.providers}</strong>
-          <small>models.dev 供应商</small>
+          <small>{t('hero.statProvidersSub')}</small>
         </div>
         <div className="stat">
-          <span className="stat-label">最长上下文</span>
+          <span className="stat-label">{t('hero.statContext')}</span>
           <strong>{fmtTokens(counts.longestContext)}</strong>
-          <small>tokens</small>
+          <small>{t('hero.statContextSub')}</small>
         </div>
       </section>
     </>

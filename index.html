@@ -15,6 +15,52 @@
     />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <title>LLM Rank · 大模型天梯榜与对比</title>
+    <script>
+      // Set language, title and description before paint from the browser language.
+      // Keep the strings in sync with meta.title / meta.description in src/lib/i18n.ts.
+      (function () {
+        var tags =
+          navigator.languages && navigator.languages.length
+            ? navigator.languages
+            : [navigator.language || ''];
+        var locale = 'en';
+        for (var i = 0; i < tags.length; i += 1) {
+          var tag = String(tags[i]).toLowerCase();
+          if (tag === 'zh' || tag.indexOf('zh-') === 0) {
+            locale = 'zh';
+            break;
+          }
+          if (tag === 'en' || tag.indexOf('en-') === 0) {
+            locale = 'en';
+            break;
+          }
+        }
+        var override = new URLSearchParams(location.hash.replace(/^#/, '')).get('lang');
+        if (override === 'zh' || override === 'en') locale = override;
+        document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
+        var copy =
+          locale === 'zh'
+            ? {
+                title: 'LLM Rank · 大模型天梯榜与对比',
+                description:
+                  'LLM Rank — 基于 models.dev 规格与独立 benchmark 数据的大模型天梯榜与对比工具。',
+              }
+            : {
+                title: 'LLM Rank · LLM leaderboard and comparison',
+                description:
+                  'LLM Rank — an open-source LLM leaderboard and comparison tool built on models.dev specs and independent benchmark data.',
+              };
+        document.title = copy.title;
+        ['meta[name="description"]', 'meta[property="og:description"]'].forEach(
+          function (selector) {
+            var node = document.querySelector(selector);
+            if (node) node.setAttribute('content', copy.description);
+          },
+        );
+        var ogTitle = document.querySelector('meta[property="og:title"]');
+        if (ogTitle) ogTitle.setAttribute('content', copy.title);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

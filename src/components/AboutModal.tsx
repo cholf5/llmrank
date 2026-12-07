@@ -1,8 +1,25 @@
 import { useEffect, useRef } from 'react';
 import type { Counts } from '../lib/types';
+import type { MessageKey } from '../lib/i18n';
 import { BENCHMARKS } from '../data';
 import { WEIGHTS } from '../lib/config';
+import { useI18n } from '../lib/locale-context';
 import { Icon } from './Icon';
+
+const BENCHMARK_DESCRIPTIONS: Record<string, MessageKey> = {
+  'deepswe-1.1': 'bench.deepswe-1.1.description',
+  'swe-bench-verified': 'bench.swe-bench-verified.description',
+  'lmarena-elo': 'bench.lmarena-elo.description',
+  'aime-2026': 'bench.aime-2026.description',
+  'gpqa-diamond': 'bench.gpqa-diamond.description',
+};
+
+const READ_ITEMS: Array<[MessageKey, MessageKey]> = [
+  ['about.read.1.title', 'about.read.1.body'],
+  ['about.read.2.title', 'about.read.2.body'],
+  ['about.read.3.title', 'about.read.3.body'],
+  ['about.read.4.title', 'about.read.4.body'],
+];
 
 export function AboutModal({
   asOf,
@@ -13,50 +30,72 @@ export function AboutModal({
   counts: Counts;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     closeRef.current?.focus();
   }, []);
 
+  const coverageKey = (coverage: string): MessageKey =>
+    coverage === 'partial'
+      ? 'coverage.partial'
+      : coverage === 'pending'
+        ? 'coverage.pending'
+        : 'coverage.complete';
+
   return (
     <div className="modal-layer" role="presentation">
       <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-panel about-panel" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+      <div
+        className="modal-panel about-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="aboutTitle"
+      >
         <header className="modal-head">
           <div>
             <p className="eyebrow">METHODOLOGY</p>
-            <h2 id="aboutTitle">这座天梯是怎么排的</h2>
+            <h2 id="aboutTitle">{t('about.title')}</h2>
           </div>
-          <button ref={closeRef} className="icon-btn close-btn" type="button" onClick={onClose} aria-label="关闭说明">
+          <button
+            ref={closeRef}
+            className="icon-btn close-btn"
+            type="button"
+            onClick={onClose}
+            aria-label={t('about.close')}
+          >
             <Icon name="x" />
           </button>
         </header>
 
         <div className="about-body">
           <section>
-            <h3>数据来源</h3>
+            <h3>{t('about.sourceTitle')}</h3>
             <p>
-              模型名称、上下文、价格、能力标记、发布时间等字段来自{' '}
+              {t('about.sourceBodyBefore')}
               <a href="https://models.dev" target="_blank" rel="noreferrer">
                 models.dev
-              </a>{' '}
-              的公开 API。原始条目按 canonical model 去重，只保留输出文本的通用对话模型；绘图、视频、语音、向量化、
-              重排序、OCR、检测、审核等专用模型不进入天梯。当前快照：<b>{asOf}</b>，共{' '}
-              <b>{counts.models}</b> 个模型、<b>{counts.labs}</b> 家实验室、<b>{counts.providers}</b> 个渠道。
+              </a>
+              {t('about.sourceBodyAfter')}
+            </p>
+            <p>
+              {t('about.sourceSnapshot', {
+                asOf,
+                models: counts.models,
+                labs: counts.labs,
+                providers: counts.providers,
+              })}
             </p>
           </section>
 
           <section>
-            <h3>规格指数</h3>
-            <p>
-              models.dev 不提供跑分或 Elo。这里的“综合指数”不是实测能力，而是由公开规格推导的选型参考分。
-              各分项先归一化到 0–100，再按权重相加：
-            </p>
+            <h3>{t('about.indexTitle')}</h3>
+            <p>{t('about.indexBody')}</p>
             <div className="weight-list">
-              {WEIGHTS.map(([label, weight]) => (
-                <div className="weight-row" key={label}>
-                  <span>{label}</span>
+              {WEIGHTS.map(([labelKey, weight]) => (
+                <div className="weight-row" key={labelKey}>
+                  <span>{t(labelKey)}</span>
                   <div className="weight-track">
                     <i style={{ width: `${(weight / 24) * 100}%` }} />
                   </div>
@@ -64,67 +103,67 @@ export function AboutModal({
                 </div>
               ))}
             </div>
-            <p className="fine-print">
-              价格定位使用对数尺度，价格越高得分越高——它只是“模型档位”的代理信号，并不代表更贵一定更强。
-              上下文、输出、新近度与知识截止同样使用对数或时间归一化。
+            <p className="fine-print">{t('about.indexFine')}</p>
+          </section>
+
+          <section>
+            <h3>{t('about.benchTitle')}</h3>
+            <p>{t('about.benchBody')}</p>
+            <ul className="about-list">
+              {BENCHMARKS.benchmarks.map((benchmark) => {
+                const descriptionKey = BENCHMARK_DESCRIPTIONS[benchmark.id];
+                return (
+                  <li key={benchmark.id}>
+                    <b>{benchmark.name}</b> · {benchmark.source} ·{' '}
+                    {t(coverageKey(benchmark.coverage))}
+                    <br />
+                    <span className="fine-print">
+                      {descriptionKey ? t(descriptionKey) : benchmark.description}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="fine-print">{t('about.benchFine')}</p>
+          </section>
+
+          <section>
+            <h3>{t('about.valueTitle')}</h3>
+            <p>{t('about.valueBody')}</p>
+          </section>
+
+          <section>
+            <h3>{t('about.updateTitle')}</h3>
+            <p>
+              {t('about.updateBefore')}
+              <code>src/data/models.json</code>
+              {t('about.updateBetween')}
+              <code>src/data/benchmarks.json</code>
+              {t('about.updateAfter')}
             </p>
           </section>
 
           <section>
-            <h3>实测能力</h3>
-            <p>
-              实测能力独立于规格指数，避免 benchmark 覆盖不足时把缺失当 0 分。当前接入：
-            </p>
+            <h3>{t('about.readTitle')}</h3>
             <ul className="about-list">
-              {BENCHMARKS.benchmarks.map((benchmark) => (
-                <li key={benchmark.id}>
-                  <b>{benchmark.name}</b> · {benchmark.source} ·{' '}
-                  {benchmark.coverage === 'partial' ? '部分覆盖' : benchmark.coverage === 'pending' ? '待同步' : '完整'}
-                  <br />
-                  <span className="fine-print">{benchmark.description}</span>
+              {READ_ITEMS.map(([titleKey, bodyKey]) => (
+                <li key={titleKey}>
+                  <b>{t(titleKey)}</b>
+                  {t('common.colon')}
+                  {t(bodyKey)}
                 </li>
               ))}
-            </ul>
-            <p className="fine-print">
-              Benchmark 分数来自对应榜单的公开结果，按来源与日期标注；不同 scaffold、采样设置与题集版本不可直接比较。
-              缺失分数时，未上榜的模型显示 “未收录”，尚未接入的榜单显示 “待同步”，都不会参与排名。
-            </p>
-          </section>
-
-          <section>
-            <h3>性价比</h3>
-            <p>
-              性价比 = 能力分 ÷ 混合价，其中混合价 =（输入价 × 3 + 输出价）÷ 4，按 3:1 的输入/输出用量估算。
-              性价比分是数据集内的百分位排名，最高为 100；<code>×N</code> 表示相对中位模型的倍数。
-              免费模型按 $0.05 的地板价计算，避免除零。
-            </p>
-          </section>
-
-          <section>
-            <h3>数据更新</h3>
-            <p>
-              GitHub Pages 是纯静态托管，数据更新通过 GitHub Actions 完成：定时或手动触发数据同步脚本，
-              重新生成 <code>src/data/models.json</code> 与 <code>src/data/benchmarks.json</code>，
-              校验通过后重新构建并部署。同步失败时保留上一版数据，不发布半成品。
-            </p>
-          </section>
-
-          <section>
-            <h3>怎么读</h3>
-            <ul className="about-list">
-              <li><b>综合天梯</b>：快速找规格最全、定位最高的模型。</li>
-              <li><b>DeepSWE 能力榜</b>：只看有实测数据的模型，缺失显示 —。</li>
-              <li><b>性价比天梯</b>：预算敏感、批量调用场景。</li>
-              <li><b>比较</b>：点行尾的 + 加入清单，最多 4 个；可设参照模型。</li>
             </ul>
           </section>
 
           <div className="about-foot">
             <span>
-              数据更新：<b>{asOf}</b>
+              {t('about.updated')}
+              {t('common.colon')}
+              <b>{asOf}</b>
             </span>
             <a className="primary-btn" href="https://models.dev" target="_blank" rel="noreferrer">
-              查看 models.dev
+              {t('about.visit')}
               <Icon name="external" />
             </a>
           </div>

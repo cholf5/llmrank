@@ -1,5 +1,7 @@
 import type { Model } from '../lib/types';
+import type { MessageKey } from '../lib/i18n';
 import { logNorm } from '../lib/format';
+import { useI18n } from '../lib/locale-context';
 
 export function Radar({
   models,
@@ -10,19 +12,20 @@ export function Radar({
   refId: string;
   colors: string[];
 }) {
+  const { t } = useI18n();
   const W = 340;
   const H = 320;
   const cx = 170;
   const cy = 156;
   const R = 104;
 
-  const axes = [
-    { label: '综合', get: (model: Model) => model.score / 100 },
-    { label: '上下文', get: (model: Model) => logNorm(model.ctx, 16000, 1050000) },
-    { label: '输出', get: (model: Model) => logNorm(model.out, 4000, 131072) },
-    { label: '性价比', get: (model: Model) => model.value / 100 },
+  const axes: Array<{ labelKey: MessageKey; get: (model: Model) => number }> = [
+    { labelKey: 'radar.score', get: (model: Model) => model.score / 100 },
+    { labelKey: 'radar.ctx', get: (model: Model) => logNorm(model.ctx, 16000, 1050000) },
+    { labelKey: 'radar.out', get: (model: Model) => logNorm(model.out, 4000, 131072) },
+    { labelKey: 'radar.value', get: (model: Model) => model.value / 100 },
     {
-      label: '能力',
+      labelKey: 'radar.caps',
       get: (model: Model) =>
         ((model.reasoning ? 1 : 0) +
           (model.tool ? 1 : 0) +
@@ -30,7 +33,7 @@ export function Radar({
           (model.vision ? 1 : 0)) /
         4,
     },
-    { label: '生态', get: (model: Model) => logNorm(model.providers, 1, 200) },
+    { labelKey: 'radar.eco', get: (model: Model) => logNorm(model.providers, 1, 200) },
   ];
 
   const n = axes.length;
@@ -40,7 +43,7 @@ export function Radar({
   };
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="六维规格画像雷达图">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('radar.aria')}>
       {[1, 2, 3, 4].map((ring) => {
         const ratio = ring / 4;
         const points = axes.map((_, index) => point(index, ratio).join(',')).join(' ');
@@ -65,7 +68,7 @@ export function Radar({
         const anchor = Math.abs(x - cx) < 12 ? 'middle' : x > cx ? 'start' : 'end';
         return (
           <text
-            key={axis.label}
+            key={axis.labelKey}
             x={x}
             y={y + 3}
             fill="#8b9bb4"
@@ -73,7 +76,7 @@ export function Radar({
             textAnchor={anchor}
             fontFamily="system-ui, sans-serif"
           >
-            {axis.label}
+            {t(axis.labelKey)}
           </text>
         );
       })}

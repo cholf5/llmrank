@@ -25,6 +25,7 @@ coverage, see `README.md`, `src/data/benchmarks.json` and the adapter code.
 | D8 | Scoring and value methodology | Accepted | 2026-12-07 |
 | D9 | Open-source and attribution policy | Accepted | 2026-12-07 |
 | D10 | Python data pipeline | Accepted | 2026-12-07 |
+| D11 | Bilingual UI, Chinese and English | Accepted | 2026-12-07 |
 
 ## D1 — Brand and repository naming
 
@@ -222,6 +223,35 @@ owners; attribution and clear terms are part of the product, not an afterthought
 avoids dependency and supply-chain overhead. It runs in the GitHub Actions runner, not in
 the browser or a Worker. If the pipeline moves to a runtime backend, port it to
 TypeScript only when that platform makes Python impractical.
+
+## D11 — Bilingual UI, Chinese and English
+
+**Decision:** Ship English and Chinese UI copy. The initial language follows the
+browser's ordered preference list (`navigator.languages`), taking the first match among
+`zh` and `en`, with English when the browser prefers neither. The header switch applies
+immediately and writes the chosen language into the URL hash (`#lang=en` / `#lang=zh`), so
+the current view and shared links keep their language; nothing is stored in
+`localStorage`. A small inline script in `index.html` sets `<html lang>`, the title and
+the description from the same rules before the app renders. All interface text lives in a
+typed dictionary in `src/lib/i18n.ts`; benchmark descriptions are localized per benchmark
+id. Model names, families and descriptions stay as models.dev provides them.
+
+**Why:** The README, code and benchmark sources are already bilingual in practice, and
+many contributors and readers do not read Chinese. A flat, typed dictionary with no
+runtime dependency is smaller and simpler than an i18n framework for two locales, and a
+unit test enforces key and placeholder parity between languages.
+
+**Alternatives considered:**
+
+- **react-i18next or similar** — adds a dependency, provider setup and test plumbing for
+  two locales; no message pluralisation needs justify it yet.
+- **Separate builds per locale** — duplicates the static bundle and splits SEO without a
+  routing need.
+- **Machine-translated model descriptions** — would mix unverified marketing copy into a
+  data page that otherwise only presents sourced fields.
+
+**Revisit when:** a third locale or right-to-left language is added, copy volume outgrows
+a single dictionary, or pages need locale-specific routes for SEO.
 
 ## Revisit triggers
 

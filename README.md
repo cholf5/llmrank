@@ -14,6 +14,7 @@ Architecture decisions are recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
 - **Compare up to 4 models** — radar profile, benchmark row, best-value highlighting and deltas against a reference model.
 - **Detail drawer** — score composition, specs, benchmark provenance, modalities and capabilities.
 - **Shareable state** — metric, lab, query, price band, capability filters and selected models live in the URL hash.
+- **Bilingual UI** — defaults to the browser language (Chinese or English), with a header switch. `#lang=en` / `#lang=zh` overrides it for a link.
 - **Static by design** — no backend, no database, deployable to GitHub Pages or any static host.
 
 ## Quick start

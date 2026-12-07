@@ -1,4 +1,5 @@
 import type { Model } from './types';
+import { translate, type Locale } from './i18n';
 
 export function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -20,9 +21,9 @@ export function fmtTokens(value: number | null | undefined): string {
   return String(Math.round(value));
 }
 
-export function fmtPrice(value: number | null | undefined): string {
+export function fmtPrice(value: number | null | undefined, locale: Locale = 'zh'): string {
   if (value == null || !Number.isFinite(value)) return '—';
-  if (value === 0) return '免费';
+  if (value === 0) return translate(locale, 'common.free');
   const raw =
     value < 0.1 ? value.toFixed(4) : value < 1 ? value.toFixed(3) : value < 100 ? value.toFixed(2) : value.toFixed(0);
   return `$${trimDecimal(raw)}`;
@@ -36,10 +37,13 @@ export function fmtX(value: number | null | undefined): string {
   return trimDecimal(value.toFixed(2));
 }
 
-export function fmtDate(iso: string | null | undefined): string {
+export function fmtDate(iso: string | null | undefined, locale: Locale = 'zh'): string {
   if (!iso) return '—';
   const date = new Date(`${iso}T00:00:00`);
   if (Number.isNaN(date.getTime())) return '—';
+  if (locale === 'en') {
+    return new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short' }).format(date);
+  }
   return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
@@ -56,10 +60,10 @@ export function fmtKnowledge(value: string | null | undefined): string {
   return value ? String(value).replace('-', '.') : '—';
 }
 
-export function pricePair(model: Model): string {
+export function pricePair(model: Model, locale: Locale = 'zh'): string {
   if (model.costIn == null && model.costOut == null) return '—';
-  if (model.costIn === 0 && model.costOut === 0) return '免费';
-  return `${fmtPrice(model.costIn)} / ${fmtPrice(model.costOut)}`;
+  if (model.costIn === 0 && model.costOut === 0) return translate(locale, 'common.free');
+  return `${fmtPrice(model.costIn, locale)} / ${fmtPrice(model.costOut, locale)}`;
 }
 
 export function fmtBenchmark(value: number | null | undefined, unit: string): string {

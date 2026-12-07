@@ -10,6 +10,7 @@ import {
   type TierDefinition,
 } from '../lib/config';
 import { fmtPrice, fmtTokens, pricePair } from '../lib/format';
+import { useI18n } from '../lib/locale-context';
 import { DEEPSWE_SCORES } from '../data';
 import { Icon } from './Icon';
 
@@ -25,12 +26,13 @@ interface LadderProps {
 }
 
 function TierHead({ tier, count }: { tier: TierDefinition; count: number }) {
+  const { t } = useI18n();
   return (
     <div className="tier-head" style={{ '--tier': tier.color } as CSSProperties}>
       <div className="tier-id">{tier.id}</div>
       <div className="tier-label">
-        {tier.label}
-        <span>{count} 个模型</span>
+        {t(tier.labelKey)}
+        <span>{t('ladder.tierCount', { count })}</span>
       </div>
       <div className="tier-line" />
       <div className="tier-range">{tier.range}</div>
@@ -39,6 +41,7 @@ function TierHead({ tier, count }: { tier: TierDefinition; count: number }) {
 }
 
 function CapIcons({ model }: { model: Model }) {
+  const { t } = useI18n();
   return (
     <div className="caps-cell">
       {CAPS.map((cap) => {
@@ -48,7 +51,7 @@ function CapIcons({ model }: { model: Model }) {
             key={cap.key}
             className={`cap-icon ${on ? 'on' : ''}`}
             style={{ '--cap-color': cap.color } as CSSProperties}
-            title={`${cap.label}${on ? '：支持' : '：不支持'}`}
+            title={`${t(cap.labelKey)}: ${on ? t('cap.stateOn') : t('cap.stateOff')}`}
           >
             <Icon name={cap.icon} size={11} />
           </span>
@@ -77,14 +80,16 @@ function ModelRow({
   onToggleSelect: (id: string) => void;
   onOpenDetail: (id: string) => void;
 }) {
+  const { locale, t } = useI18n();
   const lab = labs[model.lab] ?? { name: model.lab, code: '?', color: '#94a3b8' };
   const definition = METRICS[metric];
   const tierInfo = tier ?? tierForMetric(metric, model);
   const value = definition.get(model);
-  const display = definition.format(value, model);
+  const display = definition.format(value, model, locale);
   const pct = Math.max(0, Math.min(100, definition.bar(model) * 100));
   const barColor = tierInfo?.color ?? lab.color;
-  const extra = definition.extra?.(model) ?? (metric === 'score' && !tier && tierInfo ? tierInfo.id : '');
+  const extra =
+    definition.extra?.(model) ?? (metric === 'score' && !tier && tierInfo ? tierInfo.id : '');
   const deepswe = DEEPSWE_SCORES[model.id];
 
   return (
@@ -111,7 +116,7 @@ function ModelRow({
           >
             {model.name}
           </button>
-          {model.open && <span className="tag open">开源</span>}
+          {model.open && <span className="tag open">{t('ladder.openTag')}</span>}
           {model.status === 'beta' && <span className="tag beta">Beta</span>}
           {model.status === 'alpha' && <span className="tag beta">Alpha</span>}
         </div>
@@ -126,9 +131,9 @@ function ModelRow({
             </>
           )}
           <span>·</span>
-          <span>{model.providers} 个渠道</span>
+          <span>{t('ladder.providerCount', { n: model.providers })}</span>
           {deepswe != null && metric !== 'deepswe' && (
-            <span className="tag bench" title="DeepSWE v1.1：长链路调试基准">
+            <span className="tag bench" title={t('ladder.deepsweTitle')}>
               DeepSWE {deepswe.toFixed(1)}
             </span>
           )}
@@ -151,12 +156,12 @@ function ModelRow({
       </div>
 
       <div className="stat-cell ctx">
-        <span>上下文</span>
+        <span>{t('ladder.context')}</span>
         <b>{fmtTokens(model.ctx)}</b>
       </div>
       <div className="stat-cell price-cell">
-        <span>价格 /M</span>
-        <b>{pricePair(model)}</b>
+        <span>{t('ladder.pricePerM')}</span>
+        <b>{pricePair(model, locale)}</b>
       </div>
 
       <CapIcons model={model} />
@@ -165,8 +170,8 @@ function ModelRow({
         className="add-btn"
         type="button"
         aria-pressed={selected}
-        aria-label={selected ? '移出对比' : '加入对比'}
-        title={selected ? '移出对比' : '加入对比'}
+        aria-label={selected ? t('ladder.remove') : t('ladder.add')}
+        title={selected ? t('ladder.remove') : t('ladder.add')}
         onClick={(event) => {
           event.stopPropagation();
           onToggleSelect(model.id);
@@ -180,13 +185,13 @@ function ModelRow({
           ctx <b>{fmtTokens(model.ctx)}</b>
         </span>
         <span>
-          in <b>{fmtPrice(model.costIn)}</b>
+          in <b>{fmtPrice(model.costIn, locale)}</b>
         </span>
         <span>
-          out <b>{fmtPrice(model.costOut)}</b>
+          out <b>{fmtPrice(model.costOut, locale)}</b>
         </span>
         <span>
-          渠道 <b>{model.providers}</b>
+          {t('ladder.providers')} <b>{model.providers}</b>
         </span>
       </div>
     </article>
@@ -203,16 +208,18 @@ export function Ladder({
   onOpenDetail,
   onResetFilters,
 }: LadderProps) {
+  const { t } = useI18n();
+
   if (rows.length === 0) {
     return (
       <div className="empty-state" id="ladder">
         <div className="empty-icon">
           <Icon name="search" size={22} />
         </div>
-        <h3>没有匹配的模型</h3>
-        <p>试试放宽价格区间、取消能力筛选，或换一个关键词。</p>
+        <h3>{t('ladder.emptyTitle')}</h3>
+        <p>{t('ladder.emptyBody')}</p>
         <button className="primary-btn" type="button" onClick={onResetFilters}>
-          重置筛选
+          {t('ladder.resetFilters')}
         </button>
       </div>
     );

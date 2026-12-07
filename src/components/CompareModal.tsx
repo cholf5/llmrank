@@ -1,13 +1,10 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { Model } from '../lib/types';
+import type { MessageKey, Locale, Translator } from '../lib/i18n';
 import { DEEPSWE_SCORES, LABS, MODEL_BY_ID } from '../data';
 import { COMPARE_COLORS } from '../lib/config';
-import {
-  fmtDateFull,
-  fmtKnowledge,
-  fmtPrice,
-  fmtTokens,
-} from '../lib/format';
+import { fmtDateFull, fmtKnowledge, fmtPrice, fmtTokens } from '../lib/format';
+import { useI18n } from '../lib/locale-context';
 import { Icon } from './Icon';
 import { Radar } from './Radar';
 
@@ -20,10 +17,10 @@ interface CompareModalProps {
 }
 
 type Row = {
-  label: string;
+  labelKey: MessageKey;
   type: 'num' | 'bool' | 'text';
   get: (model: Model) => number | string | boolean | string[] | null;
-  render: (value: unknown, model: Model) => ReactNode;
+  render: (value: unknown, locale: Locale, t: Translator) => ReactNode;
   better?: 'high' | 'low';
   noDelta?: boolean;
 };
@@ -38,26 +35,30 @@ const tagList = (value: unknown) => {
   ));
 };
 
-const boolValue = (value: unknown) =>
-  value ? <span className="ct-tag">支持</span> : <span className="muted">—</span>;
+const boolValue = (value: unknown, _locale: Locale, t: Translator) =>
+  value ? (
+    <span className="ct-tag">{t('compare.supported')}</span>
+  ) : (
+    <span className="muted">—</span>
+  );
 
 const ROWS: Row[] = [
   {
-    label: '综合指数',
+    labelKey: 'compare.row.score',
     type: 'num',
     get: (model) => model.score,
     render: (value) => (value as number).toFixed(1),
     better: 'high',
   },
   {
-    label: 'DeepSWE v1.1',
+    labelKey: 'compare.row.deepswe',
     type: 'num',
     get: (model) => DEEPSWE_SCORES[model.id] ?? null,
     render: (value) => (value == null ? '—' : `${(value as number).toFixed(1)}%`),
     better: 'high',
   },
   {
-    label: '性价比',
+    labelKey: 'compare.row.value',
     type: 'num',
     get: (model) => model.value,
     render: (value) => (value as number).toFixed(1),
@@ -65,86 +66,121 @@ const ROWS: Row[] = [
     noDelta: true,
   },
   {
-    label: '上下文',
+    labelKey: 'compare.row.ctx',
     type: 'num',
     get: (model) => model.ctx,
     render: (value) => fmtTokens(value as number),
     better: 'high',
   },
   {
-    label: '最大输出',
+    labelKey: 'compare.row.out',
     type: 'num',
     get: (model) => model.out,
     render: (value) => fmtTokens(value as number),
     better: 'high',
   },
   {
-    label: '输入价 /M',
+    labelKey: 'compare.row.priceIn',
     type: 'num',
     get: (model) => model.costIn,
-    render: (value) => fmtPrice(value as number | null),
+    render: (value, locale) => fmtPrice(value as number | null, locale),
     better: 'low',
   },
   {
-    label: '输出价 /M',
+    labelKey: 'compare.row.priceOut',
     type: 'num',
     get: (model) => model.costOut,
-    render: (value) => fmtPrice(value as number | null),
+    render: (value, locale) => fmtPrice(value as number | null, locale),
     better: 'low',
   },
   {
-    label: '混合价 /M',
+    labelKey: 'compare.row.blend',
     type: 'num',
     get: (model) => model.blend,
-    render: (value) => fmtPrice(value as number | null),
+    render: (value, locale) => fmtPrice(value as number | null, locale),
     better: 'low',
   },
   {
-    label: '缓存读取 /M',
+    labelKey: 'compare.row.cache',
     type: 'num',
     get: (model) => model.costCache,
-    render: (value) => fmtPrice(value as number | null),
+    render: (value, locale) => fmtPrice(value as number | null, locale),
     better: 'low',
   },
   {
-    label: '渠道覆盖',
+    labelKey: 'compare.row.providers',
     type: 'num',
     get: (model) => model.providers,
-    render: (value) => `${value as number} 家`,
+    render: (value) => String(value as number),
     better: 'high',
   },
   {
-    label: '知识截止',
+    labelKey: 'compare.row.knowledge',
     type: 'text',
     get: (model) => model.knowledge,
     render: (value) => fmtKnowledge(value as string | null),
   },
   {
-    label: '发布',
+    labelKey: 'compare.row.release',
     type: 'text',
     get: (model) => model.release,
     render: (value) => fmtDateFull(value as string | null),
   },
-  { label: '推理', type: 'bool', get: (model) => model.reasoning, render: boolValue },
-  { label: '工具调用', type: 'bool', get: (model) => model.tool, render: boolValue },
-  { label: '结构化输出', type: 'bool', get: (model) => model.structured, render: boolValue },
-  { label: '视觉输入', type: 'bool', get: (model) => model.vision, render: boolValue },
   {
-    label: '开放权重',
+    labelKey: 'compare.row.reasoning',
+    type: 'bool',
+    get: (model) => model.reasoning,
+    render: boolValue,
+  },
+  {
+    labelKey: 'compare.row.tool',
+    type: 'bool',
+    get: (model) => model.tool,
+    render: boolValue,
+  },
+  {
+    labelKey: 'compare.row.structured',
+    type: 'bool',
+    get: (model) => model.structured,
+    render: boolValue,
+  },
+  {
+    labelKey: 'compare.row.vision',
+    type: 'bool',
+    get: (model) => model.vision,
+    render: boolValue,
+  },
+  {
+    labelKey: 'compare.row.open',
     type: 'bool',
     get: (model) => model.open,
-    render: (value) =>
+    render: (value, _locale, t) =>
       value ? (
         <span className="ct-tag" style={{ color: '#86efac', borderColor: 'rgba(134,239,172,.25)' }}>
-          开源
+          {t('common.openSource')}
         </span>
       ) : (
-        <span className="muted">闭源</span>
+        <span className="muted">{t('common.closed')}</span>
       ),
   },
-  { label: '输入模态', type: 'text', get: (model) => model.modalities, render: tagList },
-  { label: '输出模态', type: 'text', get: (model) => model.outModalities, render: tagList },
-  { label: '推理选项', type: 'text', get: (model) => model.reasoningOptions, render: tagList },
+  {
+    labelKey: 'compare.row.inModalities',
+    type: 'text',
+    get: (model) => model.modalities,
+    render: tagList,
+  },
+  {
+    labelKey: 'compare.row.outModalities',
+    type: 'text',
+    get: (model) => model.outModalities,
+    render: tagList,
+  },
+  {
+    labelKey: 'compare.row.reasoningOptions',
+    type: 'text',
+    get: (model) => model.reasoningOptions,
+    render: tagList,
+  },
 ];
 
 function deltaCell(row: Row, value: unknown, refValue: unknown, isRef: boolean) {
@@ -156,13 +192,17 @@ function deltaCell(row: Row, value: unknown, refValue: unknown, isRef: boolean) 
   const abs = Math.abs(pct);
   const good = row.better === 'high' ? pct > 0 : pct < 0;
   const cls = abs < 0.05 ? 'even' : good ? 'good' : 'bad';
-  const text = abs < 0.05 ? '±0' : `${pct > 0 ? '+' : '−'}${abs >= 10 ? abs.toFixed(0) : abs.toFixed(1)}%`;
+  const text =
+    abs < 0.05 ? '±0' : `${pct > 0 ? '+' : '−'}${abs >= 10 ? abs.toFixed(0) : abs.toFixed(1)}%`;
   return <span className={`delta ${cls}`}>{text}</span>;
 }
 
 export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: CompareModalProps) {
+  const { locale, t } = useI18n();
   const closeRef = useRef<HTMLButtonElement>(null);
-  const models = selectedIds.map((id) => MODEL_BY_ID.get(id)).filter((model): model is Model => Boolean(model));
+  const models = selectedIds
+    .map((id) => MODEL_BY_ID.get(id))
+    .filter((model): model is Model => Boolean(model));
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -186,9 +226,15 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
         <header className="modal-head">
           <div>
             <p className="eyebrow">SIDE BY SIDE</p>
-            <h2 id="compareTitle">模型对比</h2>
+            <h2 id="compareTitle">{t('compare.title')}</h2>
           </div>
-          <button ref={closeRef} className="icon-btn close-btn" type="button" onClick={onClose} aria-label="关闭对比">
+          <button
+            ref={closeRef}
+            className="icon-btn close-btn"
+            type="button"
+            onClick={onClose}
+            aria-label={t('compare.close')}
+          >
             <Icon name="x" />
           </button>
         </header>
@@ -213,7 +259,7 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
                     className="cc-remove"
                     type="button"
                     onClick={() => onRemove(model.id)}
-                    aria-label={`移除 ${model.name}`}
+                    aria-label={t('common.remove', { name: model.name })}
                   >
                     <Icon name="x" size={12} />
                   </button>
@@ -224,14 +270,16 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
                 </div>
                 <div className="cc-actions">
                   <span className="cc-stat">
-                    ctx <b>{fmtTokens(model.ctx)}</b> · 混合价 <b>{fmtPrice(model.blend)}</b>
+                    ctx <b>{fmtTokens(model.ctx)}</b> · {t('compare.blended')}{' '}
+                    <b>{fmtPrice(model.blend, locale)}</b>
                   </span>
                   <button
                     className={`ref-btn ${isRef ? 'active' : ''}`}
                     type="button"
                     onClick={() => onRef(model.id)}
                   >
-                    <Icon name="star" size={10} /> {isRef ? '参照' : '设为参照'}
+                    <Icon name="star" size={10} />{' '}
+                    {isRef ? t('compare.reference') : t('compare.setReference')}
                   </button>
                 </div>
               </div>
@@ -242,8 +290,8 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
         <div className="compare-grid-wrap">
           <div className="radar-card">
             <div className="panel-head">
-              <h3>六维规格画像</h3>
-              <span>固定刻度，跨模型可比</span>
+              <h3>{t('compare.profile')}</h3>
+              <span>{t('compare.profileNote')}</span>
             </div>
             <div className="radar-chart">
               <Radar models={models} refId={ref.id} colors={colors} />
@@ -253,7 +301,7 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
                 <span key={model.id}>
                   <i style={{ '--c': colors[index] } as CSSProperties} />
                   <b>{model.name}</b>
-                  {model.id === ref.id ? ' · 参照' : ''}
+                  {model.id === ref.id ? ` · ${t('compare.reference')}` : ''}
                 </span>
               ))}
             </div>
@@ -262,11 +310,13 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
           <div className="compare-table-wrap">
             <div className="compare-table" style={{ '--n': models.length } as CSSProperties}>
               <div className="ct-row ct-head">
-                <div className="ct-label">指标</div>
+                <div className="ct-label">{t('compare.metric')}</div>
                 {models.map((model) => (
                   <div key={model.id} title={model.name}>
                     {model.name}
-                    {model.id === ref.id && <span className="ct-ref">参照</span>}
+                    {model.id === ref.id && (
+                      <span className="ct-ref">{t('compare.reference')}</span>
+                    )}
                   </div>
                 ))}
               </div>
@@ -285,8 +335,8 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
                 const refValue = row.get(ref);
 
                 return (
-                  <div className="ct-row" key={row.label}>
-                    <div className="ct-label">{row.label}</div>
+                  <div className="ct-row" key={row.labelKey}>
+                    <div className="ct-label">{t(row.labelKey)}</div>
                     {models.map((model, index) => {
                       const value = values[index];
                       const isRef = model.id === ref.id;
@@ -296,7 +346,7 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
                           key={model.id}
                           className={`ct-cell ${row.type === 'bool' ? 'bool' : ''} ${isBest ? 'best' : ''}`}
                         >
-                          {row.render(value, model)}
+                          {row.render(value, locale, t)}
                           {deltaCell(row, value, refValue, isRef)}
                         </div>
                       );
@@ -308,10 +358,7 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
           </div>
         </div>
 
-        <p className="compare-note">
-          绿色 = 当前行最优；百分比为相对「参照模型」的差异。价格越低越优，上下文与输出越高越优。
-          DeepSWE 仅覆盖部分模型，缺失显示 —。
-        </p>
+        <p className="compare-note">{t('compare.note')}</p>
       </div>
     </div>
   );

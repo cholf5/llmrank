@@ -1,6 +1,7 @@
 import { useMemo, type CSSProperties, type RefObject } from 'react';
 import { LABS, MODELS } from '../data';
-import { CAPS, METRICS, METRIC_ORDER, PRICE_LABELS, type MetricKey } from '../lib/config';
+import { CAPS, METRICS, METRIC_ORDER, PRICE_BANDS, type MetricKey } from '../lib/config';
+import { useI18n } from '../lib/locale-context';
 import { Icon } from './Icon';
 
 interface ToolbarProps {
@@ -36,6 +37,7 @@ export function Toolbar({
   onClearFilters,
   searchRef,
 }: ToolbarProps) {
+  const { t } = useI18n();
   const { topLabs, sortedLabs } = useMemo(() => {
     const counts = new Map<string, number>();
     MODELS.forEach((model) => counts.set(model.lab, (counts.get(model.lab) ?? 0) + 1));
@@ -49,16 +51,16 @@ export function Toolbar({
   }, []);
 
   const activeBits: string[] = [];
-  if (query) activeBits.push(`关键词：${query}`);
+  if (query) activeBits.push(t('toolbar.queryBit', { q: query }));
   if (lab !== 'all') activeBits.push(LABS[lab]?.name ?? lab);
-  if (price !== 'all') activeBits.push(PRICE_LABELS[price]);
+  if (price !== 'all') activeBits.push(t(PRICE_BANDS[price]));
   CAPS.forEach((cap) => {
-    if (caps.has(cap.key)) activeBits.push(cap.label);
+    if (caps.has(cap.key)) activeBits.push(t(cap.labelKey));
   });
-  if (caps.has('open')) activeBits.push('开放权重');
+  if (caps.has('open')) activeBits.push(t('common.openWeights'));
 
   return (
-    <section className="toolbar card" aria-label="筛选与排序">
+    <section className="toolbar card" aria-label={t('toolbar.sectionAria')}>
       <div className="toolbar-top">
         <label className="search-box">
           <span className="search-icon">
@@ -70,15 +72,15 @@ export function Toolbar({
             type="search"
             value={query}
             onChange={(event) => onQuery(event.target.value)}
-            placeholder="搜索模型、实验室…"
-            aria-label="搜索模型或实验室"
+            placeholder={t('toolbar.searchPlaceholder')}
+            aria-label={t('toolbar.searchAria')}
             autoComplete="off"
             spellCheck={false}
           />
           <kbd>/</kbd>
         </label>
 
-        <div className="metric-tabs" role="tablist" aria-label="排序指标">
+        <div className="metric-tabs" role="tablist" aria-label={t('toolbar.metricAria')}>
           {METRIC_ORDER.map((key) => (
             <button
               key={key}
@@ -89,20 +91,20 @@ export function Toolbar({
               tabIndex={metric === key ? 0 : -1}
               onClick={() => onMetric(key)}
             >
-              {METRICS[key].tab}
+              {t(METRICS[key].tabKey)}
             </button>
           ))}
         </div>
       </div>
 
       <div className="toolbar-bottom">
-        <div className="lab-chips" role="group" aria-label="常用实验室">
+        <div className="lab-chips" role="group" aria-label={t('toolbar.labsAria')}>
           <button
             className={`lab-chip ${lab === 'all' ? 'active' : ''}`}
             type="button"
             onClick={() => onLab('all')}
           >
-            全部
+            {t('toolbar.all')}
           </button>
           {topLabs.map(([labId, count]) => {
             const meta = LABS[labId];
@@ -111,10 +113,13 @@ export function Toolbar({
                 key={labId}
                 className={`lab-chip ${lab === labId ? 'active' : ''}`}
                 type="button"
-                title={`${count} 个模型`}
+                title={t('toolbar.labCount', { count })}
                 onClick={() => onLab(labId)}
               >
-                <i className="lab-dot" style={{ '--c': meta?.color ?? '#94a3b8' } as CSSProperties} />
+                <i
+                  className="lab-dot"
+                  style={{ '--c': meta?.color ?? '#94a3b8' } as CSSProperties}
+                />
                 {meta?.name ?? labId}
               </button>
             );
@@ -123,9 +128,9 @@ export function Toolbar({
 
         <div className="filter-controls">
           <label className="select-wrap">
-            <span className="sr-only">实验室</span>
+            <span className="sr-only">{t('toolbar.labSr')}</span>
             <select value={lab} onChange={(event) => onLab(event.target.value)}>
-              <option value="all">全部实验室（{MODELS.length}）</option>
+              <option value="all">{t('toolbar.allLabs', { n: MODELS.length })}</option>
               {sortedLabs.map(([labId, count]) => (
                 <option key={labId} value={labId}>
                   {LABS[labId]?.name ?? labId} · {count}
@@ -135,11 +140,11 @@ export function Toolbar({
           </label>
 
           <label className="select-wrap">
-            <span className="sr-only">混合价格区间</span>
+            <span className="sr-only">{t('toolbar.priceSr')}</span>
             <select value={price} onChange={(event) => onPrice(event.target.value)}>
-              {Object.entries(PRICE_LABELS).map(([key, label]) => (
+              {Object.entries(PRICE_BANDS).map(([key, labelKey]) => (
                 <option key={key} value={key}>
-                  {label}
+                  {t(labelKey)}
                 </option>
               ))}
             </select>
@@ -154,7 +159,7 @@ export function Toolbar({
               onClick={() => onToggleCap(cap.key)}
             >
               <Icon name={cap.icon} />
-              {cap.short}
+              {t(cap.shortKey)}
             </button>
           ))}
           <button
@@ -164,14 +169,14 @@ export function Toolbar({
             onClick={() => onToggleCap('open')}
           >
             <Icon name="unlock" />
-            开源
+            {t('toolbar.openSource')}
           </button>
 
           <button
             className="dir-btn"
             type="button"
-            aria-label={dir === 1 ? '当前升序，点击切换为降序' : '当前降序，点击切换为升序'}
-            title={dir === 1 ? '当前升序，点击切换为降序' : '当前降序，点击切换为升序'}
+            aria-label={dir === 1 ? t('toolbar.ascAria') : t('toolbar.descAria')}
+            title={dir === 1 ? t('toolbar.ascAria') : t('toolbar.descAria')}
             onClick={onToggleDir}
           >
             <Icon name={dir === 1 ? 'arrow-up' : 'arrow-down'} />
@@ -181,14 +186,14 @@ export function Toolbar({
 
       {activeBits.length > 0 && (
         <div className="active-summary">
-          <span>已筛选</span>
+          <span>{t('toolbar.filtered')}</span>
           {activeBits.map((bit) => (
             <span className="summary-chip" key={bit}>
               {bit}
             </span>
           ))}
           <button className="summary-clear" type="button" onClick={onClearFilters}>
-            清除全部
+            {t('toolbar.clearAll')}
           </button>
         </div>
       )}

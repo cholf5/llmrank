@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { DATA, DEEPSWE_SCORES, LABS, MODELS, MODEL_BY_ID } from './data';
 import type { Model } from './lib/types';
-import {
-  METRICS,
-  PRICE_LABELS,
-  type MetricKey,
-} from './lib/config';
+import { METRICS, PRICE_BANDS, type MetricKey } from './lib/config';
+import { browserLocale, compareLocale, localeLang } from './lib/i18n';
+import { useI18n } from './lib/locale-context';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { Toolbar } from './components/Toolbar';
@@ -34,7 +32,7 @@ function readHashState() {
   return {
     metric: (metric && metric in METRICS ? metric : 'score') as MetricKey,
     lab: lab && LABS[lab] ? lab : 'all',
-    price: price && PRICE_LABELS[price] ? price : 'all',
+    price: price && PRICE_BANDS[price] ? price : 'all',
     query: (params.get('q') || '').slice(0, 120),
     caps: new Set(caps),
     selected: Array.from(new Set(selected)).slice(0, 4),
@@ -48,7 +46,7 @@ function isTyping(target: EventTarget | null) {
   return ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable;
 }
 
-function sortRows(rows: Model[], metric: MetricKey, dir: 1 | -1) {
+function sortRows(rows: Model[], metric: MetricKey, dir: 1 | -1, locale: string) {
   const getValue = METRICS[metric].get;
   return rows.sort((a, b) => {
     const av = getValue(a);
@@ -57,18 +55,19 @@ function sortRows(rows: Model[], metric: MetricKey, dir: 1 | -1) {
     const bMissing = bv == null || (typeof bv === 'number' && Number.isNaN(bv));
 
     if (aMissing && bMissing) {
-      return b.score - a.score || a.name.localeCompare(b.name, 'zh-Hans-CN');
+      return b.score - a.score || a.name.localeCompare(b.name, locale);
     }
     if (aMissing) return 1;
     if (bMissing) return -1;
     if (av === bv) {
-      return b.score - a.score || a.name.localeCompare(b.name, 'zh-Hans-CN');
+      return b.score - a.score || a.name.localeCompare(b.name, locale);
     }
     return dir === 1 ? Number(av) - Number(bv) : Number(bv) - Number(av);
   });
 }
 
 export default function App() {
+  const { locale, t } = useI18n();
   const [initial] = useState(readHashState);
   const [metric, setMetric] = useState<MetricKey>(initial.metric);
   const [dirOverride, setDirOverride] = useState<1 | -1 | null>(null);
@@ -127,8 +126,8 @@ export default function App() {
       return true;
     });
 
-    return sortRows(filtered, metric, currentDir);
-  }, [caps, currentDir, lab, metric, price, query]);
+    return sortRows(filtered, metric, currentDir, compareLocale(locale));
+  }, [caps, currentDir, lab, locale, metric, price, query]);
 
   const detailModel = detailId ? MODEL_BY_ID.get(detailId) : undefined;
 
@@ -142,13 +141,21 @@ export default function App() {
     if (selected.length) params.set('sel', selected.join(','));
     if (refId) params.set('ref', refId);
     if (compareOpen) params.set('cmp', '1');
-    const hash = params.toString();
+    if (locale !== browserLocale()) params.set('lang', locale);    const hash = params.toString();
     try {
       history.replaceState(null, '', hash ? `#${hash}` : `${location.pathname}${location.search}`);
     } catch {
       // file:// in some browsers refuses replaceState; the app still works.
     }
-  }, [caps, compareOpen, lab, metric, price, query, refId, selected]);
+  }, [caps, compareOpen, lab, locale, metric, price, query, refId, selected]);
+
+  useEffect(() => {
+    document.documentElement.lang = localeLang(locale);
+    document.title = t('meta.title');
+    document
+      .querySelectorAll('meta[name="description"], meta[property="og:description"]')
+      .forEach((meta) => meta.setAttribute('content', t('meta.description')));
+  }, [locale, t]);
 
   useEffect(() => {
     document.body.classList.toggle('has-tray', selected.length > 0);
@@ -210,7 +217,7 @@ export default function App() {
       return;
     }
     if (selected.length >= 4) {
-      showToast('最多同时对比 4 个模型');
+      showToast(t('app.toastMax'));
       return;
     }
     setSelected([...selected, id]);
@@ -240,17 +247,17 @@ export default function App() {
   const definition = METRICS[metric];
   const legend =
     metric === 'value'
-      ? 'S–D · 性价比分位'
+      ? t('app.legendValue')
       : metric === 'score'
-        ? 'T0–T5 · 综合指数'
+        ? t('app.legendScore')
         : metric === 'deepswe'
-          ? 'DeepSWE v1.1 · 实测'
-          : 'USD / 1M tokens';
+          ? t('app.legendSwe')
+          : t('app.legendPrice');
 
   return (
     <>
       <a className="skip-link" href="#ladder">
-        跳到榜单
+        {t('app.skip')}
       </a>
       <div className="backdrop" aria-hidden="true">
         <div className="orb orb-a" />
@@ -294,8 +301,8 @@ export default function App() {
         <section className="board" id="board">
           <div className="board-head">
             <div>
-              <h2>{definition.title}</h2>
-              <p>{definition.sub}</p>
+              <h2>{t(definition.titleKey)}</h2>
+              <p>{t(definition.subKey)}</p>
             </div>
             <div className="board-meta">
               <span className="result-pill" aria-live="polite">
@@ -326,13 +333,13 @@ export default function App() {
       <footer className="site-footer">
         <div className="shell footer-inner">
           <p>
-            数据来源{' '}
+            {t('app.footerSource')}{' '}
             <a href="https://models.dev" target="_blank" rel="noreferrer">
               models.dev
             </a>{' '}
-            · Benchmark 来源见模型详情 · 本站不是 models.dev 官方项目
+            {t('app.footerNote')}
           </p>
-          <p className="footer-dim">MIT · React + Vite + TypeScript</p>
+          <p className="footer-dim">{t('app.footerStack')}</p>
         </div>
       </footer>
 
@@ -341,7 +348,7 @@ export default function App() {
           <div className="tray-inner">
             <div className="tray-label">
               <span className="live-dot" />
-              对比清单 <b>{selected.length}/4</b>
+              {t('tray.label')} <b>{selected.length}/4</b>
             </div>
             <div className="tray-chips">
               {selectedModels.map((model) => {
@@ -357,7 +364,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => removeFromCompare(model.id)}
-                      aria-label={`移除 ${model.name}`}
+                      aria-label={t('common.remove', { name: model.name })}
                     >
                       <Icon name="x" size={11} />
                     </button>
@@ -367,16 +374,16 @@ export default function App() {
             </div>
             <div className="tray-actions">
               <button className="ghost-btn tray-clear" type="button" onClick={clearSelection}>
-                清空
+                {t('tray.clear')}
               </button>
               <button
                 className="primary-btn"
                 type="button"
                 disabled={selected.length < 2}
                 onClick={() => setCompareOpen(true)}
-                title={selected.length < 2 ? '至少选择 2 个模型才能对比' : '打开并排对比'}
+                title={selected.length < 2 ? t('tray.needTwoTitle') : t('tray.openTitle')}
               >
-                {selected.length < 2 ? `再选 ${2 - selected.length} 个` : '对比模型'}
+                {selected.length < 2 ? t('tray.needMore', { n: 2 - selected.length }) : t('tray.compare')}
                 <Icon name="arrow-right" />
               </button>
             </div>

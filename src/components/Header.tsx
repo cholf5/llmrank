@@ -1,14 +1,31 @@
+import { useI18n } from '../lib/locale-context';
+import type { Locale } from '../lib/i18n';
 import { Icon } from './Icon';
 
+const LOCALE_LABELS: Array<[Locale, string]> = [
+  ['zh', '中文'],
+  ['en', 'EN'],
+];
+
 export function Header({ asOf, onAbout }: { asOf: string; onAbout: () => void }) {
+  const { locale, setLocale, t } = useI18n();
+
   return (
     <header className="site-header">
       <div className="shell header-inner">
-        <a className="brand" href="./" aria-label="LLM Rank 首页">
+        <a className="brand" href="./" aria-label={t('header.home')}>
           <span className="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 44 44" fill="none">
               <rect x="7" y="26" width="8" height="11" rx="2.5" fill="currentColor" opacity=".38" />
-              <rect x="18" y="18" width="8" height="19" rx="2.5" fill="currentColor" opacity=".68" />
+              <rect
+                x="18"
+                y="18"
+                width="8"
+                height="19"
+                rx="2.5"
+                fill="currentColor"
+                opacity=".68"
+              />
               <rect x="29" y="8" width="8" height="29" rx="2.5" fill="currentColor" />
               <path
                 d="M9 20.5 20 12l11-5"
@@ -21,7 +38,7 @@ export function Header({ asOf, onAbout }: { asOf: string; onAbout: () => void })
           </span>
           <span className="brand-copy">
             <strong>LLM Rank</strong>
-            <small>LLM 天梯榜</small>
+            <small>{t('header.brandSub')}</small>
           </span>
         </a>
 
@@ -32,11 +49,29 @@ export function Header({ asOf, onAbout }: { asOf: string; onAbout: () => void })
             <span className="sep">·</span>
             <span>{asOf.replace(/-/g, '.')}</span>
           </span>
-          <button className="ghost-btn" id="aboutBtn" type="button" onClick={onAbout}>
+          <div className="lang-switch" role="group" aria-label={t('header.language')}>
+            {LOCALE_LABELS.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={locale === value}
+                onClick={() => setLocale(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            className="ghost-btn"
+            id="aboutBtn"
+            type="button"
+            onClick={onAbout}
+            aria-label={t('header.about')}
+          >
             <span className="btn-icon">
               <Icon name="info" />
             </span>
-            榜单说明
+            {t('header.about')}
           </button>
         </div>
       </div>
