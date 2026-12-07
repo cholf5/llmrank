@@ -484,6 +484,46 @@ class ValidationTests(unittest.TestCase):
         self.assertTrue(any("outside 0..100" in error for error in errors))
 
 
+class PruneMissingModelsTests(unittest.TestCase):
+    def test_removes_scores_entries_breakdowns_and_aliases(self):
+        models = {"models": MODELS}
+        benchmarks = {
+            "scores": {
+                "openai/gpt-5.2": {"deepswe-1.1": 91.0},
+                "missing/model": {"deepswe-1.1": 50.0},
+                "missing/model::default": {"deepswe-1.1": 50.0},
+            },
+            "entries": {
+                "deepswe-1.1": {
+                    "missing/model::default": {
+                        "modelId": "missing/model",
+                        "name": "Missing (Max)",
+                    }
+                }
+            },
+            "breakdowns": {
+                "deepswe-1.1": {
+                    "openai/gpt-5.2": {"coding": 90.0},
+                    "missing/model": {"coding": 50.0},
+                }
+            },
+        }
+        aliases = {
+            "deepswe-1.1": {
+                "GPT 5.2": "openai/gpt-5.2",
+                "Missing": "missing/model",
+            }
+        }
+        removed = sb.prune_missing_models(models, benchmarks, aliases)
+        self.assertEqual(list(benchmarks["scores"]), ["openai/gpt-5.2"])
+        self.assertNotIn("entries", benchmarks)
+        self.assertEqual(list(benchmarks["breakdowns"]["deepswe-1.1"]), ["openai/gpt-5.2"])
+        self.assertEqual(list(aliases["deepswe-1.1"]), ["GPT 5.2"])
+        self.assertEqual(
+            removed, {"scores": 2, "entries": 1, "breakdowns": 1, "aliases": 1}
+        )
+
+
 class HttpHelperTests(unittest.TestCase):
     def test_version_helpers(self):
         self.assertEqual(sb._version_major("2.0.0"), 2)

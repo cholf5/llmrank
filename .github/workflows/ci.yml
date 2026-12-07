@@ -26,7 +26,7 @@ jobs:
         run: python scripts/sync_models.py
       - name: Validate benchmark layer and data
         run: |
-          python scripts/sync_benchmarks.py
+          python scripts/sync_benchmarks.py --prune
           python scripts/validate_data.py
       - name: Test data pipeline
         run: python -m unittest discover -s scripts -p "test_*.py"

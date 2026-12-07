@@ -32,7 +32,7 @@ jobs:
         run: python scripts/sync_models.py
       - name: Validate benchmark layer and data
         run: |
-          python scripts/sync_benchmarks.py
+          python scripts/sync_benchmarks.py --prune
           python scripts/validate_data.py
       - run: npm run lint
       - run: npm test

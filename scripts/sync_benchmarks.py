@@ -1610,6 +1610,87 @@ def print_summary(benchmarks):
         )
 
 
+def prune_missing_models(models_file, benchmarks, aliases):
+    """Drop benchmark and alias rows whose model is absent from models.json.
+
+    models.dev drops models over time. Keeping their scores would fail the
+    universe check and block every deployment, even though the rows are inert
+    (the model registry is models.json). This prunes the committed snapshot in
+    place and returns a count per table.
+    """
+    valid = {
+        model.get("id")
+        for model in models_file.get("models") or []
+        if model.get("id")
+    }
+    removed = {"scores": 0, "entries": 0, "breakdowns": 0, "aliases": 0}
+
+    entries = benchmarks.get("entries") or {}
+    kept_entries = {}
+    entry_models = {}
+    if isinstance(entries, dict):
+        for benchmark_id, by_entry in entries.items():
+            kept = {}
+            for entry_id, meta in (by_entry or {}).items():
+                model_id = meta.get("modelId") if isinstance(meta, dict) else None
+                if model_id in valid:
+                    kept[entry_id] = meta
+                    entry_models[entry_id] = model_id
+                else:
+                    removed["entries"] += 1
+            if kept:
+                kept_entries[benchmark_id] = kept
+    if kept_entries:
+        benchmarks["entries"] = kept_entries
+    else:
+        benchmarks.pop("entries", None)
+
+    def keep_key(key):
+        return key in valid or key in entry_models
+
+    scores = benchmarks.get("scores") or {}
+    kept_scores = {}
+    for key, value in scores.items():
+        if keep_key(key):
+            kept_scores[key] = value
+        else:
+            removed["scores"] += 1
+    benchmarks["scores"] = kept_scores
+
+    breakdowns = benchmarks.get("breakdowns") or {}
+    kept_breakdowns = {}
+    if isinstance(breakdowns, dict):
+        for benchmark_id, by_model in breakdowns.items():
+            kept = {}
+            for key, value in (by_model or {}).items():
+                if keep_key(key):
+                    kept[key] = value
+                else:
+                    removed["breakdowns"] += 1
+            if kept:
+                kept_breakdowns[benchmark_id] = kept
+    if kept_breakdowns:
+        benchmarks["breakdowns"] = kept_breakdowns
+    else:
+        benchmarks.pop("breakdowns", None)
+
+    if isinstance(aliases, dict):
+        kept_aliases = {}
+        for benchmark_id, mapping in aliases.items():
+            kept = {}
+            for name, model_id in (mapping or {}).items():
+                if model_id in valid:
+                    kept[name] = model_id
+                else:
+                    removed["aliases"] += 1
+            if kept:
+                kept_aliases[benchmark_id] = kept
+        aliases.clear()
+        aliases.update(kept_aliases)
+
+    return removed
+
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
@@ -1646,6 +1727,11 @@ def build_parser():
         help="only use explicit entries from benchmark_aliases.json",
     )
     parser.add_argument(
+        "--prune",
+        action="store_true",
+        help="drop benchmark and alias rows for models absent from models.json",
+    )
+    parser.add_argument(
         "--list",
         action="store_true",
         help="list registered adapters and exit",
@@ -1664,6 +1750,24 @@ def main(argv=None):
     models_file = load(MODELS)
     benchmarks = load(BENCHMARKS)
     aliases = load(ALIASES)
+
+    if args.prune:
+        removed = prune_missing_models(models_file, benchmarks, aliases)
+        changed = any(removed.values())
+        if changed and not args.dry_run:
+            save(BENCHMARKS, benchmarks)
+            save(ALIASES, aliases)
+        print(
+            "Prune: %d score row(s), %d entry row(s), %d breakdown row(s), "
+            "%d alias row(s) removed%s."
+            % (
+                removed["scores"],
+                removed["entries"],
+                removed["breakdowns"],
+                removed["aliases"],
+                " (dry run)" if args.dry_run and changed else "",
+            )
+        )
 
     if args.refresh is None:
         errors = validate(models_file, benchmarks, aliases)

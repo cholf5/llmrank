@@ -72,6 +72,7 @@ stays in the repository for review.
 ```bash
 python scripts/sync_models.py          # downloads models.dev/api.json into .cache/
 python scripts/sync_benchmarks.py      # validate only; no network access
+python scripts/sync_benchmarks.py --prune               # drop rows for models no longer in models.dev
 python scripts/sync_benchmarks.py --refresh            # fetch and merge adapters
 python scripts/sync_benchmarks.py --refresh --offline  # replay .cache/benchmarks/
 python scripts/validate_data.py
@@ -80,21 +81,21 @@ python scripts/validate_data.py
 Model rows are deduplicated by canonical id and lab + display name. Non-conversational
 models (image, video, audio, embeddings, rerankers, OCR, detection, moderation) are excluded.
 The generated snapshot is refreshed daily; at the time of writing it contains
-**474 general-purpose models, 62 labs and 327 providers**.
+**472 general-purpose models, 62 labs and 327 providers**.
 
 ### Benchmark coverage
 
 | Benchmark | Source | Coverage |
 | --- | --- | --- |
 | LMArena Agent Arena Index | LMArena Agent Arena | 76 configurations across 69 models — adapter synced, overall + chat/code/work, cost per task |
-| LMArena Elo | LMArena text arena | 236 configurations across 210 models — adapter synced, style control, overall + 6 categories |
+| LMArena Elo | LMArena text arena | 234 configurations across 208 models — adapter synced, style control, overall + 6 categories |
 | DeepSWE v1.1 | Fireworks SII | 10 models — top-10 snapshot |
 | SWE-bench Verified | SWE-bench (mini-SWE-agent) | 13 models — adapter synced, v2.x, bash-only |
 | LiveBench 2.0 | LiveBench | 42 models — adapter synced, weighted suite mean + 7 suites |
-| BFCL V4 | Berkeley Function Calling Leaderboard | 40 models — adapter synced, native FC scaffold only |
+| BFCL V4 | Berkeley Function Calling Leaderboard | 39 models — adapter synced, native FC scaffold only |
 
-Together they cover **230 of the current 474 models**, and no model has scores on all six
-benchmarks. Agent Arena covers 69 models and the text arena 210; the other benchmarks
+Together they cover **228 of the current 472 models**, and no model has scores on all six
+benchmarks. Agent Arena covers 69 models and the text arena 208; the other benchmarks
 are too sparse to share the main ranking and remain supporting evidence in the detail
 drawer. LMArena rows are kept per reasoning effort, so one canonical model can produce
 several ladder rows.
@@ -129,6 +130,11 @@ The benchmark layer is refreshed by adapters in `scripts/sync_benchmarks.py`:
 alias file (with an exact-token fallback), and replaces scores for that benchmark only.
 A failed fetch or an empty mapping leaves the previous scores untouched. Raw payloads are
 cached in `.cache/benchmarks/` (gitignored) so `--offline` can replay a reviewed refresh.
+
+models.dev removes models over time. `--prune` drops benchmark scores, entries,
+breakdowns and alias rows that point at a model no longer in `models.json`; the CI and
+deploy workflows run it before validation so a daily snapshot change cannot block a
+deploy. Committed data should still be pruned and reviewed when models are dropped.
 
 DeepSWE scores are still a manually reviewed snapshot. To refresh them, update
 `src/data/benchmarks.json` directly; the scheduled workflow deliberately does not scrape
