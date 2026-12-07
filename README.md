@@ -173,10 +173,12 @@ The remaining components are normalised to 0–100 and weighted:
 | Knowledge cutoff | 5.1% |
 | Provider ecosystem | 5.1% |
 
-Price has its own ladder, ranked by blended price with the highest price first. Value =
+Price has its own ladder, ranked by blended price with the highest price first. Each
+model's price comes from one paid provider listing; free-tier SKUs (`:free`, "(free)",
+trial endpoints) never define the price while a paid listing exists. Value =
 spec reference index ÷ blended price, where blended price = (input × 3 + output) ÷ 4.
-Value is a percentile rank inside the dataset; it is a reference view, not measured
-capability per dollar.
+Value is a percentile rank inside the dataset for paid models; free and unpriced models
+are left out. It is a reference view, not measured capability per dollar.
 
 ## Data updates on GitHub Pages
 

@@ -153,6 +153,7 @@ const zh = {
   'detail.variant': '推理档位',
   'detail.costPerTask': '每任务成本',
   'detail.value': '规格性价比',
+  'value.unranked': '不参与',
   'detail.sectionParts': '规格参考构成',
   'detail.sectionSpecs': '规格',
   'detail.sectionBench': '实测能力',
@@ -205,7 +206,7 @@ const zh = {
     '实测分数来自对应榜单的公开结果，按来源与日期标注；不同 scaffold、采样设置与题集版本不可直接比较。原则是正确性优先于完整性：没有数据就没有排名。模型库只包含 models.dev 当前收录的模型，旧模型即使仍有榜上分数也不会被补入；官方榜里找不到 models.dev 对应条目的行会被排除。',
   'about.valueTitle': '性价比（规格参考）',
   'about.valueBody':
-    '性价比 = 规格指数（参考分）÷ 混合价，其中混合价 =（输入价 × 3 + 输出价）÷ 4，按 3:1 的输入/输出用量估算。它基于规格参考分，不是实测能力性价比。性价比分是数据集内的百分位排名，最高为 100；×N 表示相对中位模型的倍数。免费模型按 $0.05 的地板价计算，避免除零。',
+    '性价比 = 规格指数（参考分）÷ 混合价，其中混合价 =（输入价 × 3 + 输出价）÷ 4，按 3:1 的输入/输出用量估算。它基于规格参考分，不是实测能力性价比。性价比分是数据集内的百分位排名，最高为 100；×N 表示相对中位模型的倍数。免费或没有报价的模型没有可比较的每百万 tokens 价格，不参与性价比排名。',
   'about.updateTitle': '数据更新',
   'about.updateBefore':
     'GitHub Pages 是纯静态托管，数据更新通过 GitHub Actions 完成：定时或手动触发数据同步脚本，重新生成 ',
@@ -287,7 +288,7 @@ const zh = {
   'metric.deepswe.sub': 'DeepSWE v1.1 长链路调试基准；当前为 top-10 快照，仅显示有分数的模型。',
   'metric.value.tab': '性价比',
   'metric.value.title': '性价比（规格参考）',
-  'metric.value.sub': '规格参考分 ÷ 混合价，按数据集内百分位排名；不是实测能力性价比。',
+  'metric.value.sub': '规格参考分 ÷ 混合价，按数据集内百分位排名；免费或无报价模型不参与，不是实测能力性价比。',
   'metric.blend.tab': '价格',
   'metric.blend.title': '价格天梯',
   'metric.blend.sub':
@@ -500,6 +501,7 @@ const en: Record<MessageKey, string> = {
   'detail.variant': 'Reasoning effort',
   'detail.costPerTask': 'Cost per task',
   'detail.value': 'Spec value',
+  'value.unranked': 'Not ranked',
   'detail.sectionParts': 'Spec reference composition',
   'detail.sectionSpecs': 'Specs',
   'detail.sectionBench': 'Measured capability',
@@ -553,7 +555,7 @@ const en: Record<MessageKey, string> = {
     'Scores are public results from each leaderboard, labelled with source and date; different scaffolds, sampling settings and dataset versions are not directly comparable. Correctness comes before completeness: no data means no ranking. The model universe is exactly the current models.dev snapshot; a model that models.dev no longer lists is never re-added, even if a leaderboard still scores it. Rows whose official name has no models.dev counterpart are excluded.',
   'about.valueTitle': 'Value (spec reference)',
   'about.valueBody':
-    'Value = spec index (reference) ÷ blended price, where blended price = (input × 3 + output) ÷ 4, assuming a 3:1 input/output usage mix. It is based on the spec reference, not measured capability. The value score is a percentile rank within the dataset, 100 at the top; ×N is the multiple over the median model. Free models use a $0.05 price floor to avoid division by zero.',
+    'Value = spec index (reference) ÷ blended price, where blended price = (input × 3 + output) ÷ 4, assuming a 3:1 input/output usage mix. It is based on the spec reference, not measured capability. The value score is a percentile rank within the dataset, 100 at the top; ×N is the multiple over the median model. Free and unpriced models have no comparable per-token price, so they are left out of the value ranking.',
   'about.updateTitle': 'Data updates',
   'about.updateBefore':
     'GitHub Pages is static hosting, so data updates run in GitHub Actions: a scheduled or manual sync regenerates ',
@@ -644,7 +646,7 @@ const en: Record<MessageKey, string> = {
   'metric.value.tab': 'Value',
   'metric.value.title': 'Value (spec reference)',
   'metric.value.sub':
-    'Spec reference ÷ blended price, ranked by percentile within the dataset; not measured capability per dollar.',
+    'Spec reference ÷ blended price, ranked by percentile within the dataset; free and unpriced models are not ranked. Not measured capability per dollar.',
   'metric.blend.tab': 'Price',
   'metric.blend.title': 'Price ladder',
   'metric.blend.sub':

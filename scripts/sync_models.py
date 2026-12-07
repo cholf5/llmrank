@@ -219,6 +219,31 @@ def blended_price(cost):
     return (inp * 3 + out) / 4
 
 
+def listing_priced(model):
+    """True when a provider listing charges a positive per-token price.
+
+    models.dev also carries free-tier SKUs (`:free` ids, "(free)" names) and
+    first-party trial endpoints that report input/output 0. Those must not set
+    the model's price while a paid listing exists.
+    """
+    cost = model.get("cost") or {}
+    inp, out = cost.get("input"), cost.get("output")
+    return (inp or 0) > 0 or (out or 0) > 0
+
+
+def pick_price_listing(items):
+    """Pick the listing that supplies a model's price.
+
+    `items` is already sorted by provider preference. Use the first paid
+    listing; fall back to the representative listing when every listing is
+    free, so genuinely free models keep their $0 price.
+    """
+    for item in items:
+        if listing_priced(item[2]):
+            return item
+    return items[0]
+
+
 def parse_date(value, fallback):
     if not value:
         return fallback
@@ -412,10 +437,15 @@ def main():
         if BAD_NAME.search(name) or name.lower() in {"auto", "restyler 1"}:
             continue
 
+        # Specs come from the representative listing above, but the price comes
+        # from the best paid listing in the same order. Otherwise a free SKU or
+        # a first-party trial endpoint could label a paid model as $0.
+        price_pid, price_mid, price_model = pick_price_listing(items)
+
         limits = model.get("limit") or {}
         ctx = int(limits.get("context") or 0)
         out = int(limits.get("output") or 0)
-        cost = model.get("cost") or {}
+        cost = price_model.get("cost") or {}
         cost_in = cost.get("input")
         cost_out = cost.get("output")
         cost_cache = cost.get("cache_read")
@@ -484,8 +514,8 @@ def main():
             "parts": parts,
             "canonical": canon,
             "path": canon or (pid + "/" + mid),
-            "repProvider": pid,
-            "repProviderName": data[pid].get("name") or pid,
+            "repProvider": price_pid,
+            "repProviderName": data[price_pid].get("name") or price_pid,
         }
         records.append(record)
 
@@ -523,9 +553,14 @@ def main():
     # ---- value score (capability per dollar) --------------------------------
     # The same price-free capability score is the numerator, so two models with
     # equal capability rank by price alone: the cheaper one wins.
+    #
+    # Free models are left unranked. Dividing by the $0.05 floor turns every
+    # free tier into a ~20× outlier, and those ties saturate the top of the
+    # percentile ladder, pushing paid models out of the top ranks. A per-dollar
+    # ratio is also not comparable to a rate-limited free tier.
     perf_values = []
     for record in records:
-        if record["blend"] is not None:
+        if record["blend"] is not None and record["blend"] > 0:
             value_raw = record["score"] / max(record["blend"], 0.05)
             record["_valueRaw"] = value_raw
             perf_values.append(value_raw)
@@ -536,7 +571,7 @@ def main():
     for record in records:
         raw = record.pop("_valueRaw", None)
         if raw is None:
-            record["value"] = 0.0
+            record["value"] = None
             record["valueX"] = None
         else:
             # Percentile rank on capability-per-dollar (ties share a midpoint).

@@ -41,7 +41,8 @@ export interface Model {
   providers: number;
   score: number;
   parts: ModelParts;
-  value: number;
+  /** Percentile rank on capability per dollar; null when free or unpriced. */
+  value: number | null;
   valueX: number | null;
   canonical: string | null;
   variant?: string | null;

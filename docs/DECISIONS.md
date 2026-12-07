@@ -185,6 +185,8 @@ Rules:
 
 ## D8 — Scoring and value methodology
 
+Status: the free-model treatment is superseded by D17 (2026-12-08).
+
 **Decision:** The spec index uses fixed weights. Price is excluded (see D12):
 
 | Component | Weight |
@@ -365,6 +367,29 @@ instead — that is what Value already covers.
 
 **Revisit when:** users want a cheapest-first default, or the toolbar order toggle makes
 the default order less important.
+
+## D17 — Free-tier listings never set a model's price; free models leave the value rank (2026-12-08)
+
+**Decision:** A model's price comes from one paid provider listing. Free-tier SKUs
+(`:free` ids, "(free)" names) and first-party trial endpoints are ignored while any paid
+listing exists for the same canonical model; specs still come from the representative
+listing. A model with no paid listing keeps $0 and shows as free on the price ladder.
+The value percentile is computed over paid models only: free and unpriced models carry
+`value: null` and do not appear on the value ladder.
+
+**Why:** models.dev lists free tiers next to paid channels. The representative picker
+counted a 0/0 listing as complete and let provider priority or a newer timestamp decide,
+so paid models such as Beam, Particle-1 and Gemma 4 31B were labelled $0. The $0.05 floor
+then made every free row a ~20× outlier, and 25 of the top 30 value rows were free tiers.
+A per-dollar rank is not comparable to a rate-limited free tier, and those rows crowded
+paid models out of the ladder.
+
+**Alternatives considered:** Keeping the floor and only fixing the price picker — leaves
+genuine free tiers saturating the top. Giving free models a value of 100 — still takes
+the top and hides that they are not on the same scale.
+
+**Revisit when:** models.dev publishes enough pricing detail to separate free trials from
+free list prices, or the value view gains a separate free-tier section.
 
 ## Revisit triggers
 

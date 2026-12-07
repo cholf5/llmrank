@@ -184,6 +184,9 @@ export default function App() {
   const rows = useMemo(() => {
     const filtered = universe.filter(
       (model) =>
+        // Free and unpriced models have no value percentile; the value ladder
+        // ranks paid models only.
+        (metric !== 'value' || model.value != null) &&
         (metric !== 'agent' || definition.get(model) != null) &&
         matchesFilters(model, {
           metric,

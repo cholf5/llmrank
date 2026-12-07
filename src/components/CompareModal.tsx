@@ -99,7 +99,7 @@ const ROWS: Row[] = [
     labelKey: 'compare.row.value',
     type: 'num',
     get: (model) => model.value,
-    render: (value) => (value as number).toFixed(1),
+    render: (value) => (value == null ? '—' : (value as number).toFixed(1)),
     better: 'high',
     noDelta: true,
   },

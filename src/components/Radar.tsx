@@ -23,7 +23,7 @@ export function Radar({
     { labelKey: 'radar.score', get: (model: Model) => model.score / 100 },
     { labelKey: 'radar.ctx', get: (model: Model) => logNorm(model.ctx, 16000, 1050000) },
     { labelKey: 'radar.out', get: (model: Model) => logNorm(model.out, 4000, 131072) },
-    { labelKey: 'radar.value', get: (model: Model) => model.value / 100 },
+    { labelKey: 'radar.value', get: (model: Model) => (model.value ?? 0) / 100 },
     {
       labelKey: 'radar.caps',
       get: (model: Model) =>

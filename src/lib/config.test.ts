@@ -111,4 +111,36 @@ describe('price ladders', () => {
     );
     expect(METRICS.priceIn.bar({ ...base, costIn: 0 })).toBe(0);
   });
+
+  it('uses a paid listing when a free SKU also exists', () => {
+    const ids = [
+      'particle-ai/particle-1',
+      'reflection/beam-1.0-501b-a23b',
+      'google/gemma-4-31b-it',
+    ];
+    for (const id of ids) {
+      const model = MODELS.find((item) => item.id === id);
+      expect(model, id).toBeDefined();
+      expect(model!.blend, id).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('value ladder', () => {
+  it('leaves free and unpriced models unranked', () => {
+    for (const model of MODELS) {
+      if (model.blend == null || model.blend <= 0) {
+        expect(model.value, model.id).toBeNull();
+      } else {
+        expect(typeof model.value, model.id).toBe('number');
+      }
+    }
+  });
+
+  it('draws no bar and no tier for an unranked model', () => {
+    const free = MODELS.find((model) => model.value == null);
+    expect(free).toBeDefined();
+    expect(METRICS.value.bar(free!)).toBe(0);
+    expect(METRICS.value.format(null, free!, 'en')).toBe('—');
+  });
 });

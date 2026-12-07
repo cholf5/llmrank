@@ -33,9 +33,18 @@ def main():
     for model in items:
         if model.get("lab") not in labs:
             errors.append(f"model {model.get('id')} references unknown lab {model.get('lab')}")
-        for key in ("ctx", "out", "score", "value", "providers"):
+        for key in ("ctx", "out", "score", "providers"):
             if not isinstance(model.get(key), (int, float)):
                 errors.append(f"model {model.get('id')} has invalid {key}")
+        # Free (or unpriced) models are deliberately unranked; every paid model
+        # must carry a percentile.
+        blend = model.get("blend")
+        value = model.get("value")
+        ranked = isinstance(blend, (int, float)) and blend > 0
+        if ranked and not isinstance(value, (int, float)):
+            errors.append(f"model {model.get('id')} is paid but has no value rank")
+        if not ranked and value is not None:
+            errors.append(f"model {model.get('id')} is free/unpriced but has a value rank")
 
     benchmark_ids = [b.get("id") for b in benchmarks.get("benchmarks", [])]
     if len(benchmark_ids) != len(set(benchmark_ids)):

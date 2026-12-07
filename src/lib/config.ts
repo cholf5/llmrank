@@ -155,7 +155,7 @@ export const METRICS: Record<MetricKey, MetricDefinition> = {
     subKey: 'metric.value.sub',
     get: (model) => model.value,
     format: (value) => (value == null ? '—' : value.toFixed(1)),
-    bar: (model) => model.value / 100,
+    bar: (model) => (model.value == null ? 0 : model.value / 100),
     dir: -1,
     tiered: true,
     extra: (model) => (model.valueX == null ? '' : `×${fmtX(model.valueX)}`),
@@ -274,7 +274,8 @@ export function tierForScore(score: number): TierDefinition {
   return SCORE_TIERS.find((tier) => score >= tier.min) ?? SCORE_TIERS[SCORE_TIERS.length - 1];
 }
 
-export function tierForValue(value: number): TierDefinition {
+export function tierForValue(value: number | null): TierDefinition | null {
+  if (value == null) return null;
   return VALUE_TIERS.find((tier) => value >= tier.min) ?? VALUE_TIERS[VALUE_TIERS.length - 1];
 }
 
