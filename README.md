@@ -88,14 +88,14 @@ The generated snapshot is refreshed daily; at the time of writing it contains
 | Benchmark | Source | Coverage |
 | --- | --- | --- |
 | LMArena Agent Arena Index | LMArena Agent Arena | 76 configurations across 69 models — adapter synced, overall + chat/code/work, cost per task |
-| LMArena Elo | LMArena text arena | 234 configurations across 208 models — adapter synced, style control, overall + 6 categories |
+| LMArena Elo | LMArena text arena | 235 configurations across 209 models — adapter synced, style control, overall + 6 categories |
 | DeepSWE v1.1 | Fireworks SII | 10 models — top-10 snapshot |
 | SWE-bench Verified | SWE-bench (mini-SWE-agent) | 13 models — adapter synced, v2.x, bash-only |
 | LiveBench 2.0 | LiveBench | 42 models — adapter synced, weighted suite mean + 7 suites |
 | BFCL V4 | Berkeley Function Calling Leaderboard | 39 models — adapter synced, native FC scaffold only |
 
-Together they cover **228 of the current 472 models**, and no model has scores on all six
-benchmarks. Agent Arena covers 69 models and the text arena 208; the other benchmarks
+Together they cover **229 of the current 472 models**, and no model has scores on all six
+benchmarks. Agent Arena covers 69 models and the text arena 209; the other benchmarks
 are too sparse to share the main ranking and remain supporting evidence in the detail
 drawer. LMArena rows are kept per reasoning effort, so one canonical model can produce
 several ladder rows.

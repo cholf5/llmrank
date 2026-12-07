@@ -549,6 +549,12 @@
     "cohere/command-r7b-12-2024": {
       "bfcl": 32.1
     },
+    "deepseek/deepseek-chat-v3-0324": {
+      "lmarena-elo": 1395.1
+    },
+    "deepseek/deepseek-chat-v3-0324::default": {
+      "lmarena-elo": 1395.1
+    },
     "deepseek/deepseek-r1": {
       "lmarena-elo": 1398.0
     },
@@ -1071,12 +1077,6 @@
     "mistral/mixtral-8x7b-instruct-v0.1::default": {
       "lmarena-elo": 1197.3
     },
-    "moonshotai/kimi-k2-0905": {
-      "lmarena-elo": 1418.6
-    },
-    "moonshotai/kimi-k2-0905::default": {
-      "lmarena-elo": 1418.6
-    },
     "moonshotai/kimi-k2-thinking": {
       "lmarena-elo": 1430.0
     },
@@ -1203,6 +1203,12 @@
     },
     "openai/gpt-4o-2024-05-13::default": {
       "lmarena-elo": 1346.1
+    },
+    "openai/gpt-4o-2024-08-06": {
+      "lmarena-elo": 1335.6
+    },
+    "openai/gpt-4o-2024-08-06::default": {
+      "lmarena-elo": 1335.6
     },
     "openai/gpt-4o-mini": {
       "lmarena-elo": 1317.5
@@ -4120,6 +4126,22 @@
         "instruction_following": 1200.1,
         "math": 1177.6
       },
+      "deepseek/deepseek-chat-v3-0324": {
+        "chinese": 1415.0,
+        "coding": 1427.7,
+        "creative_writing": 1389.8,
+        "hard_prompts": 1407.9,
+        "instruction_following": 1377.6,
+        "math": 1366.1
+      },
+      "deepseek/deepseek-chat-v3-0324::default": {
+        "chinese": 1415.0,
+        "coding": 1427.7,
+        "creative_writing": 1389.8,
+        "hard_prompts": 1407.9,
+        "instruction_following": 1377.6,
+        "math": 1366.1
+      },
       "deepseek/deepseek-r1": {
         "chinese": 1428.2,
         "coding": 1443.8,
@@ -5242,22 +5264,6 @@
         "instruction_following": 1180.9,
         "math": 1191.5
       },
-      "moonshotai/kimi-k2-0905": {
-        "chinese": 1455.8,
-        "coding": 1467.8,
-        "creative_writing": 1382.5,
-        "hard_prompts": 1438.1,
-        "instruction_following": 1390.7,
-        "math": 1415.6
-      },
-      "moonshotai/kimi-k2-0905::default": {
-        "chinese": 1455.8,
-        "coding": 1467.8,
-        "creative_writing": 1382.5,
-        "hard_prompts": 1438.1,
-        "instruction_following": 1390.7,
-        "math": 1415.6
-      },
       "moonshotai/kimi-k2-thinking": {
         "chinese": 1472.1,
         "coding": 1486.4,
@@ -5553,6 +5559,22 @@
         "hard_prompts": 1337.5,
         "instruction_following": 1325.6,
         "math": 1304.5
+      },
+      "openai/gpt-4o-2024-08-06": {
+        "chinese": 1331.1,
+        "coding": 1359.5,
+        "creative_writing": 1326.9,
+        "hard_prompts": 1326.9,
+        "instruction_following": 1318.7,
+        "math": 1308.6
+      },
+      "openai/gpt-4o-2024-08-06::default": {
+        "chinese": 1331.1,
+        "coding": 1359.5,
+        "creative_writing": 1326.9,
+        "hard_prompts": 1326.9,
+        "instruction_following": 1318.7,
+        "math": 1308.6
       },
       "openai/gpt-4o-mini": {
         "chinese": 1316.6,
@@ -7643,6 +7665,12 @@
         "rank": 344,
         "variant": null
       },
+      "deepseek/deepseek-chat-v3-0324::default": {
+        "modelId": "deepseek/deepseek-chat-v3-0324",
+        "name": "DeepSeek-V3 (0324)",
+        "rank": 177,
+        "variant": null
+      },
       "deepseek/deepseek-r1-0528::default": {
         "modelId": "deepseek/deepseek-r1-0528",
         "name": "DeepSeek-R1 (0528)",
@@ -8093,12 +8121,6 @@
         "rank": 360,
         "variant": null
       },
-      "moonshotai/kimi-k2-0905::default": {
-        "modelId": "moonshotai/kimi-k2-0905",
-        "name": "Kimi K2 Preview (0905)",
-        "rank": 140,
-        "variant": null
-      },
       "moonshotai/kimi-k2-thinking::default": {
         "modelId": "moonshotai/kimi-k2-thinking",
         "name": "Kimi K2 Thinking Turbo",
@@ -8211,6 +8233,12 @@
         "modelId": "openai/gpt-4o-2024-05-13",
         "name": "GPT-4o (2024-05-13)",
         "rank": 236,
+        "variant": null
+      },
+      "openai/gpt-4o-2024-08-06::default": {
+        "modelId": "openai/gpt-4o-2024-08-06",
+        "name": "GPT-4o (2024-08-06)",
+        "rank": 251,
         "variant": null
       },
       "openai/gpt-4o-mini::default": {
