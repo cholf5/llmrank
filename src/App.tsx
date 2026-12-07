@@ -67,6 +67,45 @@ function sortRows(rows: Model[], metric: MetricKey, dir: 1 | -1, locale: string)
   });
 }
 
+interface FilterInput {
+  metric: MetricKey;
+  lab: string;
+  price: string;
+  caps: Set<string>;
+  query: string;
+  measuredOnly: boolean;
+}
+
+function matchesFilters(model: Model, filters: FilterInput): boolean {
+  const { metric, lab, price, caps, query, measuredOnly } = filters;
+  if (metric === 'deepswe' && DEEPSWE_SCORES[model.id] == null) return false;
+  if (measuredOnly && !hasBenchmark(model.id)) return false;
+  if (lab !== 'all' && model.lab !== lab) return false;
+
+  const lowerQuery = query.trim().toLowerCase();
+  if (lowerQuery) {
+    const labName = LABS[model.lab]?.name ?? '';
+    const haystack = `${model.name} ${model.id} ${model.family ?? ''} ${labName} ${model.lab}`.toLowerCase();
+    if (!haystack.includes(lowerQuery)) return false;
+  }
+
+  if (price !== 'all') {
+    if (model.blend == null) return false;
+    if (price === 'free' && model.blend !== 0) return false;
+    if (price === 'low' && !(model.blend > 0 && model.blend <= 0.5)) return false;
+    if (price === 'mid' && !(model.blend > 0.5 && model.blend <= 5)) return false;
+    if (price === 'high' && !(model.blend > 5 && model.blend <= 20)) return false;
+    if (price === 'ultra' && !(model.blend > 20)) return false;
+  }
+
+  if (caps.has('reasoning') && !model.reasoning) return false;
+  if (caps.has('tool') && !model.tool) return false;
+  if (caps.has('vision') && !model.vision) return false;
+  if (caps.has('open') && !model.open) return false;
+
+  return true;
+}
+
 export default function App() {
   const { locale, t } = useI18n();
   const [initial] = useState(readHashState);
@@ -100,37 +139,21 @@ export default function App() {
   );
 
   const rows = useMemo(() => {
-    const lowerQuery = query.trim().toLowerCase();
-    const filtered = MODELS.filter((model) => {
-      if (metric === 'deepswe' && DEEPSWE_SCORES[model.id] == null) return false;
-      if (measuredOnly && !hasBenchmark(model.id)) return false;
-      if (lab !== 'all' && model.lab !== lab) return false;
-
-      if (lowerQuery) {
-        const labName = LABS[model.lab]?.name ?? '';
-        const haystack = `${model.name} ${model.id} ${model.family ?? ''} ${labName} ${model.lab}`.toLowerCase();
-        if (!haystack.includes(lowerQuery)) return false;
-      }
-
-      if (price !== 'all') {
-        if (model.blend == null) return false;
-        if (price === 'free' && model.blend !== 0) return false;
-        if (price === 'low' && !(model.blend > 0 && model.blend <= 0.5)) return false;
-        if (price === 'mid' && !(model.blend > 0.5 && model.blend <= 5)) return false;
-        if (price === 'high' && !(model.blend > 5 && model.blend <= 20)) return false;
-        if (price === 'ultra' && !(model.blend > 20)) return false;
-      }
-
-      if (caps.has('reasoning') && !model.reasoning) return false;
-      if (caps.has('tool') && !model.tool) return false;
-      if (caps.has('vision') && !model.vision) return false;
-      if (caps.has('open') && !model.open) return false;
-
-      return true;
-    });
-
+    const filtered = MODELS.filter((model) =>
+      matchesFilters(model, { metric, lab, price, caps, query, measuredOnly }),
+    );
     return sortRows(filtered, metric, currentDir, compareLocale(locale));
   }, [caps, currentDir, lab, locale, measuredOnly, metric, price, query]);
+
+  const measuredCount = useMemo(
+    () =>
+      MODELS.filter(
+        (model) =>
+          hasBenchmark(model.id) &&
+          matchesFilters(model, { metric, lab, price, caps, query, measuredOnly: false }),
+      ).length,
+    [caps, lab, metric, price, query],
+  );
 
   const detailModel = detailId ? MODEL_BY_ID.get(detailId) : undefined;
 
@@ -301,6 +324,7 @@ export default function App() {
           }
           onClearFilters={clearFilters}
           measuredOnly={measuredOnly}
+          measuredCount={measuredCount}
           onToggleMeasured={() => setMeasuredOnly((value) => !value)}
           searchRef={searchRef}
         />

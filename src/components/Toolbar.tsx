@@ -18,6 +18,7 @@ interface ToolbarProps {
   caps: Set<string>;
   onToggleCap: (key: string) => void;
   measuredOnly: boolean;
+  measuredCount: number;
   onToggleMeasured: () => void;
   onClearFilters: () => void;
   searchRef: RefObject<HTMLInputElement | null>;
@@ -37,6 +38,7 @@ export function Toolbar({
   caps,
   onToggleCap,
   measuredOnly,
+  measuredCount,
   onToggleMeasured,
   onClearFilters,
   searchRef,
@@ -181,10 +183,12 @@ export function Toolbar({
             className="filter-chip"
             type="button"
             aria-pressed={measuredOnly}
+            title={t('toolbar.measuredOnlyCount', { count: measuredCount })}
             onClick={onToggleMeasured}
           >
             <Icon name="chart" />
             {t('toolbar.measuredOnly')}
+            <span className="filter-count">{measuredCount}</span>
           </button>
 
           <button
