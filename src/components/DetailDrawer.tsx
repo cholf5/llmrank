@@ -88,7 +88,7 @@ export function DetailDrawer({
         </div>
         <p className="detail-quick">
           {t('detail.value')} <b>{model.value.toFixed(1)}</b>
-          {model.valueX != null ? ` · ×${fmtX(model.valueX)}` : ''} · {t('hero.providers')}{' '}
+          {model.valueX != null ? ` · ×${fmtX(model.valueX)}` : ''} · {t('ladder.providers')}{' '}
           <b>{model.providers}</b> · {model.open ? t('common.openWeights') : t('common.closed')}
         </p>
 

@@ -5,7 +5,7 @@ import { METRICS, PRICE_BANDS, type MetricKey } from './lib/config';
 import { browserLocale, compareLocale, localeLang } from './lib/i18n';
 import { useI18n } from './lib/locale-context';
 import { Header } from './components/Header';
-import { Hero } from './components/Hero';
+import { Masthead } from './components/Masthead';
 import { Toolbar } from './components/Toolbar';
 import { Ladder } from './components/Ladder';
 import { CompareModal } from './components/CompareModal';
@@ -128,11 +128,6 @@ export default function App() {
 
   const currentDir = dirOverride ?? METRICS[metric].dir;
 
-  const topModel = useMemo(
-    () => MODELS.reduce((best, model) => (model.score > best.score ? model : best), MODELS[0]),
-    [],
-  );
-
   const selectedModels = useMemo(
     () => selected.map((id) => MODEL_BY_ID.get(id)).filter((model): model is Model => Boolean(model)),
     [selected],
@@ -168,7 +163,8 @@ export default function App() {
     if (selected.length) params.set('sel', selected.join(','));
     if (refId) params.set('ref', refId);
     if (compareOpen) params.set('cmp', '1');
-    if (locale !== browserLocale()) params.set('lang', locale);    const hash = params.toString();
+    if (locale !== browserLocale()) params.set('lang', locale);
+    const hash = params.toString();
     try {
       history.replaceState(null, '', hash ? `#${hash}` : `${location.pathname}${location.search}`);
     } catch {
@@ -287,17 +283,10 @@ export default function App() {
       <a className="skip-link" href="#ladder">
         {t('app.skip')}
       </a>
-      <div className="backdrop" aria-hidden="true">
-        <div className="orb orb-a" />
-        <div className="orb orb-b" />
-        <div className="orb orb-c" />
-        <div className="grid-lines" />
-      </div>
-
       <Header asOf={DATA.asOf} onAbout={() => setAboutOpen(true)} />
 
       <main className="shell">
-        <Hero counts={DATA.counts} top={topModel} labs={LABS} onOpenDetail={setDetailId} />
+        <Masthead counts={DATA.counts} />
 
         <Toolbar
           query={query}
@@ -341,7 +330,7 @@ export default function App() {
               </span>
               <span className="mini-legend">
                 <span>
-                  <i style={{ '--c': metric === 'value' ? '#a78bfa' : '#67e8f9' } as CSSProperties} />
+                  <i style={{ '--c': metric === 'value' ? '#a78bfa' : '#8fa3bf' } as CSSProperties} />
                   {legend}
                 </span>
               </span>

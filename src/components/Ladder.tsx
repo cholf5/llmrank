@@ -34,7 +34,7 @@ function TierHead({ tier, count }: { tier: TierDefinition; count: number }) {
         {t(tier.labelKey)}
         <span>{t('ladder.tierCount', { count })}</span>
       </div>
-      <div className="tier-line" />
+      <div className="tier-line" aria-hidden="true" />
       <div className="tier-range">{tier.range}</div>
     </div>
   );
@@ -50,7 +50,8 @@ function CapIcons({ model }: { model: Model }) {
           <span
             key={cap.key}
             className={`cap-icon ${on ? 'on' : ''}`}
-            style={{ '--cap-color': cap.color } as CSSProperties}
+            role="img"
+            aria-label={`${t(cap.labelKey)}: ${on ? t('cap.stateOn') : t('cap.stateOff')}`}
             title={`${t(cap.labelKey)}: ${on ? t('cap.stateOn') : t('cap.stateOff')}`}
           >
             <Icon name={cap.icon} size={11} />
@@ -86,8 +87,8 @@ function ModelRow({
   const tierInfo = tier ?? tierForMetric(metric, model);
   const value = definition.get(model);
   const display = definition.format(value, model, locale);
-  const pct = Math.max(0, Math.min(100, definition.bar(model) * 100));
-  const barColor = tierInfo?.color ?? lab.color;
+  const pct = Math.max(1.5, Math.min(100, definition.bar(model) * 100));
+  const barColor = lab.color;
   const extra =
     definition.extra?.(model) ?? (metric === 'score' && !tier && tierInfo ? tierInfo.id : '');
   const deepswe = DEEPSWE_SCORES[model.id];
@@ -98,69 +99,74 @@ function ModelRow({
       className={`model-row ${selected ? 'selected' : ''}`}
       data-rank={rank}
       role="listitem"
+      style={{ '--bar': barColor } as CSSProperties}
       onClick={() => onOpenDetail(model.id)}
     >
       <div className="rank">{String(rank).padStart(2, '0')}</div>
-      <div className="lab-badge" style={{ '--lab': lab.color } as CSSProperties} title={lab.name}>
-        {lab.code}
-      </div>
 
-      <div className="model-main">
-        <div className="model-title">
-          <button
-            className="model-name"
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onOpenDetail(model.id);
-            }}
-          >
-            {model.name}
-          </button>
-          {model.open && <span className="tag open">{t('ladder.openTag')}</span>}
-          {model.status === 'beta' && <span className="tag beta">Beta</span>}
-          {model.status === 'alpha' && <span className="tag beta">Alpha</span>}
-          {coverage > 0 && (
-            <span
-              className="tag bench"
-              title={t('ladder.measuredTitle', { n: coverage, total: BENCHMARK_COUNT })}
-            >
-              {t('ladder.measuredTag', { n: coverage, total: BENCHMARK_COUNT })}
-            </span>
-          )}
-        </div>
-        <div className="model-sub">
-          <span className="lab-name" style={{ '--lab-text': lab.color } as CSSProperties}>
-            {lab.name}
-          </span>
-          {model.family && (
-            <>
-              <span>·</span>
-              <span>{model.family}</span>
-            </>
-          )}
-          <span>·</span>
-          <span>{t('ladder.providerCount', { n: model.providers })}</span>
-          {deepswe != null && metric !== 'deepswe' && (
-            <span className="tag bench" title={t('ladder.deepsweTitle')}>
-              DeepSWE {deepswe.toFixed(1)}
-            </span>
-          )}
-        </div>
-      </div>
+      <div className="row-ladder">
+        <span className="ladder-fill" style={{ width: `${pct.toFixed(1)}%` }} aria-hidden="true" />
+        <div className="row-content">
+          <div className="model-main">
+            <div className="model-title">
+              <button
+                className="model-name"
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onOpenDetail(model.id);
+                }}
+              >
+                {model.name}
+              </button>
+              {model.open && <span className="tag open">{t('ladder.openTag')}</span>}
+              {model.status === 'beta' && <span className="tag beta">Beta</span>}
+              {model.status === 'alpha' && <span className="tag beta">Alpha</span>}
+              {coverage > 0 && (
+                <span
+                  className="tag bench measured"
+                  title={t('ladder.measuredTitle', { n: coverage, total: BENCHMARK_COUNT })}
+                >
+                  {t('ladder.measuredTag', { n: coverage, total: BENCHMARK_COUNT })}
+                </span>
+              )}
+            </div>
+            <div className="model-sub">
+              <span className="lab-name" style={{ '--lab-text': lab.color } as CSSProperties}>
+                <i className="lab-dot" aria-hidden="true" />
+                {lab.name}
+              </span>
+              {model.family && (
+                <>
+                  <span>·</span>
+                  <span>{model.family}</span>
+                </>
+              )}
+              <span className="sub-provider-sep">·</span>
+              <span className="sub-provider">{t('ladder.providerCount', { n: model.providers })}</span>
+              {deepswe != null && metric !== 'deepswe' && (
+                <span className="tag bench" title={t('ladder.deepsweTitle')}>
+                  DeepSWE {deepswe.toFixed(1)}
+                </span>
+              )}
+            </div>
+            <div className="mobile-stats">
+              <span>
+                ctx <b>{fmtTokens(model.ctx)}</b>
+              </span>
+              <span>
+                $/M <b>{fmtPrice(model.costIn, locale)} / {fmtPrice(model.costOut, locale)}</b>
+              </span>
+              <span>
+                {t('ladder.providers')} <b>{model.providers}</b>
+              </span>
+            </div>
+          </div>
 
-      <div className="metric-cell">
-        <div className="metric-top">
-          <span className="metric-value">{display}</span>
-          {extra && <span className="metric-extra">{extra}</span>}
-        </div>
-        <div className="bar">
-          <i
-            style={{
-              width: `${pct.toFixed(1)}%`,
-              background: `linear-gradient(90deg, ${barColor}66, ${barColor})`,
-            }}
-          />
+          <div className="metric-cell">
+            <span className="metric-value">{display}</span>
+            {extra && <span className="metric-extra">{extra}</span>}
+          </div>
         </div>
       </div>
 
@@ -188,21 +194,6 @@ function ModelRow({
       >
         <Icon name={selected ? 'check' : 'plus'} />
       </button>
-
-      <div className="mobile-stats">
-        <span>
-          ctx <b>{fmtTokens(model.ctx)}</b>
-        </span>
-        <span>
-          in <b>{fmtPrice(model.costIn, locale)}</b>
-        </span>
-        <span>
-          out <b>{fmtPrice(model.costOut, locale)}</b>
-        </span>
-        <span>
-          {t('ladder.providers')} <b>{model.providers}</b>
-        </span>
-      </div>
     </article>
   );
 }
@@ -271,7 +262,7 @@ export function Ladder({
   return (
     <div className="ladder" role="list" id="ladder">
       {groups.map((group, groupIndex) => (
-        <div key={group.tier.id}>
+        <div className="tier-group" key={group.tier.id}>
           <TierHead tier={group.tier} count={group.models.length} />
           {group.models.map((model, modelIndex) => (
             <ModelRow
