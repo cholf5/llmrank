@@ -139,7 +139,7 @@
     "alibaba/qwen3.8-27b": {
       "lmarena-elo": 1435.0
     },
-    "alibaba/qwen3.8-max-preview": {
+    "alibaba/qwen3.8-max": {
       "lmarena-elo": 1483.5
     },
     "alibaba/qwen4-max": {
@@ -175,9 +175,6 @@
     },
     "anthropic/claude-opus-4-1": {
       "lmarena-elo": 1449.8
-    },
-    "anthropic/claude-opus-4-1-20250805": {
-      "lmarena-elo": 1447.9
     },
     "anthropic/claude-opus-4-5": {
       "lmarena-elo": 1469.5,

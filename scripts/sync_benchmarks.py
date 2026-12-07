@@ -43,7 +43,7 @@ BENCHMARKS = os.path.join(ROOT, "src", "data", "benchmarks.json")
 ALIASES = os.path.join(ROOT, "scripts", "benchmark_aliases.json")
 CACHE_DIR = os.path.join(ROOT, ".cache", "benchmarks")
 
-USER_AGENT = "llm-rank/0.1 (+https://github.com/makecindy/llm-rank)"
+USER_AGENT = "llm-rank/0.1 (+https://github.com/cholf5/llmrank)"
 HTTP_TIMEOUT = 150
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 

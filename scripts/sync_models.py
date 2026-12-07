@@ -16,6 +16,8 @@ import math
 import os
 import re
 import sys
+import time
+import urllib.error
 import urllib.request
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
@@ -24,6 +26,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "src", "data", "models.json")
 CACHE = os.path.join(ROOT, ".cache", "api.json")
 API_URL = "https://models.dev/api.json"
+
+# models.dev rejects the default "Python-urllib/x.y" agent with HTTP 403.
+USER_AGENT = "llm-rank/0.1 (+https://github.com/cholf5/llmrank)"
+HTTP_TIMEOUT = 150
 
 # ---------------------------------------------------------------------------
 # Lab metadata (display name, monogram, accent colour)
@@ -219,6 +225,43 @@ def parse_knowledge(value):
         return None
 
 
+def download(url):
+    """Fetch a URL with a real User-Agent and a small retry budget.
+
+    models.dev answers the default "Python-urllib/x.y" agent with HTTP 403,
+    which is how CI broke before this helper existed.
+    """
+    request = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "application/json",
+            "Accept-Encoding": "identity",
+        },
+    )
+    last_error = None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as exc:
+            last_error = exc
+            if exc.code in (429, 500, 502, 503, 504) and attempt < 2:
+                time.sleep(2**attempt)
+                continue
+            raise RuntimeError(
+                "HTTP %s while downloading %s. The source may be blocking this "
+                "network or User-Agent (%s)." % (exc.code, url, USER_AGENT)
+            ) from exc
+        except (urllib.error.URLError, OSError) as exc:
+            last_error = exc
+            if attempt < 2:
+                time.sleep(2**attempt)
+                continue
+            raise RuntimeError("could not download %s: %s" % (url, exc)) from exc
+    raise RuntimeError("could not download %s: %s" % (url, last_error))
+
+
 def load_source(argv):
     args = argv[1:]
     path = None
@@ -238,9 +281,10 @@ def load_source(argv):
         with open(path, encoding="utf-8") as fh:
             return json.load(fh)
     print("Downloading", API_URL, "...")
-    with urllib.request.urlopen(API_URL, timeout=120) as resp:
-        raw = resp.read()
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    raw = download(API_URL)
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
     with open(path, "wb") as fh:
         fh.write(raw)
     return json.loads(raw.decode("utf-8"))
