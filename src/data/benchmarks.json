@@ -596,9 +596,6 @@
     "openai/gpt-4o-2024-05-13": {
       "lmarena-elo": 1346.1
     },
-    "openai/gpt-4o-2024-08-06": {
-      "lmarena-elo": 1335.6
-    },
     "openai/gpt-4o-mini": {
       "lmarena-elo": 1317.5
     },
@@ -2652,14 +2649,6 @@
         "hard_prompts": 1337.5,
         "instruction_following": 1325.6,
         "math": 1304.5
-      },
-      "openai/gpt-4o-2024-08-06": {
-        "chinese": 1331.1,
-        "coding": 1359.5,
-        "creative_writing": 1326.9,
-        "hard_prompts": 1326.9,
-        "instruction_following": 1318.7,
-        "math": 1308.6
       },
       "openai/gpt-4o-mini": {
         "chinese": 1316.6,

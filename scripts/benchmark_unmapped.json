@@ -1,4 +1,7 @@
 {
+  "lmarena-elo": [
+    "GPT-4o (2024-08-06)"
+  ],
   "livebench": [
     "mistral-large-4-0",
     "smaug-nemotron-3.5-nvfp4"

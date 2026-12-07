@@ -86,12 +86,12 @@ The current snapshot contains **471 general-purpose models, 62 labs and 327 prov
 | --- | --- | --- |
 | DeepSWE v1.1 | Fireworks SII | 10 models — top-10 snapshot |
 | SWE-bench Verified | SWE-bench (mini-SWE-agent) | 13 models — adapter synced, v2.x, bash-only |
-| LMArena Elo | LMArena text arena | 211 models — adapter synced, style control, overall + 6 categories |
+| LMArena Elo | LMArena text arena | 210 models — adapter synced, style control, overall + 6 categories |
 | LiveBench 2.0 | LiveBench | 42 models — adapter synced, weighted suite mean + 7 suites |
 | BFCL V4 | Berkeley Function Calling Leaderboard | 40 models — adapter synced, native FC scaffold only |
 
-Together they cover **227 of 474 models**, and no model has scores on all five
-benchmarks. LMArena covers 211 of those models; the other benchmarks are too sparse
+Together they cover **226 of 472 models**, and no model has scores on all five
+benchmarks. LMArena covers 210 of those models; the other benchmarks are too sparse
 to share the main ranking and remain supporting evidence in the detail drawer.
 
 `src/data/benchmarks.json` stores definitions and scores keyed by canonical model id.
