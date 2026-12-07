@@ -602,5 +602,1413 @@
     "zhipuai/glm-5.3-flash": {
       "lmarena-elo": 1475.8
     }
+  },
+  "breakdowns": {
+    "lmarena-elo": {
+      "alibaba/qwen-max": {
+        "chinese": 1396.6,
+        "coding": 1401.3,
+        "creative_writing": 1353.1,
+        "hard_prompts": 1385.0,
+        "instruction_following": 1356.3,
+        "math": 1361.6
+      },
+      "alibaba/qwen2.5-72b-instruct": {
+        "chinese": 1322.5,
+        "coding": 1354.7,
+        "creative_writing": 1254.0,
+        "hard_prompts": 1317.3,
+        "instruction_following": 1291.9,
+        "math": 1295.7
+      },
+      "alibaba/qwen2.5-coder-32b-instruct": {
+        "chinese": 1281.4,
+        "coding": 1341.9,
+        "creative_writing": 1206.5,
+        "hard_prompts": 1303.2,
+        "instruction_following": 1264.0,
+        "math": 1269.4
+      },
+      "alibaba/qwen3-235b-a22b": {
+        "chinese": 1392.1,
+        "coding": 1431.4,
+        "creative_writing": 1322.7,
+        "hard_prompts": 1391.5,
+        "instruction_following": 1356.5,
+        "math": 1390.8
+      },
+      "alibaba/qwen3-235b-a22b-instruct-2507": {
+        "chinese": 1467.1,
+        "coding": 1472.1,
+        "creative_writing": 1378.3,
+        "hard_prompts": 1447.2,
+        "instruction_following": 1414.1,
+        "math": 1416.0
+      },
+      "alibaba/qwen3-235b-a22b-thinking-2507": {
+        "chinese": 1453.7,
+        "coding": 1442.1,
+        "creative_writing": 1369.4,
+        "hard_prompts": 1417.7,
+        "instruction_following": 1385.4,
+        "math": 1396.8
+      },
+      "alibaba/qwen3-30b-a3b": {
+        "chinese": 1358.9,
+        "coding": 1384.8,
+        "creative_writing": 1283.5,
+        "hard_prompts": 1343.7,
+        "instruction_following": 1308.8,
+        "math": 1351.0
+      },
+      "alibaba/qwen3-30b-a3b-instruct-2507": {
+        "chinese": 1432.7,
+        "coding": 1437.9,
+        "creative_writing": 1318.4,
+        "hard_prompts": 1406.8,
+        "instruction_following": 1365.5,
+        "math": 1378.1
+      },
+      "alibaba/qwen3-32b": {
+        "chinese": 1361.7,
+        "coding": 1405.9,
+        "creative_writing": 1303.5,
+        "hard_prompts": 1367.0,
+        "instruction_following": 1330.9,
+        "math": 1397.9
+      },
+      "alibaba/qwen3-coder-480b-a35b-instruct": {
+        "chinese": 1404.9,
+        "coding": 1457.2,
+        "creative_writing": 1362.1,
+        "hard_prompts": 1413.4,
+        "instruction_following": 1382.8,
+        "math": 1375.3
+      },
+      "alibaba/qwen3-max": {
+        "chinese": 1441.4,
+        "coding": 1472.9,
+        "creative_writing": 1393.3,
+        "hard_prompts": 1446.1,
+        "instruction_following": 1413.3,
+        "math": 1424.7
+      },
+      "alibaba/qwen3-max-preview": {
+        "chinese": 1477.9,
+        "coding": 1480.6,
+        "creative_writing": 1393.6,
+        "hard_prompts": 1458.5,
+        "instruction_following": 1424.2,
+        "math": 1432.5
+      },
+      "alibaba/qwen3-next-80b-a3b-instruct": {
+        "chinese": 1438.8,
+        "coding": 1444.3,
+        "creative_writing": 1313.3,
+        "hard_prompts": 1419.6,
+        "instruction_following": 1376.5,
+        "math": 1413.2
+      },
+      "alibaba/qwen3-next-80b-a3b-thinking": {
+        "chinese": 1401.8,
+        "coding": 1421.2,
+        "creative_writing": 1326.2,
+        "hard_prompts": 1385.4,
+        "instruction_following": 1359.3,
+        "math": 1391.5
+      },
+      "alibaba/qwen3-vl-235b-a22b-instruct": {
+        "chinese": 1452.1,
+        "coding": 1463.3,
+        "creative_writing": 1355.3,
+        "hard_prompts": 1437.9,
+        "instruction_following": 1408.9,
+        "math": 1408.8
+      },
+      "alibaba/qwen3-vl-235b-a22b-thinking": {
+        "chinese": 1424.2,
+        "coding": 1452.2,
+        "creative_writing": 1337.9,
+        "hard_prompts": 1417.4,
+        "instruction_following": 1381.7,
+        "math": 1400.0
+      },
+      "alibaba/qwen3.5-122b-a10b": {
+        "chinese": 1457.5,
+        "coding": 1458.5,
+        "creative_writing": 1365.3,
+        "hard_prompts": 1432.9,
+        "instruction_following": 1406.0,
+        "math": 1425.5
+      },
+      "alibaba/qwen3.5-27b": {
+        "chinese": 1473.1,
+        "coding": 1451.8,
+        "creative_writing": 1357.8,
+        "hard_prompts": 1427.7,
+        "instruction_following": 1400.7,
+        "math": 1423.4
+      },
+      "alibaba/qwen3.5-35b-a3b": {
+        "chinese": 1447.8,
+        "coding": 1434.7,
+        "creative_writing": 1342.2,
+        "hard_prompts": 1412.2,
+        "instruction_following": 1387.0,
+        "math": 1396.9
+      },
+      "alibaba/qwen3.5-397b-a17b": {
+        "chinese": 1496.0,
+        "coding": 1490.6,
+        "creative_writing": 1406.1,
+        "hard_prompts": 1463.3,
+        "instruction_following": 1434.4,
+        "math": 1450.7
+      },
+      "alibaba/qwen3.5-flash": {
+        "chinese": 1439.3,
+        "coding": 1435.7,
+        "creative_writing": 1337.9,
+        "hard_prompts": 1415.7,
+        "instruction_following": 1381.8,
+        "math": 1401.2
+      },
+      "alibaba/qwen3.6-max-preview": {
+        "chinese": 1493.2,
+        "coding": 1510.2,
+        "creative_writing": 1436.6,
+        "hard_prompts": 1481.5,
+        "instruction_following": 1450.5,
+        "math": 1471.5
+      },
+      "alibaba/qwen3.6-plus": {
+        "chinese": 1481.3,
+        "coding": 1496.5,
+        "creative_writing": 1406.0,
+        "hard_prompts": 1467.3,
+        "instruction_following": 1434.9,
+        "math": 1451.0
+      },
+      "alibaba/qwen3.7-plus": {
+        "chinese": 1501.0,
+        "coding": 1500.2,
+        "creative_writing": 1431.3,
+        "hard_prompts": 1472.9,
+        "instruction_following": 1446.3,
+        "math": 1465.4
+      },
+      "alibaba/qwen3.8-27b": {
+        "chinese": 1485.1,
+        "coding": 1497.7,
+        "creative_writing": 1361.4,
+        "hard_prompts": 1460.4,
+        "instruction_following": 1421.6,
+        "math": 1453.9
+      },
+      "alibaba/qwen3.8-max": {
+        "chinese": 1541.4,
+        "coding": 1523.8,
+        "creative_writing": 1472.6,
+        "hard_prompts": 1506.8,
+        "instruction_following": 1477.9,
+        "math": 1501.7
+      },
+      "anthropic/claude-3-5-haiku-20241022": {
+        "chinese": 1322.3,
+        "coding": 1385.5,
+        "creative_writing": 1305.1,
+        "hard_prompts": 1345.4,
+        "instruction_following": 1316.3,
+        "math": 1286.6
+      },
+      "anthropic/claude-3-7-sonnet-20250219": {
+        "chinese": 1382.1,
+        "coding": 1431.4,
+        "creative_writing": 1377.2,
+        "hard_prompts": 1399.1,
+        "instruction_following": 1385.0,
+        "math": 1363.6
+      },
+      "anthropic/claude-3-haiku-20240307": {
+        "chinese": 1250.3,
+        "coding": 1301.1,
+        "creative_writing": 1215.3,
+        "hard_prompts": 1265.8,
+        "instruction_following": 1245.5,
+        "math": 1232.4
+      },
+      "anthropic/claude-fable-5": {
+        "chinese": 1555.5,
+        "coding": 1551.3,
+        "creative_writing": 1501.3,
+        "hard_prompts": 1529.5,
+        "instruction_following": 1508.8,
+        "math": 1520.4
+      },
+      "anthropic/claude-fable-5-1": {
+        "chinese": 1569.0,
+        "coding": 1534.1,
+        "creative_writing": 1491.6,
+        "hard_prompts": 1521.7,
+        "instruction_following": 1502.6,
+        "math": 1530.2
+      },
+      "anthropic/claude-fable-5-2": {
+        "chinese": 1554.5,
+        "coding": 1525.4,
+        "creative_writing": 1524.7,
+        "hard_prompts": 1516.0,
+        "instruction_following": 1499.8,
+        "math": 1508.9
+      },
+      "anthropic/claude-haiku-4-5": {
+        "chinese": 1433.8,
+        "coding": 1481.7,
+        "creative_writing": 1386.7,
+        "hard_prompts": 1441.0,
+        "instruction_following": 1414.5,
+        "math": 1402.1
+      },
+      "anthropic/claude-haiku-5-5": {
+        "chinese": 1464.4,
+        "coding": 1487.7,
+        "creative_writing": 1359.5,
+        "hard_prompts": 1446.5,
+        "instruction_following": 1422.2,
+        "math": 1449.7
+      },
+      "anthropic/claude-opus-4-0": {
+        "chinese": 1440.6,
+        "coding": 1464.4,
+        "creative_writing": 1417.0,
+        "hard_prompts": 1436.0,
+        "instruction_following": 1414.8,
+        "math": 1403.5
+      },
+      "anthropic/claude-opus-4-1": {
+        "chinese": 1467.5,
+        "coding": 1511.4,
+        "creative_writing": 1445.5,
+        "hard_prompts": 1479.7,
+        "instruction_following": 1457.8,
+        "math": 1443.6
+      },
+      "anthropic/claude-opus-4-5": {
+        "chinese": 1495.7,
+        "coding": 1522.9,
+        "creative_writing": 1460.9,
+        "hard_prompts": 1498.2,
+        "instruction_following": 1474.2,
+        "math": 1462.5
+      },
+      "anthropic/claude-opus-4-6": {
+        "chinese": 1543.5,
+        "coding": 1546.8,
+        "creative_writing": 1477.9,
+        "hard_prompts": 1526.3,
+        "instruction_following": 1498.6,
+        "math": 1503.2
+      },
+      "anthropic/claude-opus-4-7": {
+        "chinese": 1535.0,
+        "coding": 1546.3,
+        "creative_writing": 1481.8,
+        "hard_prompts": 1519.1,
+        "instruction_following": 1493.1,
+        "math": 1490.6
+      },
+      "anthropic/claude-opus-4-8": {
+        "chinese": 1525.7,
+        "coding": 1528.4,
+        "creative_writing": 1463.7,
+        "hard_prompts": 1504.5,
+        "instruction_following": 1478.1,
+        "math": 1474.8
+      },
+      "anthropic/claude-opus-5": {
+        "chinese": 1548.9,
+        "coding": 1532.1,
+        "creative_writing": 1471.5,
+        "hard_prompts": 1515.1,
+        "instruction_following": 1496.0,
+        "math": 1520.8
+      },
+      "anthropic/claude-opus-5-5": {
+        "chinese": 1564.9,
+        "coding": 1547.1,
+        "creative_writing": 1517.9,
+        "hard_prompts": 1530.4,
+        "instruction_following": 1516.6,
+        "math": 1518.5
+      },
+      "anthropic/claude-sonnet-4-0": {
+        "chinese": 1405.4,
+        "coding": 1449.1,
+        "creative_writing": 1387.9,
+        "hard_prompts": 1418.9,
+        "instruction_following": 1395.6,
+        "math": 1389.9
+      },
+      "anthropic/claude-sonnet-4-5": {
+        "chinese": 1477.3,
+        "coding": 1512.3,
+        "creative_writing": 1454.5,
+        "hard_prompts": 1482.9,
+        "instruction_following": 1461.7,
+        "math": 1426.2
+      },
+      "anthropic/claude-sonnet-4-6": {
+        "chinese": 1508.1,
+        "coding": 1528.6,
+        "creative_writing": 1448.6,
+        "hard_prompts": 1503.2,
+        "instruction_following": 1474.1,
+        "math": 1461.1
+      },
+      "anthropic/claude-sonnet-5": {
+        "chinese": 1496.3,
+        "coding": 1519.3,
+        "creative_writing": 1433.2,
+        "hard_prompts": 1489.9,
+        "instruction_following": 1466.7,
+        "math": 1471.9
+      },
+      "anthropic/claude-sonnet-5-5": {
+        "chinese": 1538.1,
+        "coding": 1516.0,
+        "creative_writing": 1461.3,
+        "hard_prompts": 1496.1,
+        "instruction_following": 1476.9,
+        "math": 1498.0
+      },
+      "arcee-ai/trinity-large-thinking": {
+        "chinese": 1400.3,
+        "coding": 1412.3,
+        "creative_writing": 1333.2,
+        "hard_prompts": 1385.3,
+        "instruction_following": 1359.1,
+        "math": 1382.4
+      },
+      "cohere/c4ai-aya-expanse-32b": {
+        "chinese": 1271.8,
+        "coding": 1292.0,
+        "creative_writing": 1227.3,
+        "hard_prompts": 1271.6,
+        "instruction_following": 1249.4,
+        "math": 1233.7
+      },
+      "cohere/command-a": {
+        "chinese": 1359.8,
+        "coding": 1388.3,
+        "creative_writing": 1335.6,
+        "hard_prompts": 1368.1,
+        "instruction_following": 1341.7,
+        "math": 1310.3
+      },
+      "cohere/command-r-08-2024": {
+        "chinese": 1238.9,
+        "coding": 1243.4,
+        "creative_writing": 1194.7,
+        "hard_prompts": 1215.4,
+        "instruction_following": 1200.1,
+        "math": 1177.6
+      },
+      "deepseek/deepseek-r1": {
+        "chinese": 1428.2,
+        "coding": 1443.8,
+        "creative_writing": 1373.6,
+        "hard_prompts": 1418.6,
+        "instruction_following": 1397.3,
+        "math": 1412.0
+      },
+      "deepseek/deepseek-r1-0528": {
+        "chinese": 1426.5,
+        "coding": 1463.9,
+        "creative_writing": 1388.4,
+        "hard_prompts": 1432.9,
+        "instruction_following": 1390.7,
+        "math": 1391.6
+      },
+      "deepseek/deepseek-v3": {
+        "chinese": 1369.2,
+        "coding": 1386.6,
+        "creative_writing": 1348.3,
+        "hard_prompts": 1349.9,
+        "instruction_following": 1343.1,
+        "math": 1309.5
+      },
+      "deepseek/deepseek-v3-0324": {
+        "chinese": 1415.0,
+        "coding": 1427.7,
+        "creative_writing": 1389.8,
+        "hard_prompts": 1407.9,
+        "instruction_following": 1377.6,
+        "math": 1366.1
+      },
+      "deepseek/deepseek-v3.1": {
+        "chinese": 1454.8,
+        "coding": 1447.7,
+        "creative_writing": 1388.1,
+        "hard_prompts": 1432.4,
+        "instruction_following": 1402.5,
+        "math": 1413.1
+      },
+      "deepseek/deepseek-v3.1-terminus": {
+        "coding": 1439.9,
+        "creative_writing": 1406.4,
+        "hard_prompts": 1424.1,
+        "instruction_following": 1394.4,
+        "math": 1396.4
+      },
+      "deepseek/deepseek-v3.2": {
+        "chinese": 1457.3,
+        "coding": 1469.7,
+        "creative_writing": 1400.4,
+        "hard_prompts": 1447.2,
+        "instruction_following": 1420.6,
+        "math": 1425.6
+      },
+      "deepseek/deepseek-v3.2-exp": {
+        "chinese": 1466.0,
+        "coding": 1467.4,
+        "creative_writing": 1408.3,
+        "hard_prompts": 1447.0,
+        "instruction_following": 1414.6,
+        "math": 1409.9
+      },
+      "deepseek/deepseek-v4-flash": {
+        "chinese": 1469.9,
+        "coding": 1483.9,
+        "creative_writing": 1407.6,
+        "hard_prompts": 1458.5,
+        "instruction_following": 1427.8,
+        "math": 1423.8
+      },
+      "deepseek/deepseek-v4-pro-0813": {
+        "chinese": 1488.1,
+        "coding": 1500.6,
+        "creative_writing": 1446.4,
+        "hard_prompts": 1480.3,
+        "instruction_following": 1452.8,
+        "math": 1442.9
+      },
+      "google/gemini-2.5-flash": {
+        "chinese": 1437.4,
+        "coding": 1423.7,
+        "creative_writing": 1393.7,
+        "hard_prompts": 1419.1,
+        "instruction_following": 1399.1,
+        "math": 1404.9
+      },
+      "google/gemini-2.5-pro": {
+        "chinese": 1486.4,
+        "coding": 1464.6,
+        "creative_writing": 1443.3,
+        "hard_prompts": 1458.3,
+        "instruction_following": 1438.0,
+        "math": 1439.2
+      },
+      "google/gemini-3-flash-preview": {
+        "chinese": 1516.3,
+        "coding": 1505.7,
+        "creative_writing": 1456.2,
+        "hard_prompts": 1493.0,
+        "instruction_following": 1457.5,
+        "math": 1474.4
+      },
+      "google/gemini-3-pro-preview": {
+        "chinese": 1521.4,
+        "coding": 1517.2,
+        "creative_writing": 1484.3,
+        "hard_prompts": 1502.6,
+        "instruction_following": 1472.9,
+        "math": 1475.6
+      },
+      "google/gemini-3.1-flash-lite-preview": {
+        "chinese": 1475.8,
+        "coding": 1457.5,
+        "creative_writing": 1414.2,
+        "hard_prompts": 1445.3,
+        "instruction_following": 1409.1,
+        "math": 1435.6
+      },
+      "google/gemini-3.1-pro-preview": {
+        "chinese": 1527.8,
+        "coding": 1520.4,
+        "creative_writing": 1481.5,
+        "hard_prompts": 1507.4,
+        "instruction_following": 1479.3,
+        "math": 1487.7
+      },
+      "google/gemini-3.5-flash": {
+        "chinese": 1514.1,
+        "coding": 1508.2,
+        "creative_writing": 1464.5,
+        "hard_prompts": 1496.1,
+        "instruction_following": 1465.5,
+        "math": 1498.3
+      },
+      "google/gemini-3.5-flash-lite": {
+        "chinese": 1486.0,
+        "coding": 1502.2,
+        "creative_writing": 1436.7,
+        "hard_prompts": 1475.1,
+        "instruction_following": 1443.9,
+        "math": 1441.9
+      },
+      "google/gemini-3.6-flash": {
+        "chinese": 1533.1,
+        "coding": 1518.0,
+        "creative_writing": 1471.4,
+        "hard_prompts": 1500.9,
+        "instruction_following": 1472.9,
+        "math": 1501.2
+      },
+      "google/gemini-3.7-flash": {
+        "chinese": 1547.8,
+        "coding": 1520.7,
+        "creative_writing": 1487.4,
+        "hard_prompts": 1510.3,
+        "instruction_following": 1486.2,
+        "math": 1501.6
+      },
+      "google/gemini-3.8-flash": {
+        "chinese": 1548.2,
+        "coding": 1529.9,
+        "creative_writing": 1489.7,
+        "hard_prompts": 1518.4,
+        "instruction_following": 1493.0,
+        "math": 1518.2
+      },
+      "google/gemini-4-argon": {
+        "chinese": 1587.6,
+        "coding": 1553.6,
+        "creative_writing": 1520.9,
+        "hard_prompts": 1545.5,
+        "instruction_following": 1527.9,
+        "math": 1537.2
+      },
+      "google/gemini-4-carbon": {
+        "chinese": 1586.3,
+        "coding": 1567.4,
+        "creative_writing": 1517.5,
+        "hard_prompts": 1546.5,
+        "instruction_following": 1525.0
+      },
+      "google/gemini-4-hydrogen": {
+        "chinese": 1600.7,
+        "coding": 1514.1,
+        "creative_writing": 1491.9,
+        "hard_prompts": 1511.7,
+        "instruction_following": 1498.0,
+        "math": 1506.7
+      },
+      "google/gemini-4-neon": {
+        "chinese": 1557.7,
+        "coding": 1558.3,
+        "creative_writing": 1503.5,
+        "hard_prompts": 1541.1,
+        "instruction_following": 1517.4,
+        "math": 1530.2
+      },
+      "google/gemma-2-27b-it": {
+        "chinese": 1300.8,
+        "coding": 1303.7,
+        "creative_writing": 1292.6,
+        "hard_prompts": 1282.2,
+        "instruction_following": 1271.6,
+        "math": 1248.1
+      },
+      "google/gemma-3-12b-it": {
+        "coding": 1315.8,
+        "creative_writing": 1332.2,
+        "hard_prompts": 1331.9,
+        "instruction_following": 1321.0,
+        "math": 1317.7
+      },
+      "google/gemma-3-27b-it": {
+        "chinese": 1370.8,
+        "coding": 1357.8,
+        "creative_writing": 1348.0,
+        "hard_prompts": 1366.6,
+        "instruction_following": 1343.4,
+        "math": 1323.0
+      },
+      "google/gemma-3-4b-it": {
+        "coding": 1273.4,
+        "creative_writing": 1274.2,
+        "hard_prompts": 1284.1,
+        "instruction_following": 1267.5,
+        "math": 1254.1
+      },
+      "google/gemma-4-31b-it": {
+        "chinese": 1478.5,
+        "coding": 1502.4,
+        "creative_writing": 1418.3,
+        "hard_prompts": 1475.7,
+        "instruction_following": 1453.9,
+        "math": 1467.1
+      },
+      "ibm/granite-4-h-small": {
+        "chinese": 1315.1,
+        "coding": 1329.8,
+        "creative_writing": 1242.0,
+        "hard_prompts": 1303.6,
+        "instruction_following": 1269.6,
+        "math": 1283.9
+      },
+      "ibm/granite-4.2-8b": {
+        "chinese": 1328.5,
+        "coding": 1367.7,
+        "creative_writing": 1198.9,
+        "hard_prompts": 1305.0,
+        "instruction_following": 1282.0
+      },
+      "inception/mercury-2": {
+        "chinese": 1399.8,
+        "coding": 1393.0,
+        "creative_writing": 1291.0,
+        "hard_prompts": 1359.0,
+        "instruction_following": 1327.5
+      },
+      "meta/llama-3.1-70b-instruct": {
+        "chinese": 1277.8,
+        "coding": 1333.0,
+        "creative_writing": 1256.7,
+        "hard_prompts": 1298.6,
+        "instruction_following": 1272.7,
+        "math": 1269.1
+      },
+      "meta/llama-3.1-8b-instruct": {
+        "chinese": 1204.0,
+        "coding": 1259.5,
+        "creative_writing": 1176.8,
+        "hard_prompts": 1222.3,
+        "instruction_following": 1190.8,
+        "math": 1188.3
+      },
+      "meta/llama-3.2-1b-instruct": {
+        "chinese": 1046.1,
+        "coding": 1149.4,
+        "creative_writing": 1082.2,
+        "hard_prompts": 1114.4,
+        "instruction_following": 1085.9,
+        "math": 1123.7
+      },
+      "meta/llama-3.2-3b-instruct": {
+        "chinese": 1130.9,
+        "coding": 1176.7,
+        "creative_writing": 1144.3,
+        "hard_prompts": 1168.4,
+        "instruction_following": 1146.3,
+        "math": 1165.5
+      },
+      "meta/llama-3.3-70b-instruct": {
+        "chinese": 1293.4,
+        "coding": 1345.8,
+        "creative_writing": 1285.2,
+        "hard_prompts": 1320.9,
+        "instruction_following": 1292.8,
+        "math": 1295.7
+      },
+      "meta/muse-spark-1.1": {
+        "chinese": 1530.2,
+        "coding": 1533.5,
+        "creative_writing": 1443.5,
+        "hard_prompts": 1511.1,
+        "instruction_following": 1473.3,
+        "math": 1493.4
+      },
+      "meta/muse-spark-1.2": {
+        "chinese": 1523.4,
+        "coding": 1540.8,
+        "creative_writing": 1447.8,
+        "hard_prompts": 1513.8,
+        "instruction_following": 1476.6,
+        "math": 1482.3
+      },
+      "meta/muse-spark-1.3": {
+        "chinese": 1531.1,
+        "coding": 1534.7,
+        "creative_writing": 1469.7,
+        "hard_prompts": 1517.7,
+        "instruction_following": 1485.8,
+        "math": 1498.1
+      },
+      "meta/muse-wonder-1.0": {
+        "chinese": 1540.0,
+        "coding": 1549.2,
+        "creative_writing": 1488.1,
+        "hard_prompts": 1531.2,
+        "instruction_following": 1498.0,
+        "math": 1503.6
+      },
+      "microsoft/phi-4": {
+        "chinese": 1267.5,
+        "coding": 1305.6,
+        "creative_writing": 1209.8,
+        "hard_prompts": 1277.8,
+        "instruction_following": 1245.4,
+        "math": 1264.7
+      },
+      "minimax/MiniMax-M2": {
+        "chinese": 1370.7,
+        "coding": 1383.4,
+        "creative_writing": 1283.5,
+        "hard_prompts": 1367.2,
+        "instruction_following": 1333.0,
+        "math": 1353.1
+      },
+      "minimax/MiniMax-M2.5": {
+        "chinese": 1431.3,
+        "coding": 1446.3,
+        "creative_writing": 1356.1,
+        "hard_prompts": 1417.8,
+        "instruction_following": 1381.2,
+        "math": 1392.4
+      },
+      "minimax/MiniMax-M2.7": {
+        "chinese": 1446.8,
+        "coding": 1480.0,
+        "creative_writing": 1363.9,
+        "hard_prompts": 1440.7,
+        "instruction_following": 1408.0,
+        "math": 1422.6
+      },
+      "minimax/MiniMax-M3": {
+        "chinese": 1468.6,
+        "coding": 1491.3,
+        "creative_writing": 1391.4,
+        "hard_prompts": 1455.3,
+        "instruction_following": 1424.9,
+        "math": 1423.3
+      },
+      "minimax/minimax-m1-80k": {
+        "chinese": 1386.3,
+        "coding": 1416.4,
+        "creative_writing": 1319.2,
+        "hard_prompts": 1380.8,
+        "instruction_following": 1346.1,
+        "math": 1369.7
+      },
+      "mistral/mistral-large-2512": {
+        "chinese": 1430.9,
+        "coding": 1471.1,
+        "creative_writing": 1374.7,
+        "hard_prompts": 1433.1,
+        "instruction_following": 1402.9,
+        "math": 1401.3
+      },
+      "mistral/mistral-large-4": {
+        "chinese": 1478.5,
+        "coding": 1486.9,
+        "creative_writing": 1361.5,
+        "hard_prompts": 1455.7,
+        "instruction_following": 1428.8,
+        "math": 1447.1
+      },
+      "mistral/mistral-medium-latest": {
+        "chinese": 1196.7,
+        "coding": 1262.7,
+        "creative_writing": 1192.6,
+        "hard_prompts": 1236.0,
+        "instruction_following": 1210.6,
+        "math": 1220.8
+      },
+      "mistral/mistral-small-24b-instruct-2501": {
+        "chinese": 1266.2,
+        "coding": 1311.9,
+        "creative_writing": 1226.5,
+        "hard_prompts": 1284.8,
+        "instruction_following": 1255.3,
+        "math": 1261.4
+      },
+      "mistral/mixtral-8x7b-instruct-v0.1": {
+        "chinese": 1155.6,
+        "coding": 1239.7,
+        "creative_writing": 1159.1,
+        "hard_prompts": 1211.5,
+        "instruction_following": 1180.9,
+        "math": 1191.5
+      },
+      "moonshotai/kimi-k2-0905": {
+        "chinese": 1455.8,
+        "coding": 1467.8,
+        "creative_writing": 1382.5,
+        "hard_prompts": 1438.1,
+        "instruction_following": 1390.7,
+        "math": 1415.6
+      },
+      "moonshotai/kimi-k2.5": {
+        "chinese": 1494.2,
+        "coding": 1502.1,
+        "creative_writing": 1422.0,
+        "hard_prompts": 1471.2,
+        "instruction_following": 1438.8,
+        "math": 1469.5
+      },
+      "moonshotai/kimi-k2.6": {
+        "chinese": 1517.8,
+        "coding": 1516.1,
+        "creative_writing": 1432.1,
+        "hard_prompts": 1485.7,
+        "instruction_following": 1455.6,
+        "math": 1478.8
+      },
+      "moonshotai/kimi-k3": {
+        "chinese": 1542.3,
+        "coding": 1537.3,
+        "creative_writing": 1460.8,
+        "hard_prompts": 1516.0,
+        "instruction_following": 1488.6,
+        "math": 1500.9
+      },
+      "moonshotai/kimi-k3.1-pro": {
+        "chinese": 1521.1,
+        "coding": 1534.9,
+        "creative_writing": 1450.7,
+        "hard_prompts": 1499.9,
+        "instruction_following": 1484.5,
+        "math": 1485.1
+      },
+      "nvidia/llama-3.1-nemotron-70b-instruct": {
+        "chinese": 1304.4,
+        "coding": 1327.7,
+        "creative_writing": 1275.8,
+        "hard_prompts": 1309.9,
+        "instruction_following": 1280.1,
+        "math": 1278.4
+      },
+      "openai/gpt-4-turbo": {
+        "chinese": 1317.7,
+        "coding": 1346.8,
+        "creative_writing": 1323.1,
+        "hard_prompts": 1316.3,
+        "instruction_following": 1303.3,
+        "math": 1296.3
+      },
+      "openai/gpt-4.1": {
+        "chinese": 1422.5,
+        "coding": 1455.6,
+        "creative_writing": 1402.7,
+        "hard_prompts": 1432.4,
+        "instruction_following": 1403.0,
+        "math": 1374.1
+      },
+      "openai/gpt-4.1-mini": {
+        "chinese": 1383.8,
+        "coding": 1433.0,
+        "creative_writing": 1348.7,
+        "hard_prompts": 1402.5,
+        "instruction_following": 1373.0,
+        "math": 1352.6
+      },
+      "openai/gpt-4.1-nano": {
+        "chinese": 1320.6,
+        "coding": 1372.8,
+        "creative_writing": 1306.9,
+        "hard_prompts": 1332.7,
+        "instruction_following": 1300.2,
+        "math": 1272.8
+      },
+      "openai/gpt-4o-2024-05-13": {
+        "chinese": 1339.1,
+        "coding": 1368.8,
+        "creative_writing": 1337.4,
+        "hard_prompts": 1337.5,
+        "instruction_following": 1325.6,
+        "math": 1304.5
+      },
+      "openai/gpt-4o-2024-08-06": {
+        "chinese": 1331.1,
+        "coding": 1359.5,
+        "creative_writing": 1326.9,
+        "hard_prompts": 1326.9,
+        "instruction_following": 1318.7,
+        "math": 1308.6
+      },
+      "openai/gpt-4o-mini": {
+        "chinese": 1316.6,
+        "coding": 1347.6,
+        "creative_writing": 1293.7,
+        "hard_prompts": 1310.8,
+        "instruction_following": 1292.9,
+        "math": 1274.8
+      },
+      "openai/gpt-5": {
+        "chinese": 1453.6,
+        "coding": 1471.6,
+        "creative_writing": 1372.2,
+        "hard_prompts": 1448.3,
+        "instruction_following": 1410.1,
+        "math": 1435.0
+      },
+      "openai/gpt-5-mini": {
+        "chinese": 1403.9,
+        "coding": 1432.4,
+        "creative_writing": 1323.0,
+        "hard_prompts": 1404.5,
+        "instruction_following": 1372.9,
+        "math": 1407.3
+      },
+      "openai/gpt-5-nano": {
+        "chinese": 1378.6,
+        "coding": 1385.4,
+        "creative_writing": 1246.7,
+        "hard_prompts": 1356.1,
+        "instruction_following": 1326.6,
+        "math": 1347.7
+      },
+      "openai/gpt-5.1": {
+        "chinese": 1471.2,
+        "coding": 1475.4,
+        "creative_writing": 1407.7,
+        "hard_prompts": 1455.7,
+        "instruction_following": 1426.2,
+        "math": 1423.1
+      },
+      "openai/gpt-5.2": {
+        "chinese": 1464.0,
+        "coding": 1481.8,
+        "creative_writing": 1390.7,
+        "hard_prompts": 1460.3,
+        "instruction_following": 1423.8,
+        "math": 1431.9
+      },
+      "openai/gpt-5.3-chat-latest": {
+        "chinese": 1498.8,
+        "coding": 1496.6,
+        "creative_writing": 1408.0,
+        "hard_prompts": 1473.0,
+        "instruction_following": 1435.5,
+        "math": 1431.0
+      },
+      "openai/gpt-5.4": {
+        "chinese": 1494.5,
+        "coding": 1511.0,
+        "creative_writing": 1432.5,
+        "hard_prompts": 1486.6,
+        "instruction_following": 1459.9,
+        "math": 1458.9
+      },
+      "openai/gpt-5.4-mini": {
+        "chinese": 1473.1,
+        "coding": 1494.6,
+        "creative_writing": 1401.7,
+        "hard_prompts": 1469.2,
+        "instruction_following": 1434.3,
+        "math": 1438.7
+      },
+      "openai/gpt-5.4-nano": {
+        "chinese": 1422.3,
+        "coding": 1459.6,
+        "creative_writing": 1336.5,
+        "hard_prompts": 1421.0,
+        "instruction_following": 1386.4,
+        "math": 1424.0
+      },
+      "openai/gpt-5.5": {
+        "chinese": 1525.4,
+        "coding": 1510.1,
+        "creative_writing": 1447.9,
+        "hard_prompts": 1498.8,
+        "instruction_following": 1474.7,
+        "math": 1499.3
+      },
+      "openai/gpt-5.5-instant": {
+        "chinese": 1503.5,
+        "coding": 1513.4,
+        "creative_writing": 1454.0,
+        "hard_prompts": 1491.6,
+        "instruction_following": 1456.3,
+        "math": 1462.3
+      },
+      "openai/gpt-5.6-luna": {
+        "chinese": 1478.8,
+        "coding": 1502.9,
+        "creative_writing": 1410.5,
+        "hard_prompts": 1474.8,
+        "instruction_following": 1442.5,
+        "math": 1476.4
+      },
+      "openai/gpt-5.6-sol": {
+        "chinese": 1539.6,
+        "coding": 1533.0,
+        "creative_writing": 1470.8,
+        "hard_prompts": 1511.0,
+        "instruction_following": 1490.0,
+        "math": 1494.0
+      },
+      "openai/gpt-5.6-terra": {
+        "chinese": 1515.2,
+        "coding": 1517.7,
+        "creative_writing": 1430.8,
+        "hard_prompts": 1490.5,
+        "instruction_following": 1463.2,
+        "math": 1477.9
+      },
+      "openai/gpt-6-astra": {
+        "chinese": 1521.0,
+        "coding": 1548.0,
+        "creative_writing": 1450.0,
+        "hard_prompts": 1500.9,
+        "instruction_following": 1472.7,
+        "math": 1477.8
+      },
+      "openai/gpt-6-luna": {
+        "chinese": 1476.0,
+        "coding": 1504.0,
+        "creative_writing": 1409.1,
+        "hard_prompts": 1465.1,
+        "instruction_following": 1437.2,
+        "math": 1449.6
+      },
+      "openai/gpt-6-sol": {
+        "chinese": 1479.3,
+        "coding": 1518.7,
+        "creative_writing": 1428.3,
+        "hard_prompts": 1483.3,
+        "instruction_following": 1448.6,
+        "math": 1443.2
+      },
+      "openai/gpt-6.1-sol": {
+        "chinese": 1533.3,
+        "coding": 1544.4,
+        "creative_writing": 1452.1,
+        "hard_prompts": 1506.5,
+        "instruction_following": 1483.9,
+        "math": 1499.7
+      },
+      "openai/gpt-6.1-terra": {
+        "chinese": 1505.9,
+        "coding": 1540.6,
+        "creative_writing": 1450.0,
+        "hard_prompts": 1498.5,
+        "instruction_following": 1463.4,
+        "math": 1474.3
+      },
+      "openai/gpt-6.2-astra": {
+        "chinese": 1497.7,
+        "coding": 1516.3,
+        "creative_writing": 1471.0,
+        "hard_prompts": 1478.3,
+        "instruction_following": 1453.4,
+        "math": 1503.6
+      },
+      "openai/gpt-6.2-sol": {
+        "chinese": 1506.0,
+        "coding": 1513.9,
+        "creative_writing": 1435.8,
+        "hard_prompts": 1478.8,
+        "instruction_following": 1461.1,
+        "math": 1482.6
+      },
+      "openai/gpt-oss-120b": {
+        "chinese": 1375.6,
+        "coding": 1389.3,
+        "creative_writing": 1279.0,
+        "hard_prompts": 1361.6,
+        "instruction_following": 1323.3,
+        "math": 1380.7
+      },
+      "openai/gpt-oss-20b": {
+        "chinese": 1352.0,
+        "coding": 1368.1,
+        "creative_writing": 1240.9,
+        "hard_prompts": 1322.9,
+        "instruction_following": 1281.3,
+        "math": 1335.0
+      },
+      "openai/o1": {
+        "chinese": 1429.3,
+        "coding": 1432.7,
+        "creative_writing": 1381.1,
+        "hard_prompts": 1418.0,
+        "instruction_following": 1407.0,
+        "math": 1408.9
+      },
+      "openai/o3": {
+        "chinese": 1462.3,
+        "coding": 1460.2,
+        "creative_writing": 1382.8,
+        "hard_prompts": 1441.1,
+        "instruction_following": 1402.6,
+        "math": 1448.0
+      },
+      "openai/o3-mini": {
+        "chinese": 1356.7,
+        "coding": 1416.6,
+        "creative_writing": 1300.9,
+        "hard_prompts": 1370.9,
+        "instruction_following": 1343.6,
+        "math": 1381.6
+      },
+      "openai/o4-mini": {
+        "chinese": 1404.1,
+        "coding": 1433.0,
+        "creative_writing": 1337.2,
+        "hard_prompts": 1405.8,
+        "instruction_following": 1368.1,
+        "math": 1417.6
+      },
+      "reflection/beam-1.0-501b-a23b": {
+        "coding": 1504.8,
+        "creative_writing": 1386.5,
+        "hard_prompts": 1460.6,
+        "instruction_following": 1433.1,
+        "math": 1472.7
+      },
+      "stepfun/step-3.5-flash": {
+        "chinese": 1430.9,
+        "coding": 1448.5,
+        "creative_writing": 1345.2,
+        "hard_prompts": 1412.1,
+        "instruction_following": 1384.2,
+        "math": 1405.4
+      },
+      "stepfun/step-5-preview": {
+        "chinese": 1499.5,
+        "coding": 1504.2,
+        "creative_writing": 1415.0,
+        "hard_prompts": 1477.6,
+        "instruction_following": 1451.0,
+        "math": 1475.0
+      },
+      "tencent/hy3": {
+        "chinese": 1508.7,
+        "coding": 1504.5,
+        "creative_writing": 1424.7,
+        "hard_prompts": 1477.5,
+        "instruction_following": 1448.6,
+        "math": 1482.2
+      },
+      "thinkingmachines/inkling": {
+        "chinese": 1478.6,
+        "coding": 1494.5,
+        "creative_writing": 1388.7,
+        "hard_prompts": 1463.8,
+        "instruction_following": 1427.7,
+        "math": 1479.7
+      },
+      "thinkingmachines/inkling-2-mini": {
+        "coding": 1471.2,
+        "creative_writing": 1227.5,
+        "hard_prompts": 1402.7,
+        "instruction_following": 1377.8
+      },
+      "thinkingmachines/inkling-2-small": {
+        "coding": 1485.8,
+        "creative_writing": 1343.3,
+        "hard_prompts": 1438.7,
+        "instruction_following": 1409.9
+      },
+      "thinkingmachines/inkling-small": {
+        "chinese": 1435.2,
+        "coding": 1472.3,
+        "creative_writing": 1318.8,
+        "hard_prompts": 1427.4,
+        "instruction_following": 1396.1,
+        "math": 1450.8
+      },
+      "upstage/solar-pro4": {
+        "chinese": 1426.7,
+        "coding": 1461.3,
+        "creative_writing": 1312.1,
+        "hard_prompts": 1409.2,
+        "instruction_following": 1377.1,
+        "math": 1415.7
+      },
+      "xai/grok-4-fast-non-reasoning": {
+        "chinese": 1463.8,
+        "coding": 1457.5,
+        "creative_writing": 1381.8,
+        "hard_prompts": 1431.9,
+        "instruction_following": 1394.3,
+        "math": 1423.6
+      },
+      "xai/grok-4-fast-reasoning": {
+        "chinese": 1442.1,
+        "coding": 1439.1,
+        "creative_writing": 1383.1,
+        "hard_prompts": 1414.0,
+        "instruction_following": 1388.1,
+        "math": 1410.9
+      },
+      "xai/grok-4.1-fast-reasoning": {
+        "chinese": 1460.5,
+        "coding": 1461.5,
+        "creative_writing": 1415.4,
+        "hard_prompts": 1442.0,
+        "instruction_following": 1402.2,
+        "math": 1419.7
+      },
+      "xai/grok-4.3": {
+        "chinese": 1476.7,
+        "coding": 1487.0,
+        "creative_writing": 1421.9,
+        "hard_prompts": 1455.9,
+        "instruction_following": 1415.0,
+        "math": 1419.1
+      },
+      "xai/grok-4.5": {
+        "chinese": 1505.7,
+        "coding": 1514.0,
+        "creative_writing": 1451.2,
+        "hard_prompts": 1488.1,
+        "instruction_following": 1461.5,
+        "math": 1470.4
+      },
+      "xai/grok-4.6": {
+        "chinese": 1498.2,
+        "coding": 1508.5,
+        "creative_writing": 1442.6,
+        "hard_prompts": 1481.7,
+        "instruction_following": 1451.5,
+        "math": 1445.3
+      },
+      "xai/grok-4.7": {
+        "chinese": 1490.1,
+        "coding": 1491.9,
+        "creative_writing": 1421.0,
+        "hard_prompts": 1465.4,
+        "instruction_following": 1435.0,
+        "math": 1443.4
+      },
+      "xiaomi/mimo-v2-flash": {
+        "chinese": 1418.3,
+        "coding": 1432.1,
+        "creative_writing": 1335.9,
+        "hard_prompts": 1411.5,
+        "instruction_following": 1375.1,
+        "math": 1372.4
+      },
+      "xiaomi/mimo-v2.5": {
+        "chinese": 1482.9,
+        "coding": 1491.1,
+        "creative_writing": 1393.1,
+        "hard_prompts": 1462.2,
+        "instruction_following": 1431.1,
+        "math": 1437.2
+      },
+      "xiaomi/mimo-v2.5-pro": {
+        "chinese": 1514.3,
+        "coding": 1520.3,
+        "creative_writing": 1432.9,
+        "hard_prompts": 1493.8,
+        "instruction_following": 1467.5,
+        "math": 1478.8
+      },
+      "xiaomi/mimo-v2.6-flash": {
+        "chinese": 1503.7,
+        "coding": 1510.8,
+        "creative_writing": 1395.0,
+        "hard_prompts": 1472.1,
+        "instruction_following": 1435.1,
+        "math": 1460.4
+      },
+      "xiaomi/mimo-v2.6-pro": {
+        "chinese": 1511.0,
+        "coding": 1539.4,
+        "creative_writing": 1451.2,
+        "hard_prompts": 1505.6,
+        "instruction_following": 1474.2,
+        "math": 1483.2
+      },
+      "zhipuai/glm-4.5": {
+        "chinese": 1431.7,
+        "coding": 1455.1,
+        "creative_writing": 1372.3,
+        "hard_prompts": 1432.9,
+        "instruction_following": 1404.3,
+        "math": 1411.3
+      },
+      "zhipuai/glm-4.5-air": {
+        "chinese": 1405.0,
+        "coding": 1427.1,
+        "creative_writing": 1327.1,
+        "hard_prompts": 1390.7,
+        "instruction_following": 1360.8,
+        "math": 1385.8
+      },
+      "zhipuai/glm-4.5v": {
+        "chinese": 1354.5,
+        "coding": 1402.4,
+        "creative_writing": 1310.6,
+        "hard_prompts": 1373.2,
+        "instruction_following": 1338.5,
+        "math": 1360.2
+      },
+      "zhipuai/glm-4.6": {
+        "chinese": 1477.4,
+        "coding": 1458.3,
+        "creative_writing": 1401.0,
+        "hard_prompts": 1442.0,
+        "instruction_following": 1412.9,
+        "math": 1417.5
+      },
+      "zhipuai/glm-4.6v": {
+        "chinese": 1424.8,
+        "coding": 1416.7,
+        "creative_writing": 1348.5,
+        "hard_prompts": 1384.0,
+        "instruction_following": 1366.4
+      },
+      "zhipuai/glm-4.7": {
+        "chinese": 1495.0,
+        "coding": 1483.9,
+        "creative_writing": 1405.0,
+        "hard_prompts": 1462.0,
+        "instruction_following": 1425.8,
+        "math": 1426.7
+      },
+      "zhipuai/glm-4.7-flash": {
+        "chinese": 1410.6,
+        "coding": 1422.4,
+        "creative_writing": 1304.9,
+        "hard_prompts": 1384.0,
+        "instruction_following": 1346.7,
+        "math": 1362.4
+      },
+      "zhipuai/glm-5": {
+        "chinese": 1516.3,
+        "coding": 1498.5,
+        "creative_writing": 1446.8,
+        "hard_prompts": 1477.8,
+        "instruction_following": 1446.6,
+        "math": 1443.0
+      },
+      "zhipuai/glm-5.1": {
+        "chinese": 1514.4,
+        "coding": 1512.1,
+        "creative_writing": 1446.3,
+        "hard_prompts": 1488.5,
+        "instruction_following": 1461.3,
+        "math": 1474.1
+      },
+      "zhipuai/glm-5.2": {
+        "chinese": 1524.6,
+        "coding": 1515.5,
+        "creative_writing": 1450.9,
+        "hard_prompts": 1496.3,
+        "instruction_following": 1470.5,
+        "math": 1488.0
+      },
+      "zhipuai/glm-5.3": {
+        "chinese": 1539.8,
+        "coding": 1522.9,
+        "creative_writing": 1455.3,
+        "hard_prompts": 1506.2,
+        "instruction_following": 1478.2,
+        "math": 1502.6
+      },
+      "zhipuai/glm-5.3-flash": {
+        "chinese": 1529.7,
+        "coding": 1527.0,
+        "creative_writing": 1436.7,
+        "hard_prompts": 1501.1,
+        "instruction_following": 1474.3,
+        "math": 1507.7
+      }
+    }
   }
 }

@@ -150,9 +150,17 @@ class LmArenaAdapterTests(unittest.TestCase):
             {"model_name": "Command R+ (08-2024)", "rating": 1276.4, "category": "overall", "leaderboard_publish_date": "2026-11-22"},
             {"model_name": "Command R (08-2024)", "rating": 1227.0, "category": "overall", "leaderboard_publish_date": "2026-11-22"},
             {"model_name": "DeepSeek V3 (0324)", "rating": 1395.1, "category": "overall", "leaderboard_publish_date": "2026-11-22"},
-            {"model_name": "Claude Opus 4.6", "rating": 999.0, "category": "coding", "leaderboard_publish_date": "2026-11-22"},
         ]
-        return {"rows": rows, "num_rows_total": len(rows), "publish_date": "2026-11-22"}
+        coding = [
+            {"model_name": "Claude Opus 4.6", "rating": 1510.0, "category": "coding", "leaderboard_publish_date": "2026-11-22"},
+            {"model_name": "Gemini 4 Carbon", "rating": 1530.0, "category": "coding", "leaderboard_publish_date": "2026-11-22"},
+        ]
+        return {
+            "categories": {
+                "overall": {"rows": rows, "num_rows_total": len(rows), "publish_date": "2026-11-22"},
+                "coding": {"rows": coding, "num_rows_total": len(coding), "publish_date": "2026-11-22"},
+            }
+        }
 
     def test_plain_configuration_wins_and_plus_is_not_lost(self):
         result = sb.LmArenaAdapter().parse(self.payload(), "", {}, model_index())
@@ -163,9 +171,23 @@ class LmArenaAdapterTests(unittest.TestCase):
         self.assertIn("DeepSeek V3 (0324)", result.unresolved)
         self.assertEqual(result.updated, "2026-11-22")
 
-    def test_only_overall_category_is_used(self):
+    def test_category_scores_are_broken_out(self):
         result = sb.LmArenaAdapter().parse(self.payload(), "", {}, model_index())
-        self.assertNotEqual(result.scores["anthropic/claude-opus-4-6"], 999.0)
+        self.assertEqual(result.breakdowns["coding"]["anthropic/claude-opus-4-6"], 1510.0)
+        self.assertEqual(result.breakdowns["coding"]["google/gemini-4-carbon"], 1530.0)
+        self.assertNotIn("overall", result.breakdowns)
+
+    def test_legacy_flat_payload_is_treated_as_overall(self):
+        legacy = {
+            "rows": [
+                {"model_name": "Claude Opus 4.6", "rating": 1496.5, "category": "overall", "leaderboard_publish_date": "2026-11-22"}
+            ],
+            "num_rows_total": 1,
+            "publish_date": "2026-11-22",
+        }
+        result = sb.LmArenaAdapter().parse(legacy, "", {}, model_index())
+        self.assertEqual(result.scores["anthropic/claude-opus-4-6"], 1496.5)
+        self.assertEqual(result.breakdowns, {})
 
 
 class MergeTests(unittest.TestCase):
@@ -213,6 +235,17 @@ class MergeTests(unittest.TestCase):
         merged = sb.apply_results(original, [result], "2026-12-07")
         self.assertEqual(
             merged["scores"]["openai/gpt-5.2"]["swe-bench-verified"], 60.0
+        )
+
+    def test_breakdowns_are_merged_with_the_benchmark(self):
+        result = sb.AdapterResult(
+            benchmark_id="swe-bench-verified",
+            scores={"openai/gpt-5.2": 72.8},
+            breakdowns={"coding": {"openai/gpt-5.2": 88.0}},
+        )
+        merged = sb.apply_results(self.benchmarks(), [result], "2026-12-07")
+        self.assertEqual(
+            merged["breakdowns"]["swe-bench-verified"]["openai/gpt-5.2"]["coding"], 88.0
         )
 
     def test_merging_does_not_mutate_input(self):
@@ -265,6 +298,14 @@ class ValidationTests(unittest.TestCase):
     def test_out_of_range_percent(self):
         data = self.valid()
         data["benchmarks"]["scores"]["openai/gpt-5.2"]["deepswe-1.1"] = 101
+        errors = sb.validate(data["models"], data["benchmarks"], data["aliases"])
+        self.assertTrue(any("outside 0..100" in error for error in errors))
+
+    def test_breakdown_out_of_range_percent(self):
+        data = self.valid()
+        data["benchmarks"]["breakdowns"] = {
+            "deepswe-1.1": {"openai/gpt-5.2": {"coding": 101}}
+        }
         errors = sb.validate(data["models"], data["benchmarks"], data["aliases"])
         self.assertTrue(any("outside 0..100" in error for error in errors))
 

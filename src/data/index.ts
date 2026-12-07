@@ -20,6 +20,28 @@ export function benchmarkScore(modelId: string, benchmarkId: string): number | n
   return BENCHMARKS.scores[modelId]?.[benchmarkId] ?? null;
 }
 
+export const BENCHMARK_COUNT = BENCHMARKS.benchmarks.length;
+
+export function benchmarkCoverage(modelId: string): number {
+  const scores = BENCHMARKS.scores[modelId];
+  if (!scores) return 0;
+  return BENCHMARKS.benchmarks.reduce(
+    (count, benchmark) => count + (typeof scores[benchmark.id] === 'number' ? 1 : 0),
+    0,
+  );
+}
+
+export function hasBenchmark(modelId: string): boolean {
+  return benchmarkCoverage(modelId) > 0;
+}
+
+export function benchmarkBreakdown(
+  modelId: string,
+  benchmarkId: string,
+): Record<string, number> | null {
+  return BENCHMARKS.breakdowns?.[benchmarkId]?.[modelId] ?? null;
+}
+
 export function benchmarkById(id: string) {
   return BENCHMARKS.benchmarks.find((benchmark) => benchmark.id === id);
 }

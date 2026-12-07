@@ -80,9 +80,12 @@ export interface BenchmarkDef {
   coverage: 'complete' | 'partial' | 'pending';
 }
 
+export type BenchmarkBreakdowns = Record<string, Record<string, Record<string, number>>>;
+
 export interface BenchmarksFile {
   asOf: string;
   notes: string;
   benchmarks: BenchmarkDef[];
   scores: Record<string, Record<string, number>>;
+  breakdowns?: BenchmarkBreakdowns;
 }
