@@ -2699,7 +2699,8 @@ body.has-tray .toast {
   font-size: 14px;
   white-space: nowrap;
 }
-.bench-value.pending {
+.bench-value.pending,
+.bench-value.missing {
   color: var(--muted-2);
   font-size: 10.5px;
 }

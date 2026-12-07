@@ -127,6 +127,7 @@ export function DetailDrawer({
           <div className="bench-list">
             {BENCHMARKS.benchmarks.map((benchmark) => {
               const value = benchmarkScore(model.id, benchmark.id);
+              const state = value == null ? (benchmark.coverage === 'pending' ? 'pending' : 'missing') : '';
               return (
                 <div className="bench-row" key={benchmark.id}>
                   <div className="bench-main">
@@ -136,8 +137,12 @@ export function DetailDrawer({
                       {benchmark.updated ? ` · ${benchmark.updated}` : ''}
                     </span>
                   </div>
-                  <div className={`bench-value ${value == null ? 'pending' : ''}`}>
-                    {value == null ? '待同步' : fmtBenchmark(value, benchmark.unit)}
+                  <div className={`bench-value ${state}`}>
+                    {value != null
+                      ? fmtBenchmark(value, benchmark.unit)
+                      : benchmark.coverage === 'pending'
+                        ? '待同步'
+                        : '未收录'}
                   </div>
                 </div>
               );

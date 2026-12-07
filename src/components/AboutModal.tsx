@@ -87,7 +87,7 @@ export function AboutModal({
             </ul>
             <p className="fine-print">
               Benchmark 分数来自对应榜单的公开结果，按来源与日期标注；不同 scaffold、采样设置与题集版本不可直接比较。
-              缺失分数显示 “— / 待同步”，不会参与排名。
+              缺失分数时，未上榜的模型显示 “未收录”，尚未接入的榜单显示 “待同步”，都不会参与排名。
             </p>
           </section>
 
