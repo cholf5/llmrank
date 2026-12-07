@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-07",
-  "notes": "DeepSWE v1.1 is a manually reviewed top-10 snapshot. SWE-bench Verified uses one mini-SWE-agent major series (bash-only) at a time; LMArena uses the text arena (style control, overall). AIME 2026 and GPQA Diamond refresh from the Artificial Analysis API when ARTIFICIAL_ANALYSIS_API_KEY is set. Scores are facts cited from the listed source and date, not re-run by this project.",
+  "notes": "DeepSWE v1.1 is a manually reviewed top-10 snapshot. SWE-bench Verified uses one mini-SWE-agent major series (bash-only) at a time; LMArena uses the text arena (style control, overall). Scores are facts cited from the listed source and date, not re-run by this project.",
   "benchmarks": [
     {
       "id": "deepswe-1.1",
@@ -37,30 +37,6 @@
       "updated": "2026-11-22",
       "description": "人类盲测偏好分（Arena score / Bradley–Terry），数据来自 lmarena-ai/leaderboard-dataset。取自 text arena、style control、overall 类别；同一模型有多个推理档位时优先默认配置，其次 High/Thinking。",
       "coverage": "partial"
-    },
-    {
-      "id": "aime-2026",
-      "name": "AIME 2026",
-      "category": "reasoning",
-      "unit": "%",
-      "higherIsBetter": true,
-      "source": "Artificial Analysis",
-      "sourceUrl": "https://artificialanalysis.ai/data-api/docs",
-      "updated": "",
-      "description": "竞赛数学。通过 Artificial Analysis API 的 AIME 评测同步，需要 ARTIFICIAL_ANALYSIS_API_KEY；只读取 aime_2026 字段，忽略仍为 2025 年的 aime 字段。不同厂商的 sampling、工具调用和题集版本可能不同。",
-      "coverage": "pending"
-    },
-    {
-      "id": "gpqa-diamond",
-      "name": "GPQA Diamond",
-      "category": "reasoning",
-      "unit": "%",
-      "higherIsBetter": true,
-      "source": "Artificial Analysis",
-      "sourceUrl": "https://artificialanalysis.ai/data-api/docs",
-      "updated": "",
-      "description": "研究生级科学问答。通过 Artificial Analysis API 的 GPQA Diamond 评测同步；需要 ARTIFICIAL_ANALYSIS_API_KEY，且受 scaffold 与采样设置影响。",
-      "coverage": "pending"
     }
   ],
   "scores": {

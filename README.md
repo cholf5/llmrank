@@ -9,7 +9,7 @@ Architecture decisions are recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
 ## Features
 
 - **Ladder views** — spec index (T0–T5) and value (S–D), plus context, output, input price, output price, release date and provider coverage.
-- **Measured capability** — DeepSWE v1.1 has its own ladder; SWE-bench Verified, LMArena Elo, AIME 2026 and GPQA Diamond also appear in the detail drawer. Scores are refreshed by source adapters where the source allows it.
+- **Measured capability** — DeepSWE v1.1 has its own ladder; SWE-bench Verified and LMArena Elo also appear in the detail drawer. Scores are refreshed by source adapters where the source allows it.
 - **Filters** — lab, blended price band, reasoning / tools / vision / open weights, and keyword search.
 - **Compare up to 4 models** — radar profile, benchmark row, best-value highlighting and deltas against a reference model.
 - **Detail drawer** — score composition, specs, benchmark provenance, modalities and capabilities.
@@ -70,8 +70,6 @@ The current snapshot contains **471 general-purpose models, 62 labs and 327 prov
 | DeepSWE v1.1 | Fireworks SII | top-10 snapshot |
 | SWE-bench Verified | SWE-bench (mini-SWE-agent) | adapter synced — v2.x, bash-only |
 | LMArena Elo | LMArena text arena | adapter synced — style control, overall |
-| AIME 2026 | Artificial Analysis | adapter ready — needs API key |
-| GPQA Diamond | Artificial Analysis | adapter ready — needs API key |
 
 `src/data/benchmarks.json` stores definitions and scores keyed by canonical model id.
 `scripts/benchmark_aliases.json` maps leaderboard names to canonical ids. A score must
@@ -84,10 +82,6 @@ The benchmark layer is refreshed by adapters in `scripts/sync_benchmarks.py`:
   older major versions are never merged.
 - **lmarena-elo** — the `lmarena-ai/leaderboard-dataset` text arena through the
   Hugging Face datasets API (`text_style_control`, split `latest`, category `overall`).
-- **aime-2026 / gpqa-diamond** — the Artificial Analysis API. Set
-  `ARTIFICIAL_ANALYSIS_API_KEY` (free key from the Insights Platform) to enable them;
-  `ARTIFICIAL_ANALYSIS_API_URL` overrides the endpoint. Only the `aime_2026` field feeds
-  AIME 2026; the API's generic `aime` field currently means AIME 2025 and is ignored.
 
 `--refresh` downloads the source, normalizes rows, resolves display names through the
 alias file (with an exact-token fallback), and replaces scores for that benchmark only.
@@ -187,7 +181,7 @@ a coverage note and an alias mapping; please do not add a score without provenan
 
 Code is MIT licensed. Model metadata comes from models.dev; benchmark scores are cited
 from their respective sources. See [NOTICE](NOTICE). This project is not affiliated with
-models.dev, Fireworks, SWE-bench, LMArena, Artificial Analysis or any model provider.
+models.dev, Fireworks, SWE-bench, LMArena or any model provider.
 
 ## 中文简介
 
@@ -197,7 +191,7 @@ models.dev，实测能力单独接入 DeepSWE 等 benchmark，缺失数据不会
 - `npm ci && python3 scripts/sync_models.py && npm run dev` 本地开发
 - `npm test` / `npm run lint` / `npm run test:py` 质量检查
 - `npm run sync:data` 更新模型快照并校验 benchmark
-- `npm run refresh:benchmarks` 从 SWE-bench、LMArena 与 Artificial Analysis 适配器刷新实测分数（AIME / GPQA 需要 `ARTIFICIAL_ANALYSIS_API_KEY`）
+- `npm run refresh:benchmarks` 从 SWE-bench 与 LMArena 适配器刷新实测分数
 - 生成的 `src/data/models.json` 不提交到 git；GitHub Actions 构建时生成
 - GitHub Actions 每天自动更新数据并部署到 Pages
 - 详见页面的「榜单说明」和 `src/data/benchmarks.json` 的 provenance 字段

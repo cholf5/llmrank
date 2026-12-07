@@ -10,8 +10,6 @@ const BENCHMARK_DESCRIPTIONS: Record<string, MessageKey> = {
   'deepswe-1.1': 'bench.deepswe-1.1.description',
   'swe-bench-verified': 'bench.swe-bench-verified.description',
   'lmarena-elo': 'bench.lmarena-elo.description',
-  'aime-2026': 'bench.aime-2026.description',
-  'gpqa-diamond': 'bench.gpqa-diamond.description',
 };
 
 const READ_ITEMS: Array<[MessageKey, MessageKey]> = [

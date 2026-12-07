@@ -204,7 +204,5 @@
     "Gemini 3 Flash": "google/gemini-3-flash-preview",
     "Gemini 3 Flash (Minimal)": "google/gemini-3-flash-preview",
     "Gemini 3 Pro": "google/gemini-3-pro-preview"
-  },
-  "aime-2026": {},
-  "gpqa-diamond": {}
+  }
 }

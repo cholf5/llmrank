@@ -166,8 +166,6 @@ additional view, not a replacement.
 | DeepSWE v1.1 | Fireworks Specialized Intelligence Index | top-10 snapshot |
 | SWE-bench Verified | SWE-bench | definition + aliases; adapter tracked in code |
 | LMArena Elo | LMArena | definition + aliases; adapter tracked in code |
-| AIME 2026 | vendor reports / Artificial Analysis | definition + aliases; adapter tracked in code |
-| GPQA Diamond | vendor reports / Artificial Analysis | definition + aliases; adapter tracked in code |
 
 Rules:
 

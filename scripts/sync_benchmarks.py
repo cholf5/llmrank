@@ -17,8 +17,6 @@ scores, leaves the previous scores untouched.
 Adapters:
     swe-bench-verified  official SWE-bench leaderboard JSON (mini-SWE-agent only)
     lmarena-elo         LMArena text arena through the Hugging Face datasets API
-    aime-2026           Artificial Analysis API (ARTIFICIAL_ANALYSIS_API_KEY)
-    gpqa-diamond        Artificial Analysis API (ARTIFICIAL_ANALYSIS_API_KEY)
 
 Only the standard library is used. Raw payloads are cached in .cache/benchmarks/.
 """
@@ -50,9 +48,8 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 NOTES = (
     "DeepSWE v1.1 is a manually reviewed top-10 snapshot. SWE-bench Verified uses "
     "one mini-SWE-agent major series (bash-only) at a time; LMArena uses the text "
-    "arena (style control, overall). AIME 2026 and GPQA Diamond refresh from the "
-    "Artificial Analysis API when ARTIFICIAL_ANALYSIS_API_KEY is set. Scores are "
-    "facts cited from the listed source and date, not re-run by this project."
+    "arena (style control, overall). Scores are facts cited from the listed source "
+    "and date, not re-run by this project."
 )
 
 
@@ -271,22 +268,18 @@ class Candidate:
     how: str
 
 
-def _candidate_key(candidate, prefer_score=False):
+def _candidate_key(candidate):
     date_digits = re.sub(r"\D", "", candidate.date or "")
     date_value = int(date_digits) if date_digits else 0
-    if prefer_score:
-        tail = (-candidate.score, variant_rank(candidate.name), -date_value)
-    else:
-        tail = (variant_rank(candidate.name), -candidate.score, -date_value)
+    tail = (variant_rank(candidate.name), -candidate.score, -date_value)
     return (0 if candidate.how == "alias" else 1,) + tail
 
 
-def select_scores(rows, aliases, index, no_auto=False, prefer_score=False):
+def select_scores(rows, aliases, index, no_auto=False):
     """Resolve source rows and pick one configuration per canonical model.
 
-    ``rows`` is an iterable of ``(display_name, score, date)``. By default the
-    plain/default configuration wins; ``prefer_score`` chooses the strongest
-    published configuration instead (used by the Artificial Analysis adapter).
+    ``rows`` is an iterable of ``(display_name, score, date)``. The plain/default
+    configuration wins over named variants.
     """
     groups: Dict[str, List[Candidate]] = {}
     unresolved: List[str] = []
@@ -304,9 +297,7 @@ def select_scores(rows, aliases, index, no_auto=False, prefer_score=False):
 
     chosen = {}
     for model_id, candidates in groups.items():
-        chosen[model_id] = sorted(
-            candidates, key=lambda candidate: _candidate_key(candidate, prefer_score)
-        )[0]
+        chosen[model_id] = sorted(candidates, key=_candidate_key)[0]
 
     auto_matched = sum(1 for candidate in chosen.values() if candidate.how == "auto")
 
@@ -509,106 +500,9 @@ class LmArenaAdapter(Adapter):
         )
 
 
-class ArtificialAnalysisAdapter(Adapter):
-    source_url = "https://artificialanalysis.ai/data-api/docs"
-    default_api_url = "https://artificialanalysis.ai/api/v2/data/llms/models"
-
-    def __init__(self, benchmark_id, eval_keys):
-        self.benchmark_id = benchmark_id
-        self.eval_keys = eval_keys
-        # Both benchmarks are served by one API response.
-        self.cache_name = "artificial-analysis"
-
-    def fetch(self):
-        api_key = os.environ.get("ARTIFICIAL_ANALYSIS_API_KEY", "").strip()
-        if not api_key:
-            raise AdapterUnavailable(
-                "ARTIFICIAL_ANALYSIS_API_KEY is not set; see README for the free API key"
-            )
-        base = os.environ.get("ARTIFICIAL_ANALYSIS_API_URL", self.default_api_url).strip()
-        if not base:
-            raise AdapterUnavailable("ARTIFICIAL_ANALYSIS_API_URL is empty")
-
-        models = []
-        page = 1
-        while True:
-            url = base if page == 1 else _add_query(base, page=page)
-            payload = http_json(url, headers={"x-api-key": api_key})
-            data = payload.get("data") if isinstance(payload, dict) else payload
-            if not isinstance(data, list):
-                raise AdapterError("Artificial Analysis response has no model list")
-            models.extend(item for item in data if isinstance(item, dict))
-
-            pagination = payload.get("pagination") if isinstance(payload, dict) else None
-            if not isinstance(pagination, dict):
-                break
-            total_pages = pagination.get("total_pages")
-            has_more = pagination.get("has_more")
-            if isinstance(total_pages, int) and page < total_pages:
-                page += 1
-                continue
-            if has_more is True:
-                page += 1
-                if page > 200:
-                    raise AdapterError("Artificial Analysis pagination guard tripped")
-                continue
-            break
-
-        if not models:
-            raise AdapterError("Artificial Analysis returned no models")
-        return {"data": models, "fetched_at": today()}
-
-    def parse(self, payload, fetched_at, aliases, index, no_auto=False):
-        data = payload.get("data") if isinstance(payload, dict) else payload
-        if not isinstance(data, list):
-            raise AdapterError("Artificial Analysis payload has no model list")
-
-        rows = []
-        for model in data:
-            evaluations = model.get("evaluations")
-            if not isinstance(evaluations, dict):
-                continue
-            value = None
-            for key in self.eval_keys:
-                if key in evaluations:
-                    value = evaluations[key]
-                    break
-            if value is None:
-                continue
-            try:
-                score = _percent(value)
-            except (TypeError, ValueError):
-                continue
-            name = str(model.get("name") or model.get("slug") or "").strip()
-            if not name:
-                continue
-            rows.append((name, score, ""))
-
-        scores, matches, unresolved, auto_matched = select_scores(
-            rows, aliases, index, no_auto=no_auto, prefer_score=True
-        )
-        updated = str(payload.get("fetched_at") or "") or (fetched_at or today())
-        note = "Artificial Analysis evaluations: %s" % ", ".join(self.eval_keys)
-        if not rows and self.benchmark_id == "aime-2026":
-            note += "; no aime_2026 field found (the generic 'aime' field is AIME 2025)"
-
-        return AdapterResult(
-            benchmark_id=self.benchmark_id,
-            scores=scores,
-            matches=matches,
-            updated=updated,
-            source_rows=len(rows),
-            unresolved=unresolved,
-            auto_matched=auto_matched,
-            note=note,
-        )
-
-
 ADAPTERS = [
     SweBenchAdapter(),
     LmArenaAdapter(),
-    ArtificialAnalysisAdapter("aime-2026", ("aime_2026", "aime2026")),
-    ArtificialAnalysisAdapter("gpqa-diamond", ("gpqa_diamond", "gpqa")),
 ]
 ADAPTER_BY_ID = {adapter.benchmark_id: adapter for adapter in ADAPTERS}
 
@@ -621,30 +515,6 @@ def _version_major(version):
 def _version_tuple(version):
     parts = [int(part) for part in re.findall(r"\d+", str(version or ""))]
     return tuple(parts) if parts else (0,)
-
-
-def _percent(value):
-    if isinstance(value, bool):
-        raise ValueError("boolean is not a score")
-    if not isinstance(value, (int, float)):
-        value = float(value)
-    value = float(value)
-    if not math.isfinite(value):
-        raise ValueError("non-finite score")
-    if 0.0 <= value <= 1.0:
-        value *= 100.0
-    if 0.0 <= value <= 100.0:
-        return round(value, 1)
-    raise ValueError("score outside 0..100")
-
-
-def _add_query(url, **params):
-    parts = urllib.parse.urlsplit(url)
-    query = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
-    query.extend((key, str(value)) for key, value in params.items())
-    return urllib.parse.urlunsplit(
-        (parts.scheme, parts.netloc, parts.path, urllib.parse.urlencode(query), parts.fragment)
-    )
 
 
 # ---------------------------------------------------------------------------

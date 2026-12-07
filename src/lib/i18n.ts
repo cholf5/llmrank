@@ -288,10 +288,6 @@ const zh = {
     '500 个人工验证的 GitHub issue 修复任务，数据来自官方 leaderboards.json。采用 mini-SWE-agent 最新大版本（当前 v2.x）的 bash-only 结果；其他 scaffold 与 v1.x 不合并。',
   'bench.lmarena-elo.description':
     '人类盲测偏好分（Arena score / Bradley–Terry），数据来自 lmarena-ai/leaderboard-dataset。取自 text arena、style control、overall 类别；同一模型有多个推理档位时优先默认配置，其次 High/Thinking。',
-  'bench.aime-2026.description':
-    '竞赛数学。通过 Artificial Analysis API 的 AIME 评测同步，需要 ARTIFICIAL_ANALYSIS_API_KEY；只读取 aime_2026 字段，忽略仍为 2025 年的 aime 字段。不同厂商的 sampling、工具调用和题集版本可能不同。',
-  'bench.gpqa-diamond.description':
-    '研究生级科学问答。通过 Artificial Analysis API 的 GPQA Diamond 评测同步；需要 ARTIFICIAL_ANALYSIS_API_KEY，且受 scaffold 与采样设置影响。',
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -591,10 +587,6 @@ const en: Record<MessageKey, string> = {
     '500 human-verified GitHub issue fixes from the official leaderboards.json. Uses the latest mini-SWE-agent major series (currently v2.x), bash-only; other scaffolds and v1.x are not merged.',
   'bench.lmarena-elo.description':
     'Human blind-preference score (Arena score / Bradley–Terry) from the lmarena-ai/leaderboard-dataset. text arena, style control, overall; when a model has several reasoning levels, the default configuration comes first, then High/Thinking.',
-  'bench.aime-2026.description':
-    'Competition math, synced from the AIME evaluation in the Artificial Analysis API; requires ARTIFICIAL_ANALYSIS_API_KEY. Reads only the aime_2026 field and ignores the 2025 aime field. Sampling, tool use and dataset versions may differ by vendor.',
-  'bench.gpqa-diamond.description':
-    'Graduate-level science Q&A, synced from the GPQA Diamond evaluation in the Artificial Analysis API; requires ARTIFICIAL_ANALYSIS_API_KEY and is affected by scaffold and sampling settings.',
 };
 
 export const MESSAGES: Record<Locale, Record<MessageKey, string>> = { zh, en };

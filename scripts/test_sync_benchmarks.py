@@ -6,7 +6,6 @@ import json
 import os
 import sys
 import unittest
-from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -169,92 +168,6 @@ class LmArenaAdapterTests(unittest.TestCase):
         self.assertNotEqual(result.scores["anthropic/claude-opus-4-6"], 999.0)
 
 
-class ArtificialAnalysisAdapterTests(unittest.TestCase):
-    payload = {
-        "fetched_at": "2026-12-07",
-        "data": [
-            {
-                "name": "Claude Opus 5.5 (xhigh with fallback)",
-                "evaluations": {"gpqa_diamond": 0.87, "aime_2026": 0.95},
-            },
-            {
-                "name": "GPT-6 Luna (Max)",
-                "evaluations": {"gpqa_diamond": 0.81, "aime": 0.9},
-            },
-            {
-                "name": "GPT-6 Luna (High)",
-                "evaluations": {"gpqa_diamond": 0.79, "aime_2026": 0.88},
-            },
-            {
-                "name": "Old Model",
-                "evaluations": {"aime_2025": 0.99},
-            },
-            {"name": "No Evaluations", "evaluations": {}},
-        ],
-    }
-
-    def adapter(self, benchmark_id, keys):
-        return sb.ArtificialAnalysisAdapter(benchmark_id, keys)
-
-    def test_gpqa_uses_best_published_configuration(self):
-        result = self.adapter("gpqa-diamond", ("gpqa_diamond", "gpqa")).parse(
-            self.payload, "", {}, model_index()
-        )
-        self.assertEqual(result.scores["anthropic/claude-opus-5-5"], 87.0)
-        self.assertEqual(result.scores["openai/gpt-6-luna"], 81.0)
-        self.assertEqual(result.updated, "2026-12-07")
-
-    def test_aime_accepts_2026_key_and_rejects_other_years(self):
-        result = self.adapter("aime-2026", ("aime_2026", "aime2026")).parse(
-            self.payload, "", {}, model_index()
-        )
-        self.assertEqual(result.scores["anthropic/claude-opus-5-5"], 95.0)
-        self.assertEqual(result.scores["openai/gpt-6-luna"], 88.0)
-        self.assertNotIn("Old Model", result.matches)
-        self.assertNotIn("GPT-6 Luna (Max)", result.matches)
-
-    def test_aime_reports_when_only_the_2025_field_exists(self):
-        payload = {
-            "data": [
-                {"name": "GPT-6 Luna", "evaluations": {"aime": 0.9}},
-            ]
-        }
-        result = self.adapter("aime-2026", ("aime_2026", "aime2026")).parse(
-            payload, "", {}, model_index()
-        )
-        self.assertEqual(result.scores, {})
-        self.assertIn("AIME 2025", result.note)
-
-    def test_percent_normalization(self):
-        self.assertEqual(sb._percent(0.917), 91.7)
-        self.assertEqual(sb._percent(91.7), 91.7)
-        self.assertEqual(sb._percent(1), 100.0)
-        self.assertEqual(sb._percent("0.5"), 50.0)
-        with self.assertRaises(ValueError):
-            sb._percent(150)
-        with self.assertRaises(ValueError):
-            sb._percent(True)
-
-    def test_missing_api_key_is_unavailable(self):
-        with mock.patch.dict(os.environ, {}, clear=True):
-            with self.assertRaises(sb.AdapterUnavailable):
-                self.adapter("gpqa-diamond", ("gpqa_diamond",)).fetch()
-
-    def test_fetch_paginates_and_reads_the_key(self):
-        pages = [
-            {"data": [{"name": "A"}], "pagination": {"page": 1, "total_pages": 2}},
-            {"data": [{"name": "B"}], "pagination": {"page": 2, "total_pages": 2}},
-        ]
-        with mock.patch.dict(
-            os.environ, {"ARTIFICIAL_ANALYSIS_API_KEY": "test-key"}, clear=True
-        ):
-            with mock.patch.object(sb, "http_json", side_effect=pages) as fetch:
-                payload = self.adapter("gpqa-diamond", ("gpqa_diamond",)).fetch()
-        self.assertEqual([item["name"] for item in payload["data"]], ["A", "B"])
-        self.assertIn("page=2", fetch.call_args_list[1][0][0])
-        self.assertEqual(fetch.call_args_list[0][1]["headers"]["x-api-key"], "test-key")
-
-
 class MergeTests(unittest.TestCase):
     def benchmarks(self):
         return {
@@ -322,21 +235,21 @@ class ValidationTests(unittest.TestCase):
                 "notes": "note",
                 "benchmarks": [
                     {
-                        "id": "gpqa-diamond",
-                        "name": "GPQA",
+                        "id": "deepswe-1.1",
+                        "name": "DeepSWE",
                         "category": "reasoning",
                         "unit": "%",
                         "higherIsBetter": True,
-                        "source": "Artificial Analysis",
+                        "source": "Fireworks",
                         "sourceUrl": "https://example.com",
                         "updated": "2026-12-07",
                         "description": "desc",
                         "coverage": "partial",
                     }
                 ],
-                "scores": {"openai/gpt-5.2": {"gpqa-diamond": 91.0}},
+                "scores": {"openai/gpt-5.2": {"deepswe-1.1": 91.0}},
             },
-            "aliases": {"gpqa-diamond": {"GPT 5.2": "openai/gpt-5.2"}},
+            "aliases": {"deepswe-1.1": {"GPT 5.2": "openai/gpt-5.2"}},
         }
 
     def test_valid_snapshot(self):
@@ -345,24 +258,18 @@ class ValidationTests(unittest.TestCase):
 
     def test_unknown_alias_target(self):
         data = self.valid()
-        data["aliases"]["gpqa-diamond"]["GPT 5.2"] = "missing/model"
+        data["aliases"]["deepswe-1.1"]["GPT 5.2"] = "missing/model"
         errors = sb.validate(data["models"], data["benchmarks"], data["aliases"])
         self.assertTrue(any("unknown model id" in error for error in errors))
 
     def test_out_of_range_percent(self):
         data = self.valid()
-        data["benchmarks"]["scores"]["openai/gpt-5.2"]["gpqa-diamond"] = 101
+        data["benchmarks"]["scores"]["openai/gpt-5.2"]["deepswe-1.1"] = 101
         errors = sb.validate(data["models"], data["benchmarks"], data["aliases"])
         self.assertTrue(any("outside 0..100" in error for error in errors))
 
 
 class HttpHelperTests(unittest.TestCase):
-    def test_add_query_preserves_existing_parameters(self):
-        self.assertEqual(
-            sb._add_query("https://example.com/api?key=1", page=2),
-            "https://example.com/api?key=1&page=2",
-        )
-
     def test_version_helpers(self):
         self.assertEqual(sb._version_major("2.0.0"), 2)
         self.assertEqual(sb._version_major(None), 0)
