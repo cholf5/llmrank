@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       refresh_benchmarks:
-        description: Refresh benchmark scores from the SWE-bench and LMArena adapters
+        description: Refresh benchmark scores from the Agent Arena, text arena, SWE-bench, LiveBench and BFCL adapters
         type: boolean
         default: false
 

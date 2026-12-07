@@ -69,6 +69,18 @@ class NameNormalizationTests(unittest.TestCase):
         self.assertNotIn(sb.normalize_tokens("Same Model"), index)
         self.assertNotIn(sb.normalize_tokens("same-model"), index)
 
+    def test_reviewed_unmapped_names_are_dropped_before_auto_match(self):
+        rows = [("GPT-6 Luna (Low)", 1015.8, "2026-12-04")]
+        scores, _matches, unresolved, _auto = sb.select_scores(
+            rows, {}, model_index(), ignore={"GPT-6 Luna (Low)"}
+        )
+        self.assertEqual(scores, {})
+        self.assertEqual(unresolved, [])
+        scores, _matches, _unresolved, _auto = sb.select_scores(
+            rows, {}, model_index()
+        )
+        self.assertEqual(scores["openai/gpt-6-luna"], 1015.8)
+
 
 class SweBenchAdapterTests(unittest.TestCase):
     def payload(self):
@@ -189,6 +201,96 @@ class LmArenaAdapterTests(unittest.TestCase):
         result = sb.LmArenaAdapter().parse(legacy, "", {}, model_index())
         self.assertEqual(result.scores["anthropic/claude-opus-4-6"], 1496.5)
         self.assertEqual(result.breakdowns, {})
+
+    def test_reasoning_efforts_stay_separate(self):
+        payload = {
+            "categories": {
+                "overall": {
+                    "rows": [
+                        {"model_name": "Claude Opus 5.5 (Max)", "rating": 1347.8, "rank": 2, "category": "overall", "leaderboard_publish_date": "2026-12-04"},
+                        {"model_name": "Claude Opus 5.5 (High)", "rating": 1276.1, "rank": 7, "category": "overall", "leaderboard_publish_date": "2026-12-04"},
+                    ]
+                }
+            }
+        }
+        result = sb.LmArenaAdapter().parse(payload, "", {}, model_index())
+        self.assertEqual(result.entry_scores["anthropic/claude-opus-5-5::max"], 1347.8)
+        self.assertEqual(result.entry_scores["anthropic/claude-opus-5-5::high"], 1276.1)
+        self.assertEqual(result.entries["anthropic/claude-opus-5-5::max"]["variant"], "Max")
+        self.assertEqual(result.entries["anthropic/claude-opus-5-5::max"]["rank"], 2)
+        # The model-level score still picks one preferred configuration.
+        self.assertEqual(result.scores["anthropic/claude-opus-5-5"], 1276.1)
+
+
+class LmArenaAgentAdapterTests(unittest.TestCase):
+    def payload(self):
+        overall = [
+            {
+                "model_name": "Claude Opus 5.5 (Max)",
+                "index_score": 1347.8,
+                "rank": 2,
+                "session_count": 10003,
+                "category": "overall",
+                "leaderboard_publish_date": "2026-12-04",
+            },
+            {
+                "model_name": "Claude Opus 5.5 (High)",
+                "index_score": 1276.1,
+                "rank": 7,
+                "session_count": 8000,
+                "category": "overall",
+                "leaderboard_publish_date": "2026-12-04",
+            },
+        ]
+        chat = [
+            {
+                "model_name": "Claude Opus 5.5 (Max)",
+                "index_score": 1374.2,
+                "rank": 1,
+                "session_count": 9000,
+                "category": "chat",
+                "leaderboard_publish_date": "2026-12-04",
+            }
+        ]
+        costs = [
+            {
+                "model_name": "Claude Opus 5.5 (Max)",
+                "cost_per_task_p50": 8.0248,
+                "category": "overall",
+                "leaderboard_publish_date": "2026-12-04",
+            }
+        ]
+        return {
+            "categories": {
+                "overall": {"rows": overall},
+                "chat": {"rows": chat},
+            },
+            "cost": {"rows": costs},
+        }
+
+    def test_index_cost_and_variants(self):
+        result = sb.LmArenaAgentAdapter().parse(self.payload(), "", {}, model_index())
+        self.assertEqual(result.entry_scores["anthropic/claude-opus-5-5::max"], 1347.8)
+        self.assertEqual(result.entry_scores["anthropic/claude-opus-5-5::high"], 1276.1)
+        self.assertEqual(result.entries["anthropic/claude-opus-5-5::max"]["cost"], 8.0248)
+        self.assertEqual(result.entries["anthropic/claude-opus-5-5::max"]["variant"], "Max")
+        self.assertEqual(result.breakdowns["chat"]["anthropic/claude-opus-5-5::max"], 1374.2)
+        self.assertEqual(result.updated, "2026-12-04")
+
+
+class EffortVariantTests(unittest.TestCase):
+    def test_effort_label(self):
+        self.assertEqual(sb.effort_label("Claude Fable 5.2 (Max)"), "Max")
+        self.assertEqual(sb.effort_label("Gemini 4 Neon (xHigh)"), "xHigh")
+        self.assertEqual(sb.effort_label("GPT-6 Luna (Low)"), "Low")
+        self.assertEqual(sb.effort_label("Claude Opus 4.1 (Thinking 16K, 20250805)"), "Thinking")
+        self.assertEqual(sb.effort_label("GPT-4.1 (2025-04-14)"), "")
+        self.assertEqual(sb.effort_label("Command R"), "")
+
+    def test_entry_id_is_stable(self):
+        self.assertEqual(sb.entry_id("openai/gpt-6-luna", "Low"), "openai/gpt-6-luna::low")
+        self.assertEqual(sb.entry_id("openai/gpt-6-luna", ""), "openai/gpt-6-luna::default")
+        self.assertEqual(sb.entry_id("openai/gpt-6-luna", "xHigh"), "openai/gpt-6-luna::xhigh")
 
 
 class LiveBenchAdapterTests(unittest.TestCase):
@@ -331,7 +433,20 @@ class ValidationTests(unittest.TestCase):
                         "coverage": "partial",
                     }
                 ],
-                "scores": {"openai/gpt-5.2": {"deepswe-1.1": 91.0}},
+                "scores": {
+                    "openai/gpt-5.2": {"deepswe-1.1": 91.0},
+                    "openai/gpt-5.2::high": {"deepswe-1.1": 90.0},
+                },
+                "entries": {
+                    "deepswe-1.1": {
+                        "openai/gpt-5.2::high": {
+                            "modelId": "openai/gpt-5.2",
+                            "name": "GPT-5.2 (High)",
+                            "variant": "High",
+                            "rank": 1,
+                        }
+                    }
+                },
             },
             "aliases": {"deepswe-1.1": {"GPT 5.2": "openai/gpt-5.2"}},
         }
@@ -339,6 +454,14 @@ class ValidationTests(unittest.TestCase):
     def test_valid_snapshot(self):
         data = self.valid()
         self.assertEqual(sb.validate(data["models"], data["benchmarks"], data["aliases"]), [])
+
+    def test_unknown_entry_model(self):
+        data = self.valid()
+        data["benchmarks"]["entries"]["deepswe-1.1"]["openai/gpt-5.2::high"][
+            "modelId"
+        ] = "missing/model"
+        errors = sb.validate(data["models"], data["benchmarks"], data["aliases"])
+        self.assertTrue(any("entry references unknown model" in error for error in errors))
 
     def test_unknown_alias_target(self):
         data = self.valid()

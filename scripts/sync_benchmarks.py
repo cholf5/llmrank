@@ -50,10 +50,12 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 NOTES = (
     "DeepSWE v1.1 is a manually reviewed top-10 snapshot. SWE-bench Verified uses "
-    "one mini-SWE-agent major series (bash-only) at a time; LMArena uses the text "
-    "arena (style control, overall). LiveBench 2.0 uses the published suite weights; "
-    "BFCL uses native function-calling (FC) rows only. Scores are facts cited from "
-    "the listed source and date, not re-run by this project."
+    "one mini-SWE-agent major series (bash-only) at a time; LMArena Agent Arena uses "
+    "the agent_capability index plus per-task cost from the agent config; LMArena "
+    "text uses the text arena (style control, overall). LMArena keeps one entry per "
+    "reasoning-effort configuration (Max, xHigh, High, ...). LiveBench 2.0 uses the "
+    "published suite weights; BFCL uses native function-calling (FC) rows only. "
+    "Scores are facts cited from the listed source and date, not re-run by this project."
 )
 
 
@@ -190,6 +192,7 @@ def http_json(url, headers=None, timeout=HTTP_TIMEOUT):
 CONFIG_WORDS = (
     "high",
     "max",
+    "low",
     "thinking",
     "reasoning",
     "instant",
@@ -253,8 +256,45 @@ def variant_rank(name):
         return 3
     if "medium" in low:
         return 5
+    if "low" in low:
+        return 9
     # A date-only parenthetical is effectively the plain model.
     return 0.5
+
+
+EFFORT_LABELS = (
+    ("non-thinking", "Non-Thinking"),
+    ("non-reasoning", "Non-Reasoning"),
+    ("xhigh", "xHigh"),
+    ("max", "Max"),
+    ("high", "High"),
+    ("medium", "Medium"),
+    ("low", "Low"),
+    ("minimal", "Minimal"),
+    ("thinking", "Thinking"),
+    ("reasoning", "Reasoning"),
+    ("instant", "Instant"),
+)
+
+
+def effort_label(name):
+    """Return the reasoning-effort label of a leaderboard row, or ``""``.
+
+    Only real effort/sampling settings count; dates, parameter counts and
+    quantisation tags stay part of the row name instead of becoming variants.
+    """
+    _base, detail = split_variant(name)
+    low = detail.lower()
+    for token, label in EFFORT_LABELS:
+        if token in low:
+            return label
+    return ""
+
+
+def entry_id(model_id, label):
+    """Stable id for one model configuration, e.g. ``anthropic/x::max``."""
+    slug = re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-") or "default"
+    return "%s::%s" % (model_id, slug)
 
 
 def build_name_index(models):
@@ -308,16 +348,20 @@ def _candidate_key(candidate):
     return (0 if candidate.how == "alias" else 1,) + tail
 
 
-def select_scores(rows, aliases, index, no_auto=False):
+def select_scores(rows, aliases, index, no_auto=False, ignore=None):
     """Resolve source rows and pick one configuration per canonical model.
 
     ``rows`` is an iterable of ``(display_name, score, date)``. The plain/default
-    configuration wins over named variants.
+    configuration wins over named variants. Names in ``ignore`` are reviewed
+    source rows with no canonical model and are dropped before resolution.
     """
     groups: Dict[str, List[Candidate]] = {}
     unresolved: List[str] = []
+    ignored = ignore or set()
 
     for name, score, date in rows:
+        if name in ignored:
+            continue
         model_id, how = resolve_name(name, aliases, index)
         if how == "auto" and no_auto:
             model_id, how = None, None
@@ -339,6 +383,72 @@ def select_scores(rows, aliases, index, no_auto=False):
     return scores, matches, unresolved, auto_matched
 
 
+@dataclass
+class EntryCandidate(Candidate):
+    label: str = ""
+    meta: Dict[str, object] = field(default_factory=dict)
+
+
+def select_entries(rows, aliases, index, no_auto=False, ignore=None):
+    """Resolve source rows and keep one row per (model, reasoning effort).
+
+    ``rows`` is an iterable of ``(display_name, score, date, meta)``. Unlike
+    :func:`select_scores`, configurations of the same canonical model stay
+    separate so a ladder can show Max/High/xHigh as distinct rows. Names in
+    ``ignore`` are dropped before resolution.
+    """
+    groups: Dict[str, List[EntryCandidate]] = {}
+    unresolved: List[str] = []
+    ignored = ignore or set()
+
+    for name, score, date, meta in rows:
+        if name in ignored:
+            continue
+        model_id, how = resolve_name(name, aliases, index)
+        if how == "auto" and no_auto:
+            model_id, how = None, None
+        if not model_id:
+            unresolved.append(name)
+            continue
+        label = effort_label(name)
+        groups.setdefault(entry_id(model_id, label), []).append(
+            EntryCandidate(
+                name=name,
+                score=float(score),
+                date=date or "",
+                model_id=model_id,
+                how=how,
+                label=label,
+                meta=dict(meta or {}),
+            )
+        )
+
+    chosen = {
+        key: sorted(candidates, key=_candidate_key)[0]
+        for key, candidates in groups.items()
+    }
+    auto_matched = sum(1 for candidate in chosen.values() if candidate.how == "auto")
+
+    scores = {}
+    entries = {}
+    matches = {}
+    for key, candidate in chosen.items():
+        scores[key] = round(candidate.score, 1)
+        matches[candidate.name] = key
+        meta = {
+            "modelId": candidate.model_id,
+            "name": candidate.name,
+            "variant": candidate.label or None,
+        }
+        for field_name in ("rank", "cost", "sessions"):
+            value = candidate.meta.get(field_name)
+            if value is not None:
+                meta[field_name] = value
+        entries[key] = meta
+
+    return scores, entries, matches, unresolved, auto_matched
+
+
 # ---------------------------------------------------------------------------
 # Adapters
 # ---------------------------------------------------------------------------
@@ -348,6 +458,8 @@ def select_scores(rows, aliases, index, no_auto=False):
 class AdapterResult:
     benchmark_id: str
     scores: Dict[str, float] = field(default_factory=dict)
+    entry_scores: Dict[str, float] = field(default_factory=dict)
+    entries: Dict[str, Dict[str, object]] = field(default_factory=dict)
     breakdowns: Dict[str, Dict[str, float]] = field(default_factory=dict)
     matches: Dict[str, str] = field(default_factory=dict)
     updated: str = ""
@@ -382,7 +494,7 @@ class SweBenchAdapter(Adapter):
     def fetch(self):
         return http_json(self.source_url)
 
-    def parse(self, payload, fetched_at, aliases, index, no_auto=False):
+    def parse(self, payload, fetched_at, aliases, index, no_auto=False, ignore=None):
         leaderboards = payload.get("leaderboards") if isinstance(payload, dict) else None
         if not isinstance(leaderboards, list):
             raise AdapterError("SWE-bench payload has no 'leaderboards' list")
@@ -423,7 +535,7 @@ class SweBenchAdapter(Adapter):
             for name, record in best.items()
         ]
         scores, matches, unresolved, auto_matched = select_scores(
-            rows, aliases, index, no_auto=no_auto
+            rows, aliases, index, no_auto=no_auto, ignore=ignore
         )
         updated = max((record[1] for record in best.values()), default="")
 
@@ -518,7 +630,7 @@ class LmArenaAdapter(Adapter):
                 print("  warning: LMArena category %s skipped: %s" % (category, exc))
         return {"categories": categories, "fetched_at": today()}
 
-    def _parse_category(self, payload, category, aliases, index, no_auto):
+    def _parse_category(self, payload, category, aliases, index, no_auto, ignore=None):
         rows = payload.get("rows") if isinstance(payload, dict) else None
         if not isinstance(rows, list):
             raise AdapterError("LMArena payload has no 'rows' list for %s" % category)
@@ -532,15 +644,32 @@ class LmArenaAdapter(Adapter):
             if not name or not isinstance(rating, (int, float)):
                 continue
             date = str(row.get("leaderboard_publish_date") or "")
+            rank = row.get("rank")
+            meta = {}
+            if isinstance(rank, int):
+                meta["rank"] = rank
             dates.append(date)
-            data.append((name, float(rating), date))
+            data.append((name, float(rating), date, meta))
+        plain = [(name, score, date) for name, score, date, _meta in data]
         scores, matches, unresolved, auto_matched = select_scores(
-            data, aliases, index, no_auto=no_auto
+            plain, aliases, index, no_auto=no_auto, ignore=ignore
+        )
+        entry_scores, entries, _entry_matches, _entry_unresolved, _entry_auto = select_entries(
+            data, aliases, index, no_auto=no_auto, ignore=ignore
         )
         updated = max(dates) if dates else ""
-        return scores, matches, unresolved, auto_matched, len(data), updated
+        return (
+            scores,
+            entry_scores,
+            entries,
+            matches,
+            unresolved,
+            auto_matched,
+            len(data),
+            updated,
+        )
 
-    def parse(self, payload, fetched_at, aliases, index, no_auto=False):
+    def parse(self, payload, fetched_at, aliases, index, no_auto=False, ignore=None):
         categories = payload.get("categories") if isinstance(payload, dict) else None
         if not isinstance(categories, dict):
             # Legacy cache from before category breakdowns: one overall payload.
@@ -552,8 +681,17 @@ class LmArenaAdapter(Adapter):
         if not isinstance(overall, dict):
             raise AdapterError("LMArena payload has no overall category")
 
-        scores, matches, unresolved, auto_matched, source_rows, updated = self._parse_category(
-            overall, "overall", aliases, index, no_auto
+        (
+            scores,
+            entry_scores,
+            entries,
+            matches,
+            unresolved,
+            auto_matched,
+            source_rows,
+            updated,
+        ) = self._parse_category(
+            overall, "overall", aliases, index, no_auto, ignore=ignore
         )
         breakdowns = {}
         dates = [updated]
@@ -563,24 +701,241 @@ class LmArenaAdapter(Adapter):
             category_payload = categories.get(category)
             if not isinstance(category_payload, dict):
                 continue
-            cat_scores, _, _, _, _, cat_updated = self._parse_category(
-                category_payload, category, aliases, index, no_auto
+            (
+                cat_scores,
+                cat_entry_scores,
+                _cat_entries,
+                _cat_matches,
+                _cat_unresolved,
+                _cat_auto,
+                _cat_rows,
+                cat_updated,
+            ) = self._parse_category(
+                category_payload, category, aliases, index, no_auto, ignore=ignore
             )
-            if cat_scores:
-                breakdowns[category] = cat_scores
+            combined = dict(cat_scores)
+            combined.update(cat_entry_scores)
+            if combined:
+                breakdowns[category] = combined
             if cat_updated:
                 dates.append(cat_updated)
 
         return AdapterResult(
             benchmark_id=self.benchmark_id,
             scores=scores,
+            entry_scores=entry_scores,
+            entries=entries,
             breakdowns=breakdowns,
             matches=matches,
             updated=max(dates) if dates else "",
             source_rows=source_rows,
             unresolved=unresolved,
             auto_matched=auto_matched,
-            note="text arena, style control, overall + %d categories; %s (%s)"
+            note="text arena, style control, overall + %d categories, reasoning variants kept; %s (%s)"
+            % (len(breakdowns), self.dataset, self.split),
+        )
+
+
+class LmArenaAgentAdapter(Adapter):
+    """LMArena Agent Arena Index (agent_capability) plus per-task cost.
+
+    The official Agent Arena page ranks one row per model configuration
+    (``(Max)``, ``(xHigh)``, ...), so this adapter keeps every configuration as
+    a separate entry instead of collapsing them to one row per model.
+    """
+
+    benchmark_id = "lmarena-agent"
+    cache_name = "lmarena-agent"
+    source_url = "https://arena.ai/leaderboard/agent"
+    dataset = "lmarena-ai/leaderboard-dataset"
+    capability_config = "agent_capability"
+    cost_config = "agent"
+    split = "latest"
+    categories = ("overall", "chat", "code", "work")
+    page_size = 100
+
+    def _url(self, config, offset, category):
+        params = {
+            "dataset": self.dataset,
+            "config": config,
+            "split": self.split,
+            "where": "\"category\"='%s'" % category,
+            "offset": offset,
+            "length": self.page_size,
+        }
+        return "https://datasets-server.huggingface.co/filter?" + urllib.parse.urlencode(params)
+
+    def _fetch_category(self, config, category):
+        rows = []
+        total = None
+        offset = 0
+        while True:
+            payload = http_json(self._url(config, offset, category))
+            page = payload.get("rows") if isinstance(payload, dict) else None
+            if not isinstance(page, list):
+                raise AdapterError("LMArena agent response has no 'rows' list")
+            for item in page:
+                row = (
+                    item.get("row")
+                    if isinstance(item, dict) and isinstance(item.get("row"), dict)
+                    else item
+                )
+                if isinstance(row, dict):
+                    rows.append(row)
+            if total is None and isinstance(payload, dict):
+                total = payload.get("num_rows_total")
+            offset += len(page)
+            if not page:
+                break
+            if isinstance(total, int) and offset >= total:
+                break
+            if total is None and len(page) < self.page_size:
+                break
+            if offset > 50000:
+                raise AdapterError("LMArena pagination guard tripped")
+
+        if not rows:
+            raise AdapterError("LMArena agent returned no rows for %s" % category)
+        dates = [str(row.get("leaderboard_publish_date") or "") for row in rows]
+        return {
+            "rows": rows,
+            "num_rows_total": total if isinstance(total, int) else len(rows),
+            "publish_date": max(dates) if dates else "",
+        }
+
+    def fetch(self):
+        categories = {}
+        for category in self.categories:
+            try:
+                categories[category] = self._fetch_category(
+                    self.capability_config, category
+                )
+            except AdapterError as exc:
+                if category == "overall":
+                    raise
+                print("  warning: LMArena agent category %s skipped: %s" % (category, exc))
+        cost = self._fetch_category(self.cost_config, "overall")
+        return {"categories": categories, "cost": cost, "fetched_at": today()}
+
+    def _parse_category(self, payload, category, aliases, index, no_auto, costs=None, ignore=None):
+        rows = payload.get("rows") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            raise AdapterError("LMArena agent payload has no 'rows' list for %s" % category)
+        data = []
+        dates = []
+        for row in rows:
+            if str(row.get("category") or "").lower() != category:
+                continue
+            name = str(row.get("model_name") or "").strip()
+            score = row.get("index_score")
+            if not name or not isinstance(score, (int, float)):
+                continue
+            date = str(row.get("leaderboard_publish_date") or "")
+            meta = {}
+            rank = row.get("rank")
+            if isinstance(rank, int):
+                meta["rank"] = rank
+            sessions = row.get("session_count")
+            if isinstance(sessions, (int, float)) and math.isfinite(sessions):
+                meta["sessions"] = int(sessions)
+            if costs:
+                cost = costs.get(name)
+                if isinstance(cost, (int, float)) and math.isfinite(cost):
+                    meta["cost"] = round(float(cost), 4)
+            dates.append(date)
+            data.append((name, float(score), date, meta))
+
+        plain = [(name, score, date) for name, score, date, _meta in data]
+        scores, matches, unresolved, auto_matched = select_scores(
+            plain, aliases, index, no_auto=no_auto, ignore=ignore
+        )
+        entry_scores, entries, _entry_matches, _entry_unresolved, _entry_auto = (
+            select_entries(data, aliases, index, no_auto=no_auto, ignore=ignore)
+        )
+        updated = max(dates) if dates else ""
+        return (
+            scores,
+            entry_scores,
+            entries,
+            matches,
+            unresolved,
+            auto_matched,
+            len(data),
+            updated,
+        )
+
+    def parse(self, payload, fetched_at, aliases, index, no_auto=False, ignore=None):
+        categories = payload.get("categories") if isinstance(payload, dict) else None
+        if not isinstance(categories, dict):
+            raise AdapterError("LMArena agent payload has no 'categories' object")
+        overall = categories.get("overall")
+        if not isinstance(overall, dict):
+            raise AdapterError("LMArena agent payload has no overall category")
+
+        costs = {}
+        cost_payload = payload.get("cost")
+        cost_rows = cost_payload.get("rows") if isinstance(cost_payload, dict) else None
+        if isinstance(cost_rows, list):
+            for row in cost_rows:
+                if str(row.get("category") or "overall").lower() != "overall":
+                    continue
+                name = str(row.get("model_name") or "").strip()
+                value = row.get("cost_per_task_p50")
+                if name and isinstance(value, (int, float)):
+                    costs[name] = value
+
+        (
+            scores,
+            entry_scores,
+            entries,
+            matches,
+            unresolved,
+            auto_matched,
+            source_rows,
+            updated,
+        ) = self._parse_category(
+            overall, "overall", aliases, index, no_auto, costs=costs, ignore=ignore
+        )
+        breakdowns = {}
+        dates = [updated]
+        for category in self.categories:
+            if category == "overall":
+                continue
+            category_payload = categories.get(category)
+            if not isinstance(category_payload, dict):
+                continue
+            (
+                cat_scores,
+                cat_entry_scores,
+                _cat_entries,
+                _cat_matches,
+                _cat_unresolved,
+                _cat_auto,
+                _cat_rows,
+                cat_updated,
+            ) = self._parse_category(
+                category_payload, category, aliases, index, no_auto, ignore=ignore
+            )
+            combined = dict(cat_scores)
+            combined.update(cat_entry_scores)
+            if combined:
+                breakdowns[category] = combined
+            if cat_updated:
+                dates.append(cat_updated)
+
+        return AdapterResult(
+            benchmark_id=self.benchmark_id,
+            scores=scores,
+            entry_scores=entry_scores,
+            entries=entries,
+            breakdowns=breakdowns,
+            matches=matches,
+            updated=max(dates) if dates else "",
+            source_rows=source_rows,
+            unresolved=unresolved,
+            auto_matched=auto_matched,
+            note="agent arena capability index (overall + %d categories), "
+            "one row per reasoning effort, cost from agent config; %s (%s)"
             % (len(breakdowns), self.dataset, self.split),
         )
 
@@ -652,7 +1007,7 @@ class LiveBenchAdapter(Adapter):
                     weights[suite] = weight
         return weights
 
-    def parse(self, payload, fetched_at, aliases, index, no_auto=False):
+    def parse(self, payload, fetched_at, aliases, index, no_auto=False, ignore=None):
         table = payload.get("table") if isinstance(payload, dict) else None
         if not isinstance(table, str) or not table.strip():
             raise AdapterError("LiveBench payload has no table CSV")
@@ -692,14 +1047,14 @@ class LiveBenchAdapter(Adapter):
             data.append((name, round(overall, 1), updated))
 
         scores, matches, unresolved, auto_matched = select_scores(
-            data, aliases, index, no_auto=no_auto
+            data, aliases, index, no_auto=no_auto, ignore=ignore
         )
         breakdowns = {}
         for suite in self.suites:
             if not suite_rows[suite]:
                 continue
             suite_scores, _, _, _ = select_scores(
-                suite_rows[suite], aliases, index, no_auto=no_auto
+                suite_rows[suite], aliases, index, no_auto=no_auto, ignore=ignore
             )
             if suite_scores:
                 breakdowns[suite] = suite_scores
@@ -786,7 +1141,7 @@ class BfclAdapter(Adapter):
             return None
         return round(number, 1) if 0 <= number <= 100 else None
 
-    def parse(self, payload, fetched_at, aliases, index, no_auto=False):
+    def parse(self, payload, fetched_at, aliases, index, no_auto=False, ignore=None):
         table = payload.get("table") if isinstance(payload, dict) else None
         if not isinstance(table, str) or not table.strip():
             raise AdapterError("BFCL payload has no CSV")
@@ -811,14 +1166,14 @@ class BfclAdapter(Adapter):
                     category_rows[key].append((name, category_value, date))
 
         scores, matches, unresolved, auto_matched = select_scores(
-            data, aliases, index, no_auto=no_auto
+            data, aliases, index, no_auto=no_auto, ignore=ignore
         )
         breakdowns = {}
         for key, _ in self.categories:
             if not category_rows[key]:
                 continue
             category_scores, _, _, _ = select_scores(
-                category_rows[key], aliases, index, no_auto=no_auto
+                category_rows[key], aliases, index, no_auto=no_auto, ignore=ignore
             )
             if category_scores:
                 breakdowns[key] = category_scores
@@ -838,6 +1193,7 @@ class BfclAdapter(Adapter):
 
 ADAPTERS = [
     SweBenchAdapter(),
+    LmArenaAgentAdapter(),
     LmArenaAdapter(),
     LiveBenchAdapter(),
     BfclAdapter(),
@@ -892,6 +1248,7 @@ def run_refresh(ids, aliases, index, offline=False, no_auto=False, strict=False,
 
     for benchmark_id in ids:
         adapter = ADAPTER_BY_ID[benchmark_id]
+        ignored = (unmapped or {}).get(benchmark_id, set())
         try:
             if adapter.cache_name not in memo:
                 memo[adapter.cache_name] = load_payload(adapter, offline)
@@ -902,6 +1259,7 @@ def run_refresh(ids, aliases, index, offline=False, no_auto=False, strict=False,
                 aliases.get(benchmark_id, {}),
                 index,
                 no_auto=no_auto,
+                ignore=ignored,
             )
         except AdapterUnavailable as exc:
             print("  skip %s: %s" % (benchmark_id, exc))
@@ -915,15 +1273,13 @@ def run_refresh(ids, aliases, index, offline=False, no_auto=False, strict=False,
             if strict:
                 strict_errors.append("%s: %s" % (benchmark_id, exc))
             continue
-        ignored = (unmapped or {}).get(benchmark_id, set())
-        if ignored and result.unresolved:
+        if ignored:
+            result.note = (
+                (result.note + "; ") if result.note else ""
+            ) + "%d reviewed row(s) excluded" % len(ignored)
+        if result.unresolved:
             kept = [name for name in result.unresolved if name not in ignored]
-            dropped = len(result.unresolved) - len(kept)
             result.unresolved = kept
-            if dropped:
-                result.note = (
-                    (result.note + "; ") if result.note else ""
-                ) + "%d reviewed row(s) not in models.json" % dropped
         results.append(result)
 
     return results, strict_errors
@@ -937,7 +1293,7 @@ def apply_results(benchmarks, results, date, model_count=None):
     for result in results:
         if result.skipped:
             continue
-        if not result.scores:
+        if not result.scores and not result.entry_scores:
             print(
                 "  warning: %s produced no mapped scores; keeping existing data%s"
                 % (
@@ -957,6 +1313,15 @@ def apply_results(benchmarks, results, date, model_count=None):
 
         for model_id, value in result.scores.items():
             scores.setdefault(model_id, {})[result.benchmark_id] = value
+        for entry_id, value in result.entry_scores.items():
+            scores.setdefault(entry_id, {})[result.benchmark_id] = value
+
+        if result.entries:
+            entries = merged.setdefault("entries", {})
+            entries[result.benchmark_id] = {
+                entry_id: dict(sorted(meta.items()))
+                for entry_id, meta in sorted(result.entries.items())
+            }
 
         if result.breakdowns:
             by_model = {}
@@ -994,6 +1359,18 @@ def apply_results(benchmarks, results, date, model_count=None):
         }
     else:
         merged.pop("breakdowns", None)
+    if merged.get("entries"):
+        merged["entries"] = {
+            benchmark_id: {
+                entry_id: dict(sorted(meta.items()))
+                for entry_id, meta in sorted(by_entry.items())
+                if meta
+            }
+            for benchmark_id, by_entry in sorted(merged["entries"].items())
+            if any(by_entry.values())
+        }
+    else:
+        merged.pop("entries", None)
     merged["asOf"] = date
     merged["notes"] = NOTES
     return merged
@@ -1034,8 +1411,60 @@ def validate(models_file, benchmarks, aliases):
         if updated and not DATE_RE.match(str(updated)):
             errors.append("%s: updated must be YYYY-MM-DD" % benchmark_id)
 
+    entries = benchmarks.get("entries") or {}
+    entry_ids = set()
+    if entries and not isinstance(entries, dict):
+        errors.append("benchmarks.entries must be an object")
+        entries = {}
+    for benchmark_id, by_entry in entries.items():
+        if benchmark_id not in by_id:
+            errors.append("unknown benchmark in entries: %s" % benchmark_id)
+            continue
+        if not isinstance(by_entry, dict):
+            errors.append("%s: entries must be an object" % benchmark_id)
+            continue
+        for entry_key, meta in by_entry.items():
+            if not isinstance(entry_key, str) or not entry_key.strip():
+                errors.append("%s: empty entry id" % benchmark_id)
+                continue
+            entry_ids.add(entry_key)
+            if not isinstance(meta, dict):
+                errors.append("%s/%s: entry must be an object" % (benchmark_id, entry_key))
+                continue
+            if meta.get("modelId") not in model_ids:
+                errors.append(
+                    "%s/%s: entry references unknown model id %r"
+                    % (benchmark_id, entry_key, meta.get("modelId"))
+                )
+            if not isinstance(meta.get("name"), str) or not meta.get("name").strip():
+                errors.append("%s/%s: entry name is missing" % (benchmark_id, entry_key))
+            variant = meta.get("variant")
+            if variant is not None and (
+                not isinstance(variant, str) or not variant.strip()
+            ):
+                errors.append(
+                    "%s/%s: entry variant must be a string or null"
+                    % (benchmark_id, entry_key)
+                )
+            rank = meta.get("rank")
+            if rank is not None and (isinstance(rank, bool) or not isinstance(rank, int)):
+                errors.append(
+                    "%s/%s: entry rank must be an integer" % (benchmark_id, entry_key)
+                )
+            for meta_key in ("cost", "sessions"):
+                value = meta.get(meta_key)
+                if value is not None and (
+                    isinstance(value, bool)
+                    or not isinstance(value, (int, float))
+                    or not math.isfinite(value)
+                ):
+                    errors.append(
+                        "%s/%s: entry %s must be numeric"
+                        % (benchmark_id, entry_key, meta_key)
+                    )
+
     for model_id, model_scores in (benchmarks.get("scores") or {}).items():
-        if model_id not in model_ids:
+        if model_id not in model_ids and model_id not in entry_ids:
             errors.append("unknown model id in scores: %s" % model_id)
         if not isinstance(model_scores, dict):
             errors.append("%s: score entry must be an object" % model_id)
@@ -1054,8 +1483,11 @@ def validate(models_file, benchmarks, aliases):
             unit = by_id[benchmark_id].get("unit")
             if unit == "%" and not 0 <= value <= 100:
                 errors.append("%s/%s: percent score outside 0..100" % (model_id, benchmark_id))
-            elif unit == "Elo" and not 0 < value < 4000:
-                errors.append("%s/%s: Elo score outside a sane range" % (model_id, benchmark_id))
+            elif unit in ("Elo", "Index") and not 0 < value < 4000:
+                errors.append(
+                    "%s/%s: %s score outside a sane range"
+                    % (model_id, benchmark_id, unit)
+                )
 
     breakdowns = benchmarks.get("breakdowns") or {}
     if breakdowns and not isinstance(breakdowns, dict):
@@ -1069,7 +1501,7 @@ def validate(models_file, benchmarks, aliases):
             errors.append("%s: breakdown entry must be an object" % benchmark_id)
             continue
         for model_id, categories in by_model.items():
-            if model_id not in model_ids:
+            if model_id not in model_ids and model_id not in entry_ids:
                 errors.append("unknown model id in breakdowns: %s" % model_id)
             if not isinstance(categories, dict):
                 errors.append("%s/%s: breakdown must be an object" % (benchmark_id, model_id))
@@ -1094,10 +1526,10 @@ def validate(models_file, benchmarks, aliases):
                         "%s/%s/%s: percent score outside 0..100"
                         % (benchmark_id, model_id, category)
                     )
-                elif unit == "Elo" and not 0 < value < 4000:
+                elif unit in ("Elo", "Index") and not 0 < value < 4000:
                     errors.append(
-                        "%s/%s/%s: Elo score outside a sane range"
-                        % (benchmark_id, model_id, category)
+                        "%s/%s/%s: %s score outside a sane range"
+                        % (benchmark_id, model_id, category, unit)
                     )
 
     if not isinstance(aliases, dict):
@@ -1131,10 +1563,11 @@ def print_results(results):
             )
             continue
         print(
-            "%-22s %4d scores  updated %-10s rows %-4d unmapped %-4d auto %-4d  %s"
+            "%-22s %4d scores %4d entries  updated %-10s rows %-4d unmapped %-4d auto %-4d  %s"
             % (
                 result.benchmark_id,
                 len(result.scores),
+                len(result.entry_scores),
                 result.updated or "—",
                 result.source_rows,
                 len(result.unresolved),
@@ -1161,13 +1594,16 @@ def print_results(results):
 
 def print_summary(benchmarks):
     scores = benchmarks.get("scores") or {}
+    entries = benchmarks.get("entries") or {}
     for definition in benchmarks.get("benchmarks", []):
         count = sum(1 for model_scores in scores.values() if definition["id"] in model_scores)
+        entry_count = len(entries.get(definition["id"], {}))
         print(
-            "%-24s %3d scores  [%s]  updated %s"
+            "%-24s %3d scores %3d entries  [%s]  updated %s"
             % (
                 definition["name"],
                 count,
+                entry_count,
                 definition["coverage"],
                 definition["updated"] or "—",
             )

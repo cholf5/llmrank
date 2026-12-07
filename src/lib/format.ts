@@ -68,6 +68,6 @@ export function pricePair(model: Model, locale: Locale = 'zh'): string {
 
 export function fmtBenchmark(value: number | null | undefined, unit: string): string {
   if (value == null) return '—';
-  if (unit === 'Elo') return String(Math.round(value));
+  if (unit === 'Elo' || unit === 'Index') return String(Math.round(value));
   return `${value.toFixed(1)}${unit}`;
 }

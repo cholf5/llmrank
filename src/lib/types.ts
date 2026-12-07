@@ -44,6 +44,7 @@ export interface Model {
   value: number;
   valueX: number | null;
   canonical: string | null;
+  variant?: string | null;
   path: string;
   repProvider: string;
   repProviderName: string;
@@ -81,10 +82,20 @@ export interface BenchmarkDef {
 
 export type BenchmarkBreakdowns = Record<string, Record<string, Record<string, number>>>;
 
+export interface VariantEntry {
+  modelId: string;
+  name: string;
+  variant?: string | null;
+  rank?: number | null;
+  cost?: number | null;
+  sessions?: number | null;
+}
+
 export interface BenchmarksFile {
   asOf: string;
   notes: string;
   benchmarks: BenchmarkDef[];
   scores: Record<string, Record<string, number>>;
   breakdowns?: BenchmarkBreakdowns;
+  entries?: Record<string, Record<string, VariantEntry>>;
 }

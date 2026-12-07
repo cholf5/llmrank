@@ -26,6 +26,10 @@ coverage, see `README.md`, `src/data/benchmarks.json` and the adapter code.
 | D9 | Open-source and attribution policy | Accepted | 2026-12-07 |
 | D10 | Python data pipeline | Accepted | 2026-12-07 |
 | D11 | Bilingual UI, Chinese and English | Accepted | 2026-12-07 |
+| D12 | Price is excluded from the capability index | Accepted | 2026-12-07 |
+| D13 | LMArena is the home capability ladder; spec index is reference | Superseded by D15 | 2026-12-07 |
+| D14 | The model universe is models.dev only; old models never re-enter | Accepted | 2026-12-07 |
+| D15 | Agent Arena is the home ladder; text arena and effort variants are separate | Accepted | 2026-12-07 |
 
 ## D1 — Brand and repository naming
 
@@ -268,6 +272,8 @@ or the ladder needs a combined cost-efficiency view beyond the existing value pe
 
 ## D13 — LMArena is the home capability ladder; spec index is reference
 
+Status: superseded by D15 (2026-12-07).
+
 **Decision:** The home view ranks by LMArena Elo only — the text arena of blind human
 preference. Only models with an LMArena score are listed. DeepSWE v1.1, SWE-bench
 Verified, LiveBench 2.0 and BFCL V4 stay in the model detail as supporting evidence;
@@ -294,7 +300,8 @@ share of the ranked models; then it can join or replace LMArena as the home ladd
 snapshot. Benchmark adapters may attach scores to those models, but they may not add
 models. A model that models.dev no longer lists is never reintroduced from LMArena or
 any other leaderboard, even when a score for it still exists. No manual or backfilled
-model rows.
+model rows. LMArena reasoning-effort rows are configurations of a canonical model, not
+new models: every entry must resolve to a models.dev id (D15).
 
 **Why:** LMArena's current snapshot has 427 text rows (392 base models), but only 211
 are in models.dev. The rest are older or untracked SKUs. Adding them would raise
@@ -306,6 +313,37 @@ unit test asserts it.
 
 **Revisit when:** models.dev stops being the spec source, or the project intentionally
 ships a separate historical/archive ladder with its own catalogue.
+
+## D15 — Agent Arena is the home ladder; text arena and effort variants are separate
+
+**Decision:** The home view ranks by LMArena's Agent Arena capability index
+(`agent_capability`, overall). The text arena keeps its own ladder on a separate tab.
+The Agent board also has Overall / Coding / Work / Chat domain views driven by the
+same `agent_capability` categories, exposed as a secondary switch rather than more
+top-level tabs. Both LMArena ladders keep one row per reasoning-effort configuration
+(`Max`, `xHigh`, `High`, `Medium`, `Low`, `Thinking`, …), and the Agent Arena row also
+shows median cost per task from the `agent` config. LMArena category scores
+(chat/code/work for Agent Arena; coding/math/etc. for text) are shown in the detail
+drawer.
+
+**Why:** Agent Arena measures whether a model can complete real agentic work; the text
+arena measures blind human preference on open chat. Those are different capabilities,
+so folding them into one number would mislead. The official Agent Arena leaderboard
+already publishes one row per reasoning effort, and those configurations can differ by
+tens of index points; collapsing them to one row hides a real choice. LMArena's public
+dataset provides the index, the effort rows and cost per task, so the ladder can match
+the official view without scraping. Variant rows are configurations of a canonical
+models.dev model, not new models: each entry still resolves to a models.dev id, and
+D14's universe rule is unchanged.
+
+**Alternatives considered:** Keeping one preferred configuration per model (the old
+`variant_rank` behaviour) — simpler, but it hides the effort/cost trade-off the official
+board exposes. Mixing Agent Arena and text Elo into a composite — rejected for the same
+reason as D13: different measurements are not interchangeable.
+
+**Revisit when:** LMArena changes the Agent Arena index methodology or stops publishing
+the data in the Hugging Face dataset; or a different independently measured agentic
+benchmark covers a large share of the model universe.
 
 ## Revisit triggers
 

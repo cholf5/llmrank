@@ -1,45 +1,118 @@
 import modelsJson from './models.json';
 import benchmarksJson from './benchmarks.json';
-import type { BenchmarksFile, Model, ModelsFile } from '../lib/types';
+import type { BenchmarksFile, Model, ModelsFile, VariantEntry } from '../lib/types';
 
 export const DATA = modelsJson as unknown as ModelsFile;
 export const BENCHMARKS = benchmarksJson as unknown as BenchmarksFile;
 
 export const MODELS: Model[] = DATA.models;
 export const LABS = DATA.labs;
-export const MODEL_BY_ID = new Map(MODELS.map((model) => [model.id, model]));
 
-export const DEEPSWE_ID = 'deepswe-1.1';
-export const DEEPSWE_SCORES: Record<string, number> = Object.fromEntries(
-  Object.entries(BENCHMARKS.scores)
-    .map(([modelId, scores]) => [modelId, scores[DEEPSWE_ID]])
-    .filter((entry): entry is [string, number] => typeof entry[1] === 'number'),
-);
+export const AGENT_BENCHMARK = 'lmarena-agent';
+export const TEXT_BENCHMARK = 'lmarena-elo';
+export const ARENA_BENCHMARKS = [AGENT_BENCHMARK, TEXT_BENCHMARK] as const;
 
-export function benchmarkScore(modelId: string, benchmarkId: string): number | null {
-  return BENCHMARKS.scores[modelId]?.[benchmarkId] ?? null;
+const CANONICAL_BY_ID = new Map(MODELS.map((model) => [model.id, model]));
+
+/**
+ * LMArena lists one row per model configuration, e.g. `Claude Fable 5.2 (Max)`.
+ * Each row becomes a ladder entry that borrows the canonical models.dev specs
+ * but keeps its own id, name, score and reasoning-effort label.
+ */
+const ENTRY_BY_ID = new Map<string, Model>();
+const ENTRY_MODELS: Record<string, Model[]> = {};
+
+for (const benchmarkId of ARENA_BENCHMARKS) {
+  const entries = BENCHMARKS.entries?.[benchmarkId] ?? {};
+  const models: Model[] = [];
+  for (const [entryId, entry] of Object.entries(entries)) {
+    const base = CANONICAL_BY_ID.get(entry.modelId);
+    if (!base) continue;
+    let variant = ENTRY_BY_ID.get(entryId);
+    if (!variant) {
+      variant = {
+        ...base,
+        id: entryId,
+        name: entry.name,
+        canonical: base.id,
+        variant: entry.variant ?? null,
+      };
+      ENTRY_BY_ID.set(entryId, variant);
+    }
+    models.push(variant);
+  }
+  ENTRY_MODELS[benchmarkId] = models;
+}
+
+export const ARENA_MODELS_BY_BENCHMARK: Record<string, Model[]> = ENTRY_MODELS;
+
+/** Canonical models plus every LMArena configuration entry. */
+export const MODEL_BY_ID = new Map<string, Model>([
+  ...MODELS.map((model) => [model.id, model] as const),
+  ...ENTRY_BY_ID,
+]);
+
+export function isArenaBenchmark(benchmarkId: string): boolean {
+  return (ARENA_BENCHMARKS as readonly string[]).includes(benchmarkId);
+}
+
+/** Score for a canonical model or one of its arena configuration entries. */
+export function scoreFor(model: Model, benchmarkId: string): number | null {
+  const own = BENCHMARKS.scores[model.id]?.[benchmarkId];
+  if (typeof own === 'number') return own;
+  // Arena scores are variant-scoped: never borrow another configuration's score.
+  if (isArenaBenchmark(benchmarkId)) return null;
+  const parent = model.canonical ?? model.id;
+  return parent === model.id ? null : BENCHMARKS.scores[parent]?.[benchmarkId] ?? null;
+}
+
+export function arenaEntry(model: Model, benchmarkId: string): VariantEntry | null {
+  return BENCHMARKS.entries?.[benchmarkId]?.[model.id] ?? null;
+}
+
+/**
+ * Entry metadata for a ladder row or a canonical model. A canonical model has
+ * no entry key of its own, so pick the configuration whose score matches the
+ * model-level score; fall back to the best-ranked configuration.
+ */
+export function arenaEntryFor(model: Model, benchmarkId: string): VariantEntry | null {
+  const direct = arenaEntry(model, benchmarkId);
+  if (direct) return direct;
+  const parent = model.canonical ?? model.id;
+  const target = BENCHMARKS.scores[parent]?.[benchmarkId];
+  const entries = BENCHMARKS.entries?.[benchmarkId] ?? {};
+  let fallback: VariantEntry | null = null;
+  for (const [entryId, entry] of Object.entries(entries)) {
+    if (entry.modelId !== parent) continue;
+    const score = BENCHMARKS.scores[entryId]?.[benchmarkId];
+    if (target != null && typeof score === 'number' && Math.abs(score - target) < 0.05) {
+      return entry;
+    }
+    if (
+      !fallback ||
+      (entry.rank ?? Number.MAX_SAFE_INTEGER) < (fallback.rank ?? Number.MAX_SAFE_INTEGER)
+    ) {
+      fallback = entry;
+    }
+  }
+  return fallback;
 }
 
 export const BENCHMARK_COUNT = BENCHMARKS.benchmarks.length;
 
-export function benchmarkCoverage(modelId: string): number {
-  const scores = BENCHMARKS.scores[modelId];
-  if (!scores) return 0;
+export function coverageFor(model: Model): number {
   return BENCHMARKS.benchmarks.reduce(
-    (count, benchmark) => count + (typeof scores[benchmark.id] === 'number' ? 1 : 0),
+    (count, benchmark) => count + (scoreFor(model, benchmark.id) != null ? 1 : 0),
     0,
   );
 }
 
-export function hasBenchmark(modelId: string): boolean {
-  return benchmarkCoverage(modelId) > 0;
-}
-
-export function benchmarkBreakdown(
-  modelId: string,
-  benchmarkId: string,
-): Record<string, number> | null {
-  return BENCHMARKS.breakdowns?.[benchmarkId]?.[modelId] ?? null;
+export function breakdownFor(model: Model, benchmarkId: string): Record<string, number> | null {
+  const own = BENCHMARKS.breakdowns?.[benchmarkId]?.[model.id];
+  if (own) return own;
+  if (isArenaBenchmark(benchmarkId)) return null;
+  const parent = model.canonical ?? model.id;
+  return parent === model.id ? null : BENCHMARKS.breakdowns?.[benchmarkId]?.[parent] ?? null;
 }
 
 export function benchmarkById(id: string) {

@@ -1,10 +1,24 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { DATA, LABS, MODELS, MODEL_BY_ID, benchmarkById, benchmarkScore, hasBenchmark } from './data';
+import {
+  ARENA_MODELS_BY_BENCHMARK,
+  DATA,
+  LABS,
+  MODELS,
+  MODEL_BY_ID,
+  benchmarkById,
+  coverageFor,
+  isArenaBenchmark,
+  scoreFor,
+} from './data';
 import type { Model } from './lib/types';
 import {
+  AGENT_VIEWS,
+  AGENT_VIEW_LABEL_KEYS,
+  AGENT_VIEW_METRICS,
+  AGENT_VIEW_TITLE_KEYS,
   METRICS,
   PRICE_BANDS,
-  capabilityDefinition,
+  type AgentView,
   type MetricDefinition,
   type MetricKey,
 } from './lib/config';
@@ -26,12 +40,17 @@ function readHashState() {
   const rawMetric = params.get('m');
   const metric: MetricKey =
     rawMetric === 'deepswe'
-      ? 'capability'
+      ? 'agent'
       : rawMetric && rawMetric in METRICS
         ? (rawMetric as MetricKey)
-        : 'capability';
+        : 'agent';
   const lab = params.get('lab');
   const price = params.get('p');
+  const rawAgentView = params.get('a');
+  const agentView: AgentView =
+    rawAgentView && (AGENT_VIEWS as string[]).includes(rawAgentView)
+      ? (rawAgentView as AgentView)
+      : 'overall';
   const selected = (params.get('sel') || '')
     .split(',')
     .map((value) => value.trim())
@@ -43,6 +62,7 @@ function readHashState() {
 
   return {
     metric,
+    agentView,
     lab: lab && LABS[lab] ? lab : 'all',
     price: price && PRICE_BANDS[price] ? price : 'all',
     query: (params.get('q') || '').slice(0, 120),
@@ -95,8 +115,8 @@ interface FilterInput {
 
 function matchesFilters(model: Model, filters: FilterInput): boolean {
   const { benchmarkId, lab, price, caps, query, measuredOnly } = filters;
-  if (benchmarkId && benchmarkScore(model.id, benchmarkId) == null) return false;
-  if (measuredOnly && !hasBenchmark(model.id)) return false;
+  if (benchmarkId && scoreFor(model, benchmarkId) == null) return false;
+  if (measuredOnly && coverageFor(model) === 0) return false;
   if (lab !== 'all' && model.lab !== lab) return false;
 
   const lowerQuery = query.trim().toLowerCase();
@@ -127,6 +147,7 @@ export default function App() {
   const { locale, t } = useI18n();
   const [initial] = useState(readHashState);
   const [metric, setMetric] = useState<MetricKey>(initial.metric);
+  const [agentView, setAgentView] = useState<AgentView>(initial.agentView);
   const [dirOverride, setDirOverride] = useState<1 | -1 | null>(null);
   const [query, setQuery] = useState(initial.query);
   const [lab, setLab] = useState(initial.lab);
@@ -143,12 +164,17 @@ export default function App() {
   const searchRef = useRef<HTMLInputElement>(null);
   const toastTimer = useRef<number | undefined>(undefined);
 
-  const definition = useMemo<MetricDefinition>(
-    () => (metric === 'capability' ? capabilityDefinition() : METRICS[metric]),
-    [metric],
-  );
+  const definition: MetricDefinition =
+    metric === 'agent' ? AGENT_VIEW_METRICS[agentView] : METRICS[metric];
   const currentDir = dirOverride ?? definition.dir;
-  const activeBenchmark = metric === 'capability' ? (definition.benchmarkId ?? null) : null;
+  const activeBenchmark = definition.benchmarkId ?? null;
+  const universe = useMemo(
+    () =>
+      activeBenchmark && isArenaBenchmark(activeBenchmark)
+        ? ARENA_MODELS_BY_BENCHMARK[activeBenchmark] ?? []
+        : MODELS,
+    [activeBenchmark],
+  );
 
   const selectedModels = useMemo(
     () => selected.map((id) => MODEL_BY_ID.get(id)).filter((model): model is Model => Boolean(model)),
@@ -156,25 +182,27 @@ export default function App() {
   );
 
   const rows = useMemo(() => {
-    const filtered = MODELS.filter((model) =>
-      matchesFilters(model, {
-        metric,
-        benchmarkId: activeBenchmark,
-        lab,
-        price,
-        caps,
-        query,
-        measuredOnly,
-      }),
+    const filtered = universe.filter(
+      (model) =>
+        (metric !== 'agent' || definition.get(model) != null) &&
+        matchesFilters(model, {
+          metric,
+          benchmarkId: activeBenchmark,
+          lab,
+          price,
+          caps,
+          query,
+          measuredOnly,
+        }),
     );
     return sortRows(filtered, definition.get, currentDir, compareLocale(locale));
-  }, [activeBenchmark, caps, currentDir, definition, lab, locale, measuredOnly, metric, price, query]);
+  }, [activeBenchmark, caps, currentDir, definition, lab, locale, measuredOnly, metric, price, query, universe]);
 
   const measuredCount = useMemo(
     () =>
-      MODELS.filter(
+      universe.filter(
         (model) =>
-          hasBenchmark(model.id) &&
+          coverageFor(model) > 0 &&
           matchesFilters(model, {
             metric,
             benchmarkId: null,
@@ -185,14 +213,15 @@ export default function App() {
             measuredOnly: false,
           }),
       ).length,
-    [caps, lab, metric, price, query],
+    [caps, lab, metric, price, query, universe],
   );
 
   const detailModel = detailId ? MODEL_BY_ID.get(detailId) : undefined;
 
   useEffect(() => {
     const params = new URLSearchParams();
-    if (metric !== 'capability') params.set('m', metric);
+    if (metric !== 'agent') params.set('m', metric);
+    if (metric === 'agent' && agentView !== 'overall') params.set('a', agentView);
     if (lab !== 'all') params.set('lab', lab);
     if (query) params.set('q', query);
     if (price !== 'all') params.set('p', price);
@@ -208,7 +237,7 @@ export default function App() {
     } catch {
       // file:// in some browsers refuses replaceState; the app still works.
     }
-  }, [caps, compareOpen, lab, locale, measuredOnly, metric, price, query, refId, selected]);
+  }, [agentView, caps, compareOpen, lab, locale, measuredOnly, metric, price, query, refId, selected]);
 
   useEffect(() => {
     document.documentElement.lang = localeLang(locale);
@@ -306,15 +335,17 @@ export default function App() {
     setMeasuredOnly(false);
   };
 
-  const benchmarkMeta = metric === 'capability' ? benchmarkById(definition.benchmarkId ?? '') : undefined;
+  const benchmarkMeta = definition.benchmarkId ? benchmarkById(definition.benchmarkId) : undefined;
   const legend =
-    metric === 'capability'
-      ? t('app.legendCapability')
-      : metric === 'value'
-        ? t('app.legendValue')
-        : metric === 'score'
-          ? t('app.legendScore')
-          : t('app.legendPrice');
+    metric === 'agent'
+      ? t('app.legendAgent', { view: t(AGENT_VIEW_TITLE_KEYS[agentView]) })
+      : metric === 'capability'
+        ? t('app.legendCapability')
+        : metric === 'value'
+          ? t('app.legendValue')
+          : metric === 'score'
+            ? t('app.legendScore')
+            : t('app.legendPrice');
 
   return (
     <>
@@ -361,10 +392,30 @@ export default function App() {
             <div>
               <h2>{t(definition.titleKey, { benchmark: benchmarkMeta?.name ?? '' })}</h2>
               <p>{t(definition.subKey)}</p>
+              {metric === 'agent' && (
+                <div className="agent-views" role="tablist" aria-label={t('agent.viewsAria')}>
+                  {AGENT_VIEWS.map((view) => (
+                    <button
+                      key={view}
+                      className={`agent-view ${agentView === view ? 'active' : ''}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={agentView === view}
+                      tabIndex={agentView === view ? 0 : -1}
+                      onClick={() => {
+                        setAgentView(view);
+                        setDirOverride(null);
+                      }}
+                    >
+                      {t(AGENT_VIEW_LABEL_KEYS[view])}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="board-meta">
               <span className="result-pill" aria-live="polite">
-                {rows.length} / {MODELS.length}
+                {rows.length} / {universe.length}
               </span>
               <span className="mini-legend">
                 <span>
@@ -464,6 +515,7 @@ export default function App() {
         <DetailDrawer
           model={detailModel}
           benchmarkId={activeBenchmark ?? undefined}
+          agentView={metric === 'agent' ? agentView : undefined}
           selected={selected.includes(detailModel.id)}
           onToggleSelect={toggleSelect}
           onClose={() => setDetailId(null)}

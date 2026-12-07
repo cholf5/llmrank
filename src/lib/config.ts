@@ -1,9 +1,10 @@
 import type { Model } from './types';
-import { translate, type Locale, type MessageKey } from './i18n';
-import { benchmarkById, benchmarkScore } from '../data';
+import { translate, type Locale, type MessageKey, type Translator } from './i18n';
+import { AGENT_BENCHMARK, arenaEntry, benchmarkById, breakdownFor, scoreFor } from '../data';
 import { clamp01, fmtBenchmark, fmtPrice, fmtTokens, fmtX, logNorm } from './format';
 
 export type MetricKey =
+  | 'agent'
   | 'capability'
   | 'score'
   | 'value'
@@ -24,42 +25,119 @@ export interface MetricDefinition {
   bar: (model: Model) => number;
   dir: 1 | -1;
   tiered?: boolean;
-  extra?: (model: Model) => string;
+  extra?: (model: Model, locale: Locale, t: Translator) => string;
   benchmarkId?: string;
 }
 
 /**
- * The capability ladder uses one consistent, independently measured source:
- * LMArena Elo. Other benchmarks stay in the detail drawer as supporting
- * evidence; they are too sparse to share the main ranking.
+ * The home ladder is LMArena's Agent Arena Index. The text arena keeps its own
+ * ladder; other benchmarks stay in the detail drawer as supporting evidence.
  */
 export const CAPABILITY_BENCHMARK = 'lmarena-elo';
+export const AGENT_BENCHMARK_ID = AGENT_BENCHMARK;
 
-export function capabilityDefinition(): MetricDefinition {
-  const benchmark = benchmarkById(CAPABILITY_BENCHMARK);
+function measuredDefinition(
+  benchmarkId: string,
+  keys: {
+    tabKey: MessageKey;
+    titleKey: MessageKey;
+    subKey: MessageKey;
+  },
+  options: {
+    extra?: MetricDefinition['extra'];
+    getScore?: (model: Model) => number | null;
+  } = {},
+): MetricDefinition {
+  const benchmark = benchmarkById(benchmarkId);
   if (!benchmark) {
     throw new Error('benchmark definitions are missing');
   }
+  const get = options.getScore ?? ((model: Model) => scoreFor(model, benchmark.id));
   return {
-    tabKey: 'metric.capability.tab',
-    titleKey: 'metric.capability.title',
-    subKey: 'metric.capability.sub',
-    get: (model) => benchmarkScore(model.id, benchmark.id),
+    ...keys,
+    get,
     format: (value) => fmtBenchmark(value, benchmark.unit),
     bar: (model) => {
-      const value = benchmarkScore(model.id, benchmark.id);
+      const value = get(model);
       if (value == null) return 0;
-      // Elo scores are compressed around 1400; percentages use 0–100.
+      // Index/Elo scores are compressed around 1100–1500; percentages use 0–100.
       return benchmark.unit === 'Elo'
         ? clamp01((value - 1000) / 550)
-        : clamp01(value / 100);
+        : benchmark.unit === 'Index'
+          ? clamp01((value - 800) / 700)
+          : clamp01(value / 100);
     },
     dir: -1,
     benchmarkId: benchmark.id,
+    ...options,
   };
 }
 
+export type AgentView = 'overall' | 'code' | 'work' | 'chat';
+
+export const AGENT_VIEWS: AgentView[] = ['overall', 'code', 'work', 'chat'];
+
+export const AGENT_VIEW_LABEL_KEYS: Record<AgentView, MessageKey> = {
+  overall: 'metric.agent.view.overall',
+  code: 'metric.agent.view.code',
+  work: 'metric.agent.view.work',
+  chat: 'metric.agent.view.chat',
+};
+
+export const AGENT_VIEW_TITLE_KEYS: Record<AgentView, MessageKey> = {
+  overall: 'metric.agent.title',
+  code: 'metric.agent.code.title',
+  work: 'metric.agent.work.title',
+  chat: 'metric.agent.chat.title',
+};
+
+const AGENT_VIEW_KEYS: Record<AgentView, { titleKey: MessageKey; subKey: MessageKey }> = {
+  overall: { titleKey: 'metric.agent.title', subKey: 'metric.agent.sub' },
+  code: { titleKey: 'metric.agent.code.title', subKey: 'metric.agent.code.sub' },
+  work: { titleKey: 'metric.agent.work.title', subKey: 'metric.agent.work.sub' },
+  chat: { titleKey: 'metric.agent.chat.title', subKey: 'metric.agent.chat.sub' },
+};
+
+export function agentDefinition(view: AgentView = 'overall'): MetricDefinition {
+  const getScore =
+    view === 'overall'
+      ? (model: Model) => scoreFor(model, AGENT_BENCHMARK_ID)
+      : (model: Model) => breakdownFor(model, AGENT_BENCHMARK_ID)?.[view] ?? null;
+  return measuredDefinition(
+    AGENT_BENCHMARK_ID,
+    {
+      tabKey: 'metric.agent.tab',
+      ...AGENT_VIEW_KEYS[view],
+    },
+    {
+      getScore,
+      extra: (model, locale, t) => {
+        const entry = arenaEntry(model, AGENT_BENCHMARK_ID);
+        return entry?.cost == null
+          ? ''
+          : t('metric.agent.costExtra', { cost: fmtPrice(entry.cost, locale) });
+      },
+    },
+  );
+}
+
+export const AGENT_VIEW_METRICS: Record<AgentView, MetricDefinition> = {
+  overall: agentDefinition('overall'),
+  code: agentDefinition('code'),
+  work: agentDefinition('work'),
+  chat: agentDefinition('chat'),
+};
+
+export function capabilityDefinition(): MetricDefinition {
+  return measuredDefinition(CAPABILITY_BENCHMARK, {
+    tabKey: 'metric.capability.tab',
+    titleKey: 'metric.capability.title',
+    subKey: 'metric.capability.sub',
+  });
+}
+
 export const METRICS: Record<MetricKey, MetricDefinition> = {
+  agent: AGENT_VIEW_METRICS.overall,
   capability: capabilityDefinition(),
   score: {
     tabKey: 'metric.score.tab',
@@ -154,6 +232,7 @@ export const METRICS: Record<MetricKey, MetricDefinition> = {
 };
 
 export const METRIC_ORDER: MetricKey[] = [
+  'agent',
   'capability',
   'value',
   'blend',
@@ -261,6 +340,11 @@ export interface BenchmarkCategory {
 }
 
 export const BENCHMARK_CATEGORIES: Record<string, BenchmarkCategory[]> = {
+  'lmarena-agent': [
+    { id: 'chat', labelKey: 'bench.agent.cat.chat' },
+    { id: 'code', labelKey: 'bench.agent.cat.code' },
+    { id: 'work', labelKey: 'bench.agent.cat.work' },
+  ],
   'lmarena-elo': [
     { id: 'coding', labelKey: 'bench.lmarena.cat.coding' },
     { id: 'math', labelKey: 'bench.lmarena.cat.math' },

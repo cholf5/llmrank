@@ -1,9 +1,9 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { Model } from '../lib/types';
 import type { MessageKey, Locale, Translator } from '../lib/i18n';
-import { DEEPSWE_SCORES, LABS, MODEL_BY_ID } from '../data';
+import { breakdownFor, LABS, MODEL_BY_ID, scoreFor } from '../data';
 import { COMPARE_COLORS } from '../lib/config';
-import { fmtDateFull, fmtKnowledge, fmtPrice, fmtTokens } from '../lib/format';
+import { fmtBenchmark, fmtDateFull, fmtKnowledge, fmtPrice, fmtTokens } from '../lib/format';
 import { useI18n } from '../lib/locale-context';
 import { Icon } from './Icon';
 import { Radar } from './Radar';
@@ -42,6 +42,9 @@ const boolValue = (value: unknown, _locale: Locale, t: Translator) =>
     <span className="muted">—</span>
   );
 
+const agentDomain = (model: Model, domain: 'code' | 'work' | 'chat') =>
+  breakdownFor(model, 'lmarena-agent')?.[domain] ?? null;
+
 const ROWS: Row[] = [
   {
     labelKey: 'compare.row.score',
@@ -51,9 +54,44 @@ const ROWS: Row[] = [
     better: 'high',
   },
   {
+    labelKey: 'compare.row.agent',
+    type: 'num',
+    get: (model) => scoreFor(model, 'lmarena-agent'),
+    render: (value) => fmtBenchmark(value as number | null, 'Index'),
+    better: 'high',
+  },
+  {
+    labelKey: 'compare.row.agentCode',
+    type: 'num',
+    get: (model) => agentDomain(model, 'code'),
+    render: (value) => fmtBenchmark(value as number | null, 'Index'),
+    better: 'high',
+  },
+  {
+    labelKey: 'compare.row.agentWork',
+    type: 'num',
+    get: (model) => agentDomain(model, 'work'),
+    render: (value) => fmtBenchmark(value as number | null, 'Index'),
+    better: 'high',
+  },
+  {
+    labelKey: 'compare.row.agentChat',
+    type: 'num',
+    get: (model) => agentDomain(model, 'chat'),
+    render: (value) => fmtBenchmark(value as number | null, 'Index'),
+    better: 'high',
+  },
+  {
+    labelKey: 'compare.row.text',
+    type: 'num',
+    get: (model) => scoreFor(model, 'lmarena-elo'),
+    render: (value) => fmtBenchmark(value as number | null, 'Elo'),
+    better: 'high',
+  },
+  {
     labelKey: 'compare.row.deepswe',
     type: 'num',
-    get: (model) => DEEPSWE_SCORES[model.id] ?? null,
+    get: (model) => scoreFor(model, 'deepswe-1.1'),
     render: (value) => (value == null ? '—' : `${(value as number).toFixed(1)}%`),
     better: 'high',
   },

@@ -11,7 +11,7 @@ import {
 } from '../lib/config';
 import { fmtPrice, fmtTokens, pricePair } from '../lib/format';
 import { useI18n } from '../lib/locale-context';
-import { BENCHMARK_COUNT, DEEPSWE_SCORES, benchmarkCoverage } from '../data';
+import { BENCHMARK_COUNT, coverageFor, scoreFor } from '../data';
 import { Icon } from './Icon';
 
 interface LadderProps {
@@ -92,9 +92,10 @@ function ModelRow({
   const pct = Math.max(1.5, Math.min(100, definition.bar(model) * 100));
   const barColor = lab.color;
   const extra =
-    definition.extra?.(model) ?? (metric === 'score' && !tier && tierInfo ? tierInfo.id : '');
-  const deepswe = DEEPSWE_SCORES[model.id];
-  const coverage = benchmarkCoverage(model.id);
+    definition.extra?.(model, locale, t) ??
+    (metric === 'score' && !tier && tierInfo ? tierInfo.id : '');
+  const deepswe = scoreFor(model, 'deepswe-1.1');
+  const coverage = coverageFor(model);
 
   return (
     <article

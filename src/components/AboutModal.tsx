@@ -7,6 +7,7 @@ import { useI18n } from '../lib/locale-context';
 import { Icon } from './Icon';
 
 const BENCHMARK_DESCRIPTIONS: Record<string, MessageKey> = {
+  'lmarena-agent': 'bench.lmarena-agent.description',
   'deepswe-1.1': 'bench.deepswe-1.1.description',
   'swe-bench-verified': 'bench.swe-bench-verified.description',
   'lmarena-elo': 'bench.lmarena-elo.description',
@@ -98,12 +99,18 @@ export function AboutModal({
             <ul className="about-list">
               {BENCHMARKS.benchmarks.map((benchmark) => {
                 const descriptionKey = BENCHMARK_DESCRIPTIONS[benchmark.id];
-                const count = Object.values(BENCHMARKS.scores).filter(
-                  (scores) => typeof scores[benchmark.id] === 'number',
-                ).length;
+                const entries = BENCHMARKS.entries?.[benchmark.id];
+                const count = entries
+                  ? Object.keys(entries).length
+                  : Object.values(BENCHMARKS.scores).filter(
+                      (scores) => typeof scores[benchmark.id] === 'number',
+                    ).length;
+                const countLabel = entries
+                  ? t('about.benchCount', { count })
+                  : t('ladder.tierCount', { count });
                 return (
                   <li key={benchmark.id}>
-                    <b>{benchmark.name}</b> · {t('ladder.tierCount', { count })} ·{' '}
+                    <b>{benchmark.name}</b> · {countLabel} ·{' '}
                     {benchmark.source} · {t(coverageKey(benchmark.coverage))}
                     <br />
                     <span className="fine-print">

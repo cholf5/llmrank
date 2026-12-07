@@ -17,10 +17,17 @@ Benchmark scores
     Leaderboard data: https://github.com/SWE-bench/swe-bench.github.io
     Snapshot date: 2026-02-26 (mini-SWE-agent v2.x bash-only rows, 13 mapped).
 
+  LMArena Agent Arena Index — LMArena
+    https://arena.ai/leaderboard/agent
+    Dataset: https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+    Snapshot date: 2026-12-04 (agent_capability overall + chat/code/work;
+    cost_per_task_p50 from the agent config; one row per reasoning effort).
+
   LMArena Elo — LMArena
     https://arena.ai/leaderboard/text
     Dataset: https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
-    Snapshot date: 2026-11-22 (text arena, style control, overall category).
+    Snapshot date: 2026-11-22 (text arena, style control, overall category;
+    one row per reasoning effort).
 
   LiveBench 2.0 — LiveBench
     https://livebench.ai/

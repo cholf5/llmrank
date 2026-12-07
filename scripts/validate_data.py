@@ -41,12 +41,29 @@ def main():
     if len(benchmark_ids) != len(set(benchmark_ids)):
         errors.append("benchmark ids are not unique")
     model_id_set = set(ids)
+    entry_ids = set()
+    for benchmark_id, by_entry in benchmarks.get("entries", {}).items():
+        if benchmark_id not in benchmark_ids:
+            errors.append(f"benchmark entries reference unknown benchmark {benchmark_id}")
+        if not isinstance(by_entry, dict):
+            errors.append(f"benchmark entries for {benchmark_id} must be an object")
+            continue
+        for entry_id, meta in by_entry.items():
+            entry_ids.add(entry_id)
+            if not isinstance(meta, dict) or meta.get("modelId") not in model_id_set:
+                errors.append(f"benchmark entry {entry_id} references unknown model")
     for model_id, scores in benchmarks.get("scores", {}).items():
-        if model_id not in model_id_set:
+        if model_id not in model_id_set and model_id not in entry_ids:
             errors.append(f"benchmark scores reference unknown model {model_id}")
         for benchmark_id in scores:
             if benchmark_id not in benchmark_ids:
                 errors.append(f"model {model_id} references unknown benchmark {benchmark_id}")
+
+    for benchmark_id, by_model in benchmarks.get("breakdowns", {}).items():
+        for model_id in by_model:
+            if model_id not in model_id_set and model_id not in entry_ids:
+                errors.append(f"benchmark breakdowns reference unknown model {model_id}")
+                break
 
     if errors:
         print("Data validation failed:")

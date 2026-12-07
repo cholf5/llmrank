@@ -1,8 +1,16 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import type { Model } from '../lib/types';
 import type { MessageKey } from '../lib/i18n';
-import { BENCHMARKS, BENCHMARK_COUNT, LABS, benchmarkBreakdown, benchmarkCoverage, benchmarkScore } from '../data';
-import { BENCHMARK_CATEGORIES, CAPS, tierForScore } from '../lib/config';
+import {
+  BENCHMARKS,
+  BENCHMARK_COUNT,
+  LABS,
+  arenaEntryFor,
+  breakdownFor,
+  coverageFor,
+  scoreFor,
+} from '../data';
+import { AGENT_VIEW_TITLE_KEYS, BENCHMARK_CATEGORIES, CAPS, tierForScore, type AgentView } from '../lib/config';
 import { fmtBenchmark, fmtDateFull, fmtKnowledge, fmtPrice, fmtTokens, fmtX } from '../lib/format';
 import { useI18n } from '../lib/locale-context';
 import { Icon } from './Icon';
@@ -19,12 +27,14 @@ const PART_META: Array<[keyof Model['parts'], MessageKey, number]> = [
 export function DetailDrawer({
   model,
   benchmarkId,
+  agentView,
   selected,
   onToggleSelect,
   onClose,
 }: {
   model: Model;
   benchmarkId?: string;
+  agentView?: AgentView;
   selected: boolean;
   onToggleSelect: (id: string) => void;
   onClose: () => void;
@@ -33,18 +43,28 @@ export function DetailDrawer({
   const closeRef = useRef<HTMLButtonElement>(null);
   const lab = LABS[model.lab] ?? { name: model.lab, code: '?', color: '#94a3b8' };
   const tier = tierForScore(model.score);
-  const covered = benchmarkCoverage(model.id);
+  const covered = coverageFor(model);
+  const agentEntry = arenaEntryFor(model, 'lmarena-agent');
   const activeBenchmark = benchmarkId
     ? BENCHMARKS.benchmarks.find((benchmark) => benchmark.id === benchmarkId)
     : undefined;
-  const measured = activeBenchmark ? benchmarkScore(model.id, activeBenchmark.id) : null;
+  const measured = activeBenchmark ? scoreFor(model, activeBenchmark.id) : null;
+  const agentViewScore =
+    agentView && agentView !== 'overall'
+      ? breakdownFor(model, 'lmarena-agent')?.[agentView] ?? null
+      : null;
+  const headlineScore = agentViewScore ?? measured;
   const headlineValue =
-    measured != null && activeBenchmark
-      ? fmtBenchmark(measured, activeBenchmark.unit)
+    headlineScore != null && activeBenchmark
+      ? fmtBenchmark(headlineScore, activeBenchmark.unit)
       : model.score.toFixed(1);
   const headlineLabel =
-    measured != null && activeBenchmark ? activeBenchmark.name : t('detail.specIndex');
-  const path = String(model.path || model.id)
+    agentViewScore != null && agentView
+      ? t(AGENT_VIEW_TITLE_KEYS[agentView])
+      : measured != null && activeBenchmark
+        ? activeBenchmark.name
+        : t('detail.specIndex');
+  const path = String(model.path || model.canonical || model.id)
     .split('/')
     .map((segment) => encodeURIComponent(segment))
     .join('/');
@@ -81,6 +101,7 @@ export function DetailDrawer({
           <span>
             <b>{lab.name}</b> · {model.status || t('detail.ga')} ·{' '}
             {model.family || t('common.general')}
+            {model.variant ? ` · ${t('detail.variant')}: ${model.variant}` : ''}
           </span>
         </div>
         <h2 className="detail-title" id="detailTitle">
@@ -103,6 +124,9 @@ export function DetailDrawer({
           {t('detail.value')} <b>{model.value.toFixed(1)}</b>
           {model.valueX != null ? ` · ×${fmtX(model.valueX)}` : ''} · {t('ladder.providers')}{' '}
           <b>{model.providers}</b> · {model.open ? t('common.openWeights') : t('common.closed')}
+          {agentEntry?.cost != null
+            ? ` · ${t('detail.costPerTask')} ${fmtPrice(agentEntry.cost, locale)}`
+            : ''}
         </p>
 
         <div className="detail-section">
@@ -148,12 +172,12 @@ export function DetailDrawer({
           </h3>
           <div className="bench-list">
             {BENCHMARKS.benchmarks.map((benchmark) => {
-              const value = benchmarkScore(model.id, benchmark.id);
+              const value = scoreFor(model, benchmark.id);
               const state =
                 value == null ? (benchmark.coverage === 'pending' ? 'pending' : 'missing') : '';
               const categories = BENCHMARK_CATEGORIES[benchmark.id] ?? [];
               const breakdown =
-                categories.length > 0 ? benchmarkBreakdown(model.id, benchmark.id) : null;
+                categories.length > 0 ? breakdownFor(model, benchmark.id) : null;
               return (
                 <div className="bench-item" key={benchmark.id}>
                   <div className="bench-row">

@@ -24,7 +24,7 @@ const zh = {
 
   'masthead.kicker': '公开大模型榜单',
   'masthead.title': '大模型天梯榜',
-  'masthead.ledeBefore': '把 {models} 个通用模型按实测能力排序，规格来自 ',
+  'masthead.ledeBefore': '把 {models} 个通用模型放在同一条尺子上：首页按 LMArena Agent Arena 智能体实测指数排序，规格来自 ',
   'masthead.ledeAfter':
     '；没有实测分数的模型不上能力榜，规格指数仅作参考。',
 
@@ -50,7 +50,7 @@ const zh = {
   'toolbar.priceSr': '混合价格区间',
   'toolbar.openSource': '开源',
   'toolbar.measuredOnly': '只看有实测',
-  'toolbar.measuredOnlyCount': '只看有实测：{count} 个模型',
+  'toolbar.measuredOnlyCount': '只看有实测：{count} 条结果',
   'toolbar.ascAria': '当前升序，点击切换为降序',
   'toolbar.descAria': '当前降序，点击切换为升序',
   'toolbar.filtered': '已筛选',
@@ -92,6 +92,7 @@ const zh = {
 
   'app.skip': '跳到榜单',
   'app.legendCapability': '实测 · 无数据不上榜',
+  'app.legendAgent': '{view} · 实测 · 每行一个推理档位',
   'app.legendValue': 'S–D · 性价比分位',
   'app.legendScore': 'T0–T5 · 规格参考',
   'app.legendSwe': 'DeepSWE v1.1 · 实测',
@@ -121,6 +122,11 @@ const zh = {
     '绿色 = 当前行最优；百分比为相对「参照模型」的差异。价格越低越优，上下文与输出越高越优。DeepSWE 仅覆盖部分模型，缺失显示 —。',
 
   'compare.row.score': '规格指数（参考）',
+  'compare.row.agent': 'Agent Arena 指数',
+  'compare.row.agentCode': 'Agent · 编码',
+  'compare.row.agentWork': 'Agent · 工作',
+  'compare.row.agentChat': 'Agent · 对话',
+  'compare.row.text': '文本竞技场 Elo',
   'compare.row.deepswe': 'DeepSWE v1.1',
   'compare.row.value': '规格性价比',
   'compare.row.ctx': '上下文',
@@ -144,6 +150,8 @@ const zh = {
   'detail.close': '关闭详情',
   'detail.ga': '正式',
   'detail.specIndex': '规格指数（参考）',
+  'detail.variant': '推理档位',
+  'detail.costPerTask': '每任务成本',
   'detail.value': '规格性价比',
   'detail.sectionParts': '规格参考构成',
   'detail.sectionSpecs': '规格',
@@ -189,11 +197,12 @@ const zh = {
     'models.dev 不提供跑分或 Elo。规格指数是由公开规格推导的参考值，不是实测能力，也不是首页主榜；它只在没有实测数据时用于粗略选型。价格不参与计算。各分项先归一化到 0–100，再按权重相加：',
   'about.indexFine':
     '上下文、输出、新近度与知识截止使用对数或时间归一化。价格单独构成价格天梯，只反映成本，不进入任何能力或参考排名。',
-  'about.benchTitle': '实测能力（首页主榜）',
+  'about.benchTitle': '实测能力（首页主榜：Agent Arena）',
+  'about.benchCount': '{count} 条记录',
   'about.benchBody':
-    '首页能力榜统一使用 LMArena Elo（文本竞技场的人类盲测偏好）。它是目前覆盖面最广、且独立测量的公开来源。DeepSWE、SWE-bench、LiveBench、BFCL 仍会出现在模型详情中作为补充证据，但不参与首页排名；没有 LMArena 分数的模型不上榜，缺失的分数绝不补零。',
+    '首页按 LMArena Agent Arena 的能力指数（agent_capability, overall）排序。它测的是模型在真实智能体任务中的表现，官方把每个推理档位（Max / xHigh / High / …）单独排名，本页同样一个档位一行，并附上每任务成本。文本竞技场（text arena）是另一条独立的榜：它测的是开放对话中的人类盲测偏好，适合看“聊天/写作”好不好，不代表智能体任务能力，因此单独保留为一个标签页。DeepSWE、SWE-bench、LiveBench、BFCL 仍出现在模型详情中作为补充证据；没有对应分数的模型不上榜，缺失的分数绝不补零。',
   'about.benchFine':
-    '实测分数来自对应榜单的公开结果，按来源与日期标注；不同 scaffold、采样设置与题集版本不可直接比较。原则是正确性优先于完整性：没有数据就没有排名。模型库只包含 models.dev 当前收录的模型，旧模型即使仍有榜上分数也不会被补入。',
+    '实测分数来自对应榜单的公开结果，按来源与日期标注；不同 scaffold、采样设置与题集版本不可直接比较。原则是正确性优先于完整性：没有数据就没有排名。模型库只包含 models.dev 当前收录的模型，旧模型即使仍有榜上分数也不会被补入；官方榜里找不到 models.dev 对应条目的行会被排除。',
   'about.valueTitle': '性价比（规格参考）',
   'about.valueBody':
     '性价比 = 规格指数（参考分）÷ 混合价，其中混合价 =（输入价 × 3 + 输出价）÷ 4，按 3:1 的输入/输出用量估算。它基于规格参考分，不是实测能力性价比。性价比分是数据集内的百分位排名，最高为 100；×N 表示相对中位模型的倍数。免费模型按 $0.05 的地板价计算，避免除零。',
@@ -203,8 +212,8 @@ const zh = {
   'about.updateBetween': ' 与 ',
   'about.updateAfter': '，校验通过后重新构建并部署。同步失败时保留上一版数据，不发布半成品。',
   'about.readTitle': '怎么读',
-  'about.read.1.title': '能力榜',
-  'about.read.1.body': '首页按 LMArena Elo 排序；只显示有 LMArena 分数的模型。',
+  'about.read.1.title': 'Agent Arena（首页）',
+  'about.read.1.body': '首页按 LMArena Agent Arena 能力指数排序，一个推理档位一行；文本竞技场在单独的标签页里，它是开放对话的人类偏好分，不是智能体任务分。',
   'about.read.2.title': '规格参考',
   'about.read.2.body': '没有实测数据时，用规格指数做粗略参考；它不是能力分。',
   'about.read.3.title': '性价比（规格参考）',
@@ -247,9 +256,29 @@ const zh = {
   'tier.C.label': '均衡',
   'tier.D.label': '低性价比',
 
-  'metric.capability.tab': '能力',
-  'metric.capability.title': '{benchmark} 能力榜',
-  'metric.capability.sub': '只按该榜的实测分数排序，仅显示有分数的模型；没有数据就不上榜，缺失不补分。',
+  'metric.agent.tab': 'Agent',
+  'metric.agent.title': 'LMArena Agent Arena Index',
+  'metric.agent.sub':
+    '按 Agent Arena 的能力指数排序，一个推理档位一行（Max / xHigh / High / …），并显示每任务成本；下方可切换到编码、工作、对话分域。没有分数的档位不上榜，缺失不补分。',
+  'metric.agent.costExtra': '每任务 {cost}',
+  'metric.agent.view.overall': '总榜',
+  'metric.agent.view.code': '编码',
+  'metric.agent.view.work': '工作',
+  'metric.agent.view.chat': '对话',
+  'metric.agent.code.title': 'Coding Index',
+  'metric.agent.code.sub':
+    '智能体在编码任务上的表现，使用 Task Completion、Praise vs Complaint、Steerability、Bash Reliability 四项信号；它是 Agent Arena 的分域视图，不是 LiveBench Coding，也不是 Code Arena（WebDev）。',
+  'metric.agent.work.title': 'Work Index',
+  'metric.agent.work.sub':
+    '智能体在知识工作类任务上的表现，同样使用四项信号；适合看多步任务、文件与工具操作的完成质量。',
+  'metric.agent.chat.title': 'Chat Index',
+  'metric.agent.chat.sub':
+    '智能体在对话类任务上的表现，同样使用四项信号；关注多轮沟通与任务澄清，而不是纯聊天偏好。',
+  'agent.viewsAria': 'Agent 榜视图',
+  'metric.capability.tab': '文本竞技场',
+  'metric.capability.title': '{benchmark} · 文本竞技场',
+  'metric.capability.sub':
+    '开放对话的人类盲测偏好分（文本竞技场），看聊天、写作与通用问答是否讨喜；它不是智能体任务分，所以与首页的 Agent Arena 分开排名。仅显示有分数的模型，缺失不补分。',
   'metric.score.tab': '规格参考',
   'metric.score.title': '规格指数（参考）',
   'metric.score.sub': '由公开规格推导，不是实测能力，只作选型参考；价格不计入。',
@@ -287,8 +316,13 @@ const zh = {
     '长链路调试任务：根因藏在可见症状的多层之外。avg@3，含 cost/task 与耗时。',
   'bench.swe-bench-verified.description':
     '500 个人工验证的 GitHub issue 修复任务，数据来自官方 leaderboards.json。采用 mini-SWE-agent 最新大版本（当前 v2.x）的 bash-only 结果；其他 scaffold 与 v1.x 不合并。',
+  'bench.lmarena-agent.description':
+    'LMArena Agent Arena 的能力指数（overall），来自 lmarena-ai/leaderboard-dataset 的 agent_capability；每任务成本来自 agent config 的 cost_per_task_p50。官方按推理档位分行，本页同样保留 Max / xHigh / High / Medium / Low 等档位；聊天、编码、工作三个分域可在 Agent 榜下方切换。公开数据集不含每任务耗时字段，因此本页不展示 TIME/TASK，也不做估算。',
+  'bench.agent.cat.chat': '聊天',
+  'bench.agent.cat.code': '编码',
+  'bench.agent.cat.work': '工作',
   'bench.lmarena-elo.description':
-    '人类盲测偏好分（Arena score / Bradley–Terry），数据来自 lmarena-ai/leaderboard-dataset。取自 text arena、style control、overall 类别；同一模型有多个推理档位时优先默认配置，其次 High/Thinking。',
+    '人类盲测偏好分（Arena score / Bradley–Terry），数据来自 lmarena-ai/leaderboard-dataset。取自 text arena、style control、overall 类别；同一模型有多个推理档位时保留为独立行。',
   'bench.lmarena.cat.coding': '编码',
   'bench.lmarena.cat.math': '数学',
   'bench.lmarena.cat.hard': '高难题',
@@ -337,7 +371,7 @@ const en: Record<MessageKey, string> = {
   'masthead.kicker': 'OPEN LLM LEADERBOARD',
   'masthead.title': 'The LLM Ladder',
   'masthead.ledeBefore':
-    '{models} general-purpose models ranked by measured capability; specs come from ',
+    '{models} general-purpose models on one ruler: the home ladder ranks by the LMArena Agent Arena measured index; specs come from ',
   'masthead.ledeAfter':
     '; models without measured scores stay off the capability ladder, and the spec index is reference only.',
 
@@ -363,7 +397,7 @@ const en: Record<MessageKey, string> = {
   'toolbar.priceSr': 'Blended price range',
   'toolbar.openSource': 'Open source',
   'toolbar.measuredOnly': 'Measured only',
-  'toolbar.measuredOnlyCount': 'Measured only: {count} models',
+  'toolbar.measuredOnlyCount': 'Measured only: {count} rows',
   'toolbar.ascAria': 'Sorted ascending — click for descending',
   'toolbar.descAria': 'Sorted descending — click for ascending',
   'toolbar.filtered': 'Filtered',
@@ -405,6 +439,7 @@ const en: Record<MessageKey, string> = {
 
   'app.skip': 'Skip to ranking',
   'app.legendCapability': 'Measured · unscored models hidden',
+  'app.legendAgent': '{view} · measured · one row per reasoning effort',
   'app.legendValue': 'S–D · value percentile',
   'app.legendScore': 'T0–T5 · spec reference',
   'app.legendSwe': 'DeepSWE v1.1 · measured',
@@ -434,6 +469,11 @@ const en: Record<MessageKey, string> = {
     'Green marks the best value in a row; percentages are deltas against the reference model. Lower price is better; higher context and output are better. DeepSWE covers only some models; missing values show —.',
 
   'compare.row.score': 'Spec index (ref)',
+  'compare.row.agent': 'Agent Arena index',
+  'compare.row.agentCode': 'Agent · coding',
+  'compare.row.agentWork': 'Agent · work',
+  'compare.row.agentChat': 'Agent · chat',
+  'compare.row.text': 'Text arena Elo',
   'compare.row.deepswe': 'DeepSWE v1.1',
   'compare.row.value': 'Spec value',
   'compare.row.ctx': 'Context',
@@ -457,6 +497,8 @@ const en: Record<MessageKey, string> = {
   'detail.close': 'Close details',
   'detail.ga': 'GA',
   'detail.specIndex': 'Spec index (ref)',
+  'detail.variant': 'Reasoning effort',
+  'detail.costPerTask': 'Cost per task',
   'detail.value': 'Spec value',
   'detail.sectionParts': 'Spec reference composition',
   'detail.sectionSpecs': 'Specs',
@@ -503,11 +545,12 @@ const en: Record<MessageKey, string> = {
     'models.dev publishes no benchmarks or Elo. The spec index is a spec-derived reference, not measured capability and not the home ladder; use it only as a rough selection aid when no measured score exists. Price is not part of it. Each component is normalized to 0–100, then weighted:',
   'about.indexFine':
     'Context, output, recency and knowledge cutoff are normalized by log or time. Price has its own ladder: cost only, never part of the capability or reference ranking.',
-  'about.benchTitle': 'Measured capability (home ladder)',
+  'about.benchTitle': 'Measured capability (home ladder: Agent Arena)',
+  'about.benchCount': '{count} rows',
   'about.benchBody':
-    'The home capability ladder uses LMArena Elo only — the text arena of blind human preference, the broadest independently measured public source we found. DeepSWE, SWE-bench, LiveBench and BFCL still appear in model details as supporting evidence, but they do not affect the home ranking. Models without an LMArena score are not listed, and missing scores are never filled with zero.',
+    'The home ladder ranks by the LMArena Agent Arena capability index (agent_capability, overall), which measures models on real agentic tasks. The official leaderboard ranks every reasoning effort separately (Max, xHigh, High, …), and this site does the same: one row per configuration, with its median cost per task. The text arena is a separate ladder: it measures blind human preference on open chat, which is useful for conversational and writing quality but not agentic task capability, so it keeps its own tab. DeepSWE, SWE-bench, LiveBench and BFCL still appear in model details as supporting evidence; models without a score are not listed, and missing scores are never filled with zero.',
   'about.benchFine':
-    'Scores are public results from each leaderboard, labelled with source and date; different scaffolds, sampling settings and dataset versions are not directly comparable. Correctness comes before completeness: no data means no ranking. The model universe is exactly the current models.dev snapshot; a model that models.dev no longer lists is never re-added, even if a leaderboard still scores it.',
+    'Scores are public results from each leaderboard, labelled with source and date; different scaffolds, sampling settings and dataset versions are not directly comparable. Correctness comes before completeness: no data means no ranking. The model universe is exactly the current models.dev snapshot; a model that models.dev no longer lists is never re-added, even if a leaderboard still scores it. Rows whose official name has no models.dev counterpart are excluded.',
   'about.valueTitle': 'Value (spec reference)',
   'about.valueBody':
     'Value = spec index (reference) ÷ blended price, where blended price = (input × 3 + output) ÷ 4, assuming a 3:1 input/output usage mix. It is based on the spec reference, not measured capability. The value score is a percentile rank within the dataset, 100 at the top; ×N is the multiple over the median model. Free models use a $0.05 price floor to avoid division by zero.',
@@ -518,9 +561,9 @@ const en: Record<MessageKey, string> = {
   'about.updateAfter':
     ', validates them, then rebuilds and deploys. If a sync fails, the previous data stays live — no half-finished release.',
   'about.readTitle': 'How to read it',
-  'about.read.1.title': 'Capability ladder',
+  'about.read.1.title': 'Agent Arena (home)',
   'about.read.1.body':
-    'The home view ranks by LMArena Elo; only models with an LMArena score are listed.',
+    'The home view ranks by the LMArena Agent Arena capability index, one row per reasoning effort. The text arena has its own tab: it is a blind human-preference score for open chat, not an agentic task score.',
   'about.read.2.title': 'Spec reference',
   'about.read.2.body':
     'When there is no measured data, use the spec index as a rough reference; it is not a capability score.',
@@ -567,10 +610,29 @@ const en: Record<MessageKey, string> = {
   'tier.C.label': 'Balanced',
   'tier.D.label': 'Low value',
 
-  'metric.capability.tab': 'Capability',
-  'metric.capability.title': '{benchmark} capability ladder',
+  'metric.agent.tab': 'Agent',
+  'metric.agent.title': 'LMArena Agent Arena Index',
+  'metric.agent.sub':
+    'Ranked by the Agent Arena capability index, one row per reasoning effort (Max / xHigh / High / …), with median cost per task. Switch below to the coding, work or chat domain view. Configurations without a score are not listed and missing values are never filled in.',
+  'metric.agent.costExtra': '{cost}/task',
+  'metric.agent.view.overall': 'Overall',
+  'metric.agent.view.code': 'Coding',
+  'metric.agent.view.work': 'Work',
+  'metric.agent.view.chat': 'Chat',
+  'metric.agent.code.title': 'Coding Index',
+  'metric.agent.code.sub':
+    'Agent performance on coding tasks, combining Task Completion, Praise vs Complaint, Steerability and Bash Reliability. This is an Agent Arena domain view, not LiveBench Coding and not Code Arena (WebDev).',
+  'metric.agent.work.title': 'Work Index',
+  'metric.agent.work.sub':
+    'Agent performance on knowledge-work tasks using the same four signals; useful for multi-step work, file and tool operations.',
+  'metric.agent.chat.title': 'Chat Index',
+  'metric.agent.chat.sub':
+    'Agent performance on conversational tasks using the same four signals; about multi-turn task work and clarification, not pure chat preference.',
+  'agent.viewsAria': 'Agent board view',
+  'metric.capability.tab': 'Text arena',
+  'metric.capability.title': '{benchmark} · text arena',
   'metric.capability.sub':
-    "Ranked only by this leaderboard's measured scores; models without a score are not listed and missing values are never filled in.",
+    'Blind human preference on open chat (text arena): how much people like a model for conversation, writing and general Q&A. It is not an agentic task score, so it ranks separately from the home Agent Arena ladder. Only scored models are listed; missing values are never filled in.',
   'metric.score.tab': 'Spec (ref)',
   'metric.score.title': 'Spec index (reference)',
   'metric.score.sub':
@@ -614,8 +676,13 @@ const en: Record<MessageKey, string> = {
     'Long-horizon debugging tasks where the root cause sits several layers beyond the visible symptom. avg@3, with cost/task and latency.',
   'bench.swe-bench-verified.description':
     '500 human-verified GitHub issue fixes from the official leaderboards.json. Uses the latest mini-SWE-agent major series (currently v2.x), bash-only; other scaffolds and v1.x are not merged.',
+  'bench.lmarena-agent.description':
+    'LMArena Agent Arena capability index (overall) from agent_capability in lmarena-ai/leaderboard-dataset; cost per task comes from cost_per_task_p50 in the agent config. The official leaderboard keeps every reasoning effort as its own row, and this site does too (Max / xHigh / High / Medium / Low); the chat, code and work domain views switch under the Agent board. The public dataset has no time-per-task field, so TIME/TASK is not shown and is never estimated.',
+  'bench.agent.cat.chat': 'Chat',
+  'bench.agent.cat.code': 'Code',
+  'bench.agent.cat.work': 'Work',
   'bench.lmarena-elo.description':
-    'Human blind-preference score (Arena score / Bradley–Terry) from the lmarena-ai/leaderboard-dataset. text arena, style control, overall; when a model has several reasoning levels, the default configuration comes first, then High/Thinking.',
+    'Human blind-preference score (Arena score / Bradley–Terry) from the lmarena-ai/leaderboard-dataset. text arena, style control, overall; each reasoning effort is kept as its own row.',
   'bench.lmarena.cat.coding': 'Coding',
   'bench.lmarena.cat.math': 'Math',
   'bench.lmarena.cat.hard': 'Hard prompts',

@@ -16,15 +16,16 @@ Architecture decisions are recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
   or leaderboard-only rows.
 - **No invented scores.** A missing benchmark is shown as `—` or omitted; it is never
   filled with an estimate or a cross-scaffold average.
-- **Correctness over completeness.** The capability ladder uses one independently
-  measured source (LMArena Elo) and hides models without a score rather than ranking them
-  on a proxy.
+- **Correctness over completeness.** The home capability ladder uses one independently
+  measured source (LMArena Agent Arena) and hides models without a score rather than
+  ranking them on a proxy. The text arena has its own ladder instead of being mixed in.
 
 ## Features
 
-- **Capability ladder (home)** — LMArena Elo, the broadest independently measured text arena. Only models with an LMArena score are listed.
+- **Agent Arena ladder (home)** — LMArena's Agent Arena capability index, with Overall / Coding / Work / Chat domain views, one row per reasoning effort (`Max`, `xHigh`, `High`, …) and median cost per task. Only configurations with an index score are listed.
+- **Text arena ladder** — LMArena's text arena Elo (blind human preference on open chat) on its own tab, also one row per reasoning effort.
 - **Reference views** — spec index (T0–T5), value (S–D) and a separate price ladder, plus context, output, input price, output price, release date and provider coverage.
-- **Measured data** — DeepSWE v1.1, SWE-bench Verified, LiveBench 2.0 and BFCL V4 appear in the detail drawer as supporting evidence; each keeps its own scale and coverage. LMArena is broken out by coding, math, hard prompts, instruction following, creative writing and Chinese; LiveBench and BFCL expose their suite breakdowns too. Scores are refreshed by source adapters where the source allows it.
+- **Measured data** — DeepSWE v1.1, SWE-bench Verified, LiveBench 2.0 and BFCL V4 appear in the detail drawer as supporting evidence; each keeps its own scale and coverage. Agent Arena has Overall / Coding / Work / Chat views; the text arena is broken out by coding, math, hard prompts, instruction following, creative writing and Chinese; LiveBench and BFCL expose their suite breakdowns too. Scores are refreshed by source adapters where the source allows it.
 - **Filters** — lab, blended price band, reasoning / tools / vision / open weights, measured-data-only, and keyword search.
 - **Compare up to 4 models** — radar profile, benchmark row, best-value highlighting and deltas against a reference model.
 - **Detail drawer** — score composition, specs, benchmark provenance, coverage count, modalities and capabilities.
@@ -78,37 +79,46 @@ python scripts/validate_data.py
 
 Model rows are deduplicated by canonical id and lab + display name. Non-conversational
 models (image, video, audio, embeddings, rerankers, OCR, detection, moderation) are excluded.
-The current snapshot contains **471 general-purpose models, 62 labs and 327 providers**.
+The generated snapshot is refreshed daily; at the time of writing it contains
+**474 general-purpose models, 62 labs and 327 providers**.
 
 ### Benchmark coverage
 
 | Benchmark | Source | Coverage |
 | --- | --- | --- |
+| LMArena Agent Arena Index | LMArena Agent Arena | 76 configurations across 69 models — adapter synced, overall + chat/code/work, cost per task |
+| LMArena Elo | LMArena text arena | 236 configurations across 210 models — adapter synced, style control, overall + 6 categories |
 | DeepSWE v1.1 | Fireworks SII | 10 models — top-10 snapshot |
 | SWE-bench Verified | SWE-bench (mini-SWE-agent) | 13 models — adapter synced, v2.x, bash-only |
-| LMArena Elo | LMArena text arena | 210 models — adapter synced, style control, overall + 6 categories |
 | LiveBench 2.0 | LiveBench | 42 models — adapter synced, weighted suite mean + 7 suites |
 | BFCL V4 | Berkeley Function Calling Leaderboard | 40 models — adapter synced, native FC scaffold only |
 
-Together they cover **226 of 472 models**, and no model has scores on all five
-benchmarks. LMArena covers 210 of those models; the other benchmarks are too sparse
-to share the main ranking and remain supporting evidence in the detail drawer.
+Together they cover **230 of the current 474 models**, and no model has scores on all six
+benchmarks. Agent Arena covers 69 models and the text arena 210; the other benchmarks
+are too sparse to share the main ranking and remain supporting evidence in the detail
+drawer. LMArena rows are kept per reasoning effort, so one canonical model can produce
+several ladder rows.
 
-`src/data/benchmarks.json` stores definitions and scores keyed by canonical model id.
-LMArena category scores live in `breakdowns` under the same benchmark id.
-`scripts/benchmark_aliases.json` maps leaderboard names to canonical ids.
-`scripts/benchmark_unmapped.json` lists reviewed source names that have no canonical model in
-the current snapshot; they are excluded from the unmapped warning but remain visible in the
-adapter note. A score must carry its source and date; do not merge different scaffolds into
-one number.
+`src/data/benchmarks.json` stores definitions and model-level scores keyed by canonical
+model id, plus an `entries` map for LMArena configurations (one row per model + effort).
+Entry scores are keyed by the entry id (`modelId::variant`), and category scores live in
+`breakdowns` under the same benchmark id. Model-level LMArena scores are still stored for
+the canonical detail view. `scripts/benchmark_aliases.json` maps leaderboard names to
+canonical ids. `scripts/benchmark_unmapped.json` lists reviewed source names that have no
+canonical model in the current snapshot; they are excluded from the unmapped warning but
+remain visible in the adapter note. A score must carry its source and date; do not merge
+different scaffolds into one number.
 
 The benchmark layer is refreshed by adapters in `scripts/sync_benchmarks.py`:
 
+- **lmarena-agent** — the `agent_capability` config of the `lmarena-ai/leaderboard-dataset`
+  (split `latest`, categories `overall`, `chat`, `code`, `work`) for the index, joined
+  with `cost_per_task_p50` from the `agent` config. Every reasoning effort is kept.
 - **swe-bench-verified** — the official SWE-bench leaderboard JSON. Only
   `mini-SWE-agent` rows from the latest major series are used; other scaffolds and
   older major versions are never merged.
-- **lmarena-elo** — the `lmarena-ai/leaderboard-dataset` text arena through the
-  Hugging Face datasets API (`text_style_control`, split `latest`, category `overall`).
+- **lmarena-elo** — the same dataset's text arena (`text_style_control`, split `latest`,
+  category `overall`), with every reasoning effort kept.
 - **livebench** — the latest LiveBench 2.0 release from `livebench.ai`. The adapter
   discovers the release, reads `table.csv` and `categories.json`, and computes the
   weighted mean of available suites using the release's own weights.
@@ -124,7 +134,7 @@ DeepSWE scores are still a manually reviewed snapshot. To refresh them, update
 `src/data/benchmarks.json` directly; the scheduled workflow deliberately does not scrape
 the Fireworks page.
 
-### Why LMArena is the home ladder
+### Why the Agent Arena is the home ladder
 
 We checked the broader aggregators. Artificial Analysis tracks around 715 models
 but publishes no public API or dataset for its index. llm-stats/ZeroEval exposes
@@ -132,9 +142,14 @@ but publishes no public API or dataset for its index. llm-stats/ZeroEval exposes
 all of those scores are self-reported — for example 266 of 269 GPQA entries and
 125 of 125 SWE-bench Verified entries — not independently measured.
 benchmark-radar is a metadata aggregator under CC BY-NC-SA, which is not compatible
-with this project's MIT redistribution. LMArena is the broadest public source whose
-scores are independently measured rather than vendor-reported, so the home ladder
-uses it alone. **Correctness over completeness: no data, no rank.**
+with this project's MIT redistribution.
+
+LMArena's Agent Arena is the broadest public, independently measured signal for
+whether a model can actually complete agentic work, and its dataset publishes the
+index, the reasoning-effort rows and median cost per task. The text arena is a
+different measurement — blind human preference on open chat — so it keeps its own
+ladder instead of being folded into the agent index. **Correctness over
+completeness: no data, no rank.**
 
 ## Scoring
 
@@ -224,15 +239,16 @@ models.dev, Fireworks, SWE-bench, LMArena or any model provider.
 
 ## 中文简介
 
-**LLM Rank / LLM 天梯榜** 是一个开源的大模型排行榜与对比工具。首页按 LMArena Elo
-这一独立实测榜排序，只显示有分数的模型；其他实测榜作为详情页的补充证据，
-规格指数仅作参考，缺失数据不会伪造。模型库只包含 models.dev 当前收录的模型；
-旧模型即使仍有榜上分数，也不会被补入天梯。
+**LLM Rank / LLM 天梯榜** 是一个开源的大模型排行榜与对比工具。首页按 LMArena
+Agent Arena 的能力指数排序，一个推理档位（Max / xHigh / High / …）一行，并附
+每任务成本；文本竞技场（text arena，开放对话的人类盲测偏好）单独保留为一个榜。
+其他实测榜作为详情页的补充证据，规格指数仅作参考，缺失数据不会伪造。模型库只
+包含 models.dev 当前收录的模型；旧模型即使仍有榜上分数，也不会被补入天梯。
 
 - `npm ci && python3 scripts/sync_models.py && npm run dev` 本地开发
 - `npm test` / `npm run lint` / `npm run test:py` 质量检查
 - `npm run sync:data` 更新模型快照并校验 benchmark
-- `npm run refresh:benchmarks` 从 SWE-bench、LMArena、LiveBench 与 BFCL 适配器刷新实测分数
+- `npm run refresh:benchmarks` 从 Agent Arena、文本竞技场、SWE-bench、LiveBench 与 BFCL 适配器刷新实测分数
 - 生成的 `src/data/models.json` 不提交到 git；GitHub Actions 构建时生成
 - GitHub Actions 每天自动更新数据并部署到 Pages
 - 详见页面的「榜单说明」和 `src/data/benchmarks.json` 的 provenance 字段
