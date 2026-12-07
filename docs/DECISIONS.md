@@ -166,6 +166,8 @@ additional view, not a replacement.
 | DeepSWE v1.1 | Fireworks Specialized Intelligence Index | top-10 snapshot |
 | SWE-bench Verified | SWE-bench | definition + aliases; adapter tracked in code |
 | LMArena Elo | LMArena | definition + aliases; adapter tracked in code |
+| LiveBench 2.0 | LiveBench | weighted suite mean + suite breakdowns; adapter tracked in code |
+| BFCL V4 | Berkeley Function Calling Leaderboard | native FC scaffold only + category breakdowns; adapter tracked in code |
 
 Rules:
 

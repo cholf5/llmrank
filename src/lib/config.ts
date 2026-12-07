@@ -227,14 +227,32 @@ export interface BenchmarkCategory {
   labelKey: MessageKey;
 }
 
-export const LMARENA_CATEGORIES: BenchmarkCategory[] = [
-  { id: 'coding', labelKey: 'bench.lmarena.cat.coding' },
-  { id: 'math', labelKey: 'bench.lmarena.cat.math' },
-  { id: 'hard_prompts', labelKey: 'bench.lmarena.cat.hard' },
-  { id: 'instruction_following', labelKey: 'bench.lmarena.cat.if' },
-  { id: 'creative_writing', labelKey: 'bench.lmarena.cat.creative' },
-  { id: 'chinese', labelKey: 'bench.lmarena.cat.chinese' },
-];
+export const BENCHMARK_CATEGORIES: Record<string, BenchmarkCategory[]> = {
+  'lmarena-elo': [
+    { id: 'coding', labelKey: 'bench.lmarena.cat.coding' },
+    { id: 'math', labelKey: 'bench.lmarena.cat.math' },
+    { id: 'hard_prompts', labelKey: 'bench.lmarena.cat.hard' },
+    { id: 'instruction_following', labelKey: 'bench.lmarena.cat.if' },
+    { id: 'creative_writing', labelKey: 'bench.lmarena.cat.creative' },
+    { id: 'chinese', labelKey: 'bench.lmarena.cat.chinese' },
+  ],
+  livebench: [
+    { id: 'long_agentic', labelKey: 'bench.livebench.cat.long_agentic' },
+    { id: 'reasoning', labelKey: 'bench.livebench.cat.reasoning' },
+    { id: 'coding', labelKey: 'bench.livebench.cat.coding' },
+    { id: 'browser', labelKey: 'bench.livebench.cat.browser' },
+    { id: 'data_analysis', labelKey: 'bench.livebench.cat.data_analysis' },
+    { id: 'research', labelKey: 'bench.livebench.cat.research' },
+    { id: 'design', labelKey: 'bench.livebench.cat.design' },
+  ],
+  bfcl: [
+    { id: 'non_live', labelKey: 'bench.bfcl.cat.non_live' },
+    { id: 'live', labelKey: 'bench.bfcl.cat.live' },
+    { id: 'multi_turn', labelKey: 'bench.bfcl.cat.multi_turn' },
+    { id: 'web_search', labelKey: 'bench.bfcl.cat.web_search' },
+    { id: 'memory', labelKey: 'bench.bfcl.cat.memory' },
+  ],
+};
 
 export const WEIGHTS: ReadonlyArray<readonly [MessageKey, number]> = [
   ['weight.ctx', 24],

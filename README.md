@@ -9,7 +9,7 @@ Architecture decisions are recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
 ## Features
 
 - **Ladder views** — spec index (T0–T5) and value (S–D), plus context, output, input price, output price, release date and provider coverage.
-- **Measured capability** — DeepSWE v1.1 has its own ladder; SWE-bench Verified and LMArena Elo also appear in the detail drawer. LMArena is broken out by coding, math, hard prompts, instruction following, creative writing and Chinese. Scores are refreshed by source adapters where the source allows it.
+- **Measured capability** — DeepSWE v1.1 has its own ladder; SWE-bench Verified, LMArena Elo, LiveBench 2.0 and BFCL V4 also appear in the detail drawer. LMArena is broken out by coding, math, hard prompts, instruction following, creative writing and Chinese; LiveBench and BFCL expose their suite breakdowns too. Scores are refreshed by source adapters where the source allows it.
 - **Filters** — lab, blended price band, reasoning / tools / vision / open weights, measured-data-only, and keyword search.
 - **Compare up to 4 models** — radar profile, benchmark row, best-value highlighting and deltas against a reference model.
 - **Detail drawer** — score composition, specs, benchmark provenance, coverage count, modalities and capabilities.
@@ -70,6 +70,8 @@ The current snapshot contains **471 general-purpose models, 62 labs and 327 prov
 | DeepSWE v1.1 | Fireworks SII | top-10 snapshot |
 | SWE-bench Verified | SWE-bench (mini-SWE-agent) | adapter synced — v2.x, bash-only |
 | LMArena Elo | LMArena text arena | adapter synced — style control, overall + 6 categories |
+| LiveBench 2.0 | LiveBench | adapter synced — weighted suite mean + 7 suites |
+| BFCL V4 | Berkeley Function Calling Leaderboard | adapter synced — native FC scaffold only |
 
 `src/data/benchmarks.json` stores definitions and scores keyed by canonical model id.
 LMArena category scores live in `breakdowns` under the same benchmark id.
@@ -83,6 +85,11 @@ The benchmark layer is refreshed by adapters in `scripts/sync_benchmarks.py`:
   older major versions are never merged.
 - **lmarena-elo** — the `lmarena-ai/leaderboard-dataset` text arena through the
   Hugging Face datasets API (`text_style_control`, split `latest`, category `overall`).
+- **livebench** — the latest LiveBench 2.0 release from `livebench.ai`. The adapter
+  discovers the release, reads `table.csv` and `categories.json`, and computes the
+  weighted mean of available suites using the release's own weights.
+- **bfcl** — `data_overall.csv` from the `HuanzhiMao/BFCL-Result` repository. Only
+  native function-calling (`FC`) rows are used; prompt-mode rows are not merged.
 
 `--refresh` downloads the source, normalizes rows, resolves display names through the
 alias file (with an exact-token fallback), and replaces scores for that benchmark only.
@@ -192,7 +199,7 @@ models.dev，实测能力单独接入 DeepSWE 等 benchmark，缺失数据不会
 - `npm ci && python3 scripts/sync_models.py && npm run dev` 本地开发
 - `npm test` / `npm run lint` / `npm run test:py` 质量检查
 - `npm run sync:data` 更新模型快照并校验 benchmark
-- `npm run refresh:benchmarks` 从 SWE-bench 与 LMArena 适配器刷新实测分数
+- `npm run refresh:benchmarks` 从 SWE-bench、LMArena、LiveBench 与 BFCL 适配器刷新实测分数
 - 生成的 `src/data/models.json` 不提交到 git；GitHub Actions 构建时生成
 - GitHub Actions 每天自动更新数据并部署到 Pages
 - 详见页面的「榜单说明」和 `src/data/benchmarks.json` 的 provenance 字段

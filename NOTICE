@@ -22,6 +22,15 @@ Benchmark scores
     Dataset: https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
     Snapshot date: 2026-11-22 (text arena, style control, overall category).
 
+  LiveBench 2.0 — LiveBench
+    https://livebench.ai/
+    Snapshot: release 2026-11-06 (published weighted mean of available suites).
+
+  BFCL V4 — Berkeley Function Calling Leaderboard
+    https://gorilla.cs.berkeley.edu/leaderboard.html
+    Results: https://github.com/HuanzhiMao/BFCL-Result
+    Snapshot date: 2025-12-16 (native function-calling rows only).
+
   Scores are cited as facts with source and date. Leaderboard layouts, descriptions and
   other expressive content remain the property of their publishers. Do not scrape or
   redistribute a source in bulk without checking its terms. Benchmark numbers from

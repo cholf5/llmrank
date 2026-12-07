@@ -162,7 +162,7 @@ const zh = {
   'detail.sectionSpecs': '规格',
   'detail.sectionBench': '实测能力',
   'detail.benchCoverage': '{n} / {total} 项已收录',
-  'detail.benchBreakdown': 'LMArena 分项',
+  'detail.benchBreakdown': '分项',
   'detail.benchPending': '待同步',
   'detail.benchMissing': '未收录',
   'detail.benchNote':
@@ -300,6 +300,22 @@ const zh = {
   'bench.lmarena.cat.if': '指令遵循',
   'bench.lmarena.cat.creative': '创意写作',
   'bench.lmarena.cat.chinese': '中文',
+  'bench.livebench.description':
+    '长链路综合基准：Long Agentic、Reasoning、Coding、Browser、Data Analysis、Research、Design 七个 suite 的加权均值。每个 suite 为 0–100；缺失 suite 不计入。',
+  'bench.livebench.cat.long_agentic': '长链路 Agent',
+  'bench.livebench.cat.reasoning': '推理',
+  'bench.livebench.cat.coding': '编码',
+  'bench.livebench.cat.browser': '浏览器',
+  'bench.livebench.cat.data_analysis': '数据分析',
+  'bench.livebench.cat.research': '研究',
+  'bench.livebench.cat.design': '设计',
+  'bench.bfcl.description':
+    'Berkeley Function Calling Leaderboard V4 总体准确率。只采用原生 function-calling (FC) 结果；Prompt 模式不混入。覆盖 Non-Live、Live、多轮、Web Search 与 Memory 分项。',
+  'bench.bfcl.cat.non_live': '非实时',
+  'bench.bfcl.cat.live': '实时',
+  'bench.bfcl.cat.multi_turn': '多轮',
+  'bench.bfcl.cat.web_search': '网页搜索',
+  'bench.bfcl.cat.memory': '记忆',
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -463,7 +479,7 @@ const en: Record<MessageKey, string> = {
   'detail.sectionSpecs': 'Specs',
   'detail.sectionBench': 'Measured capability',
   'detail.benchCoverage': '{n} / {total} covered',
-  'detail.benchBreakdown': 'LMArena categories',
+  'detail.benchBreakdown': 'Categories',
   'detail.benchPending': 'Pending sync',
   'detail.benchMissing': 'Not covered',
   'detail.benchNote':
@@ -611,6 +627,22 @@ const en: Record<MessageKey, string> = {
   'bench.lmarena.cat.if': 'Instruction following',
   'bench.lmarena.cat.creative': 'Creative writing',
   'bench.lmarena.cat.chinese': 'Chinese',
+  'bench.livebench.description':
+    'Long-horizon benchmark: weighted mean of the Long Agentic, Reasoning, Coding, Browser, Data Analysis, Research and Design suites. Each suite is 0–100; missing suites are left out.',
+  'bench.livebench.cat.long_agentic': 'Long Agentic',
+  'bench.livebench.cat.reasoning': 'Reasoning',
+  'bench.livebench.cat.coding': 'Coding',
+  'bench.livebench.cat.browser': 'Browser',
+  'bench.livebench.cat.data_analysis': 'Data Analysis',
+  'bench.livebench.cat.research': 'Research',
+  'bench.livebench.cat.design': 'Design',
+  'bench.bfcl.description':
+    'Berkeley Function Calling Leaderboard V4 overall accuracy. Uses native function-calling (FC) rows only; prompt-mode rows are not merged. Includes Non-Live, Live, multi-turn, web search and memory breakdowns.',
+  'bench.bfcl.cat.non_live': 'Non-Live',
+  'bench.bfcl.cat.live': 'Live',
+  'bench.bfcl.cat.multi_turn': 'Multi-Turn',
+  'bench.bfcl.cat.web_search': 'Web Search',
+  'bench.bfcl.cat.memory': 'Memory',
 };
 
 export const MESSAGES: Record<Locale, Record<MessageKey, string>> = { zh, en };

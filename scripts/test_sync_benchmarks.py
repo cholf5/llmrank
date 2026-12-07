@@ -21,6 +21,7 @@ MODELS = [
     {"id": "cohere/command-r", "name": "Command R"},
     {"id": "cohere/command-r-plus", "name": "Command R+"},
     {"id": "google/gemini-3-flash-preview", "name": "Gemini 3 Flash Preview"},
+    {"id": "google/gemini-3-pro-preview", "name": "Gemini 3 Pro Preview"},
     {"id": "google/gemini-4-carbon", "name": "Gemini 4 Carbon"},
 ]
 
@@ -188,6 +189,56 @@ class LmArenaAdapterTests(unittest.TestCase):
         result = sb.LmArenaAdapter().parse(legacy, "", {}, model_index())
         self.assertEqual(result.scores["anthropic/claude-opus-4-6"], 1496.5)
         self.assertEqual(result.breakdowns, {})
+
+
+class LiveBenchAdapterTests(unittest.TestCase):
+    def payload(self):
+        table = (
+            "model,long_agentic,reasoning,coding,browser,data_analysis,research,design\n"
+            "Claude Opus 5.5,80,90,70,60,50,40,30\n"
+            "Gemini 4 Carbon,70,80,90,,,\n"
+        )
+        categories = {
+            "Long Agentic": ["long_agentic"],
+            "Reasoning": ["reasoning"],
+            "Coding": ["coding"],
+            "Browser": ["browser"],
+            "Data Analysis": ["data_analysis"],
+            "Research": ["research"],
+            "Design": ["design"],
+            "_overall_weights": {"Long Agentic": 2.0, "Coding": 1.5, "Design": 1.5},
+        }
+        return {"release": "20261106", "table": table, "categories": categories}
+
+    def test_weighted_overall_and_suite_breakdowns(self):
+        result = sb.LiveBenchAdapter().parse(self.payload(), "", {}, model_index())
+        self.assertEqual(result.scores["anthropic/claude-opus-5-5"], 61.1)
+        self.assertEqual(result.scores["google/gemini-4-carbon"], 78.9)
+        self.assertEqual(result.breakdowns["coding"]["anthropic/claude-opus-5-5"], 70.0)
+        self.assertEqual(result.updated, "2026-11-06")
+
+
+class BfclAdapterTests(unittest.TestCase):
+    def payload(self):
+        table = (
+            "Rank,Overall Acc,Model,Non-Live AST Acc,Live Acc,Multi Turn Acc,Web Search Acc,Memory Acc\n"
+            "1,77.47%,Claude-Opus-4-5-20251101 (FC),88.58%,79.79%,68.38%,84.50%,73.76%\n"
+            "2,33.47%,Claude-Opus-4-5-20251101 (Prompt),88.00%,70.00%,60.00%,80.00%,70.00%\n"
+            "3,72.51%,Gemini-3-Pro-Preview (Prompt),90.00%,80.00%,60.00%,80.00%,60.00%\n"
+            "4,68.14%,Gemini-3-Pro-Preview (FC),89.00%,78.00%,61.00%,81.00%,62.00%\n"
+            "5,61.38%,Grok-4-0709 (FC),80.00%,70.00%,60.00%,50.00%,40.00%\n"
+            "6,55.87%,GPT-5.2-2025-12-11 (FC),70.00%,60.00%,50.00%,40.00%,30.00%\n"
+        )
+        return {"date": "2025-12-16", "table": table}
+
+    def test_uses_fc_rows_only_and_parses_breakdowns(self):
+        result = sb.BfclAdapter().parse(self.payload(), "", {}, model_index())
+        self.assertEqual(result.scores["anthropic/claude-opus-4-5"], 77.5)
+        self.assertEqual(result.scores["google/gemini-3-pro-preview"], 68.1)
+        self.assertEqual(result.scores["openai/gpt-5.2"], 55.9)
+        self.assertEqual(result.breakdowns["live"]["anthropic/claude-opus-4-5"], 79.8)
+        self.assertEqual(result.updated, "2025-12-16")
+        self.assertIn("Grok-4-0709", result.unresolved)
 
 
 class MergeTests(unittest.TestCase):

@@ -22,7 +22,9 @@ Only the standard library is used. Raw payloads are cached in .cache/benchmarks/
 """
 
 import argparse
+import csv
 import datetime
+import io
 import json
 import math
 import os
@@ -48,8 +50,9 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 NOTES = (
     "DeepSWE v1.1 is a manually reviewed top-10 snapshot. SWE-bench Verified uses "
     "one mini-SWE-agent major series (bash-only) at a time; LMArena uses the text "
-    "arena (style control, overall). Scores are facts cited from the listed source "
-    "and date, not re-run by this project."
+    "arena (style control, overall). LiveBench 2.0 uses the published suite weights; "
+    "BFCL uses native function-calling (FC) rows only. Scores are facts cited from "
+    "the listed source and date, not re-run by this project."
 )
 
 
@@ -115,10 +118,10 @@ def write_cache(name, payload, fetched_at):
     os.replace(tmp, path)
 
 
-def http_json(url, headers=None, timeout=HTTP_TIMEOUT):
+def http_text(url, headers=None, timeout=HTTP_TIMEOUT):
     request_headers = {
         "User-Agent": USER_AGENT,
-        "Accept": "application/json",
+        "Accept": "*/*",
         "Accept-Encoding": "identity",
     }
     if headers:
@@ -130,7 +133,7 @@ def http_json(url, headers=None, timeout=HTTP_TIMEOUT):
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 charset = response.headers.get_content_charset() or "utf-8"
-                return json.loads(response.read().decode(charset))
+                return response.read().decode(charset)
         except urllib.error.HTTPError as exc:
             last_error = exc
             if exc.code in (429, 500, 502, 503, 504) and attempt < 2:
@@ -145,6 +148,16 @@ def http_json(url, headers=None, timeout=HTTP_TIMEOUT):
             raise AdapterError("could not fetch %s: %s" % (url, exc)) from exc
 
     raise AdapterError("could not fetch %s: %s" % (url, last_error))
+
+
+def http_json(url, headers=None, timeout=HTTP_TIMEOUT):
+    request_headers = {"Accept": "application/json"}
+    if headers:
+        request_headers.update(headers)
+    try:
+        return json.loads(http_text(url, headers=request_headers, timeout=timeout))
+    except ValueError as exc:
+        raise AdapterError("invalid JSON from %s: %s" % (url, exc)) from exc
 
 
 # ---------------------------------------------------------------------------
@@ -552,9 +565,262 @@ class LmArenaAdapter(Adapter):
         )
 
 
+class LiveBenchAdapter(Adapter):
+    benchmark_id = "livebench"
+    cache_name = "livebench"
+    source_url = "https://livebench.ai/"
+    default_release = "20261106"
+    suites = (
+        "long_agentic",
+        "reasoning",
+        "coding",
+        "browser",
+        "data_analysis",
+        "research",
+        "design",
+    )
+
+    def _latest_release(self):
+        requested = os.environ.get("LIVEBENCH_RELEASE", "").strip()
+        if requested:
+            return requested
+        try:
+            html = http_text("https://livebench.ai/")
+            match = re.search(r"static/js/main\.([a-f0-9]+)\.js", html)
+            if not match:
+                return self.default_release
+            bundle = http_text("https://livebench.ai/static/js/main.%s.js" % match.group(1))
+            match = re.search(r'Yt=\[((?:"\d{8}",?)+)\]', bundle)
+            if not match:
+                return self.default_release
+            releases = re.findall(r'"(\d{8})"', match.group(1))
+            return max(releases) if releases else self.default_release
+        except AdapterError:
+            return self.default_release
+
+    def fetch(self):
+        release = self._latest_release()
+        base = "https://livebench.ai/data/%s" % release
+        table = http_text(base + "/table.csv")
+        try:
+            categories = http_json(base + "/categories.json")
+        except AdapterError:
+            categories = {}
+        return {
+            "release": release,
+            "table": table,
+            "categories": categories,
+            "fetched_at": today(),
+        }
+
+    def _weights(self, categories):
+        weights = {suite: 1.0 for suite in self.suites}
+        if not isinstance(categories, dict):
+            return weights
+        overall = categories.get("_overall_weights") or {}
+        if not isinstance(overall, dict):
+            overall = {}
+        for label, suites in categories.items():
+            if label.startswith("_") or not isinstance(suites, list):
+                continue
+            try:
+                weight = float(overall.get(label, 1.0))
+            except (TypeError, ValueError):
+                weight = 1.0
+            for suite in suites:
+                if suite in weights:
+                    weights[suite] = weight
+        return weights
+
+    def parse(self, payload, fetched_at, aliases, index, no_auto=False):
+        table = payload.get("table") if isinstance(payload, dict) else None
+        if not isinstance(table, str) or not table.strip():
+            raise AdapterError("LiveBench payload has no table CSV")
+        release = str(payload.get("release") or self.default_release)
+        updated = release if DATE_RE.match(release) else (
+            "%s-%s-%s" % (release[:4], release[4:6], release[6:8])
+            if len(release) == 8 and release.isdigit()
+            else release
+        )
+        weights = self._weights(payload.get("categories"))
+        rows = list(csv.DictReader(io.StringIO(table)))
+        if not rows:
+            raise AdapterError("LiveBench table has no rows")
+
+        data = []
+        suite_rows = {suite: [] for suite in self.suites}
+        for row in rows:
+            name = str(row.get("model") or "").strip()
+            if not name:
+                continue
+            values = {}
+            for suite in self.suites:
+                raw = str(row.get(suite) or "").strip()
+                if not raw:
+                    continue
+                try:
+                    value = float(raw)
+                except ValueError:
+                    continue
+                if 0 <= value <= 100:
+                    values[suite] = value
+                    suite_rows[suite].append((name, value, updated))
+            if not values:
+                continue
+            total_weight = sum(weights[suite] for suite in values)
+            overall = sum(values[suite] * weights[suite] for suite in values) / total_weight
+            data.append((name, round(overall, 1), updated))
+
+        scores, matches, unresolved, auto_matched = select_scores(
+            data, aliases, index, no_auto=no_auto
+        )
+        breakdowns = {}
+        for suite in self.suites:
+            if not suite_rows[suite]:
+                continue
+            suite_scores, _, _, _ = select_scores(
+                suite_rows[suite], aliases, index, no_auto=no_auto
+            )
+            if suite_scores:
+                breakdowns[suite] = suite_scores
+
+        return AdapterResult(
+            benchmark_id=self.benchmark_id,
+            scores=scores,
+            breakdowns=breakdowns,
+            matches=matches,
+            updated=updated,
+            source_rows=len(data),
+            unresolved=unresolved,
+            auto_matched=auto_matched,
+            note="LiveBench 2.0 release %s; weighted mean of available suites" % updated,
+        )
+
+
+class BfclAdapter(Adapter):
+    benchmark_id = "bfcl"
+    cache_name = "bfcl"
+    source_url = "https://gorilla.cs.berkeley.edu/leaderboard.html"
+    result_repo = "HuanzhiMao/BFCL-Result"
+    fallback_date = "2025-12-16"
+    categories = (
+        ("non_live", "Non-Live AST Acc"),
+        ("live", "Live Acc"),
+        ("multi_turn", "Multi Turn Acc"),
+        ("web_search", "Web Search Acc"),
+        ("memory", "Memory Acc"),
+    )
+
+    def _latest_date(self):
+        requested = os.environ.get("BFCL_RESULT_DATE", "").strip()
+        if requested:
+            return requested
+        try:
+            payload = http_json(
+                "https://api.github.com/repos/%s/contents" % self.result_repo
+            )
+            dates = [
+                item.get("name")
+                for item in payload
+                if isinstance(item, dict)
+                and DATE_RE.match(str(item.get("name") or ""))
+            ]
+            return max(dates) if dates else self.fallback_date
+        except AdapterError:
+            return self.fallback_date
+
+    def _is_fc(self, name):
+        low = name.lower()
+        if "prompt" in low:
+            return False
+        return "(fc" in low or low.endswith("-fc") or low.endswith("-fc-r")
+
+    def _clean(self, name):
+        name = re.sub(r"\s*\(fc(?:\s+thinking)?\)\s*$", "", name, flags=re.I)
+        name = re.sub(r"-(?:fc|fc-r)$", "", name, flags=re.I)
+        name = re.sub(r"[-_ ](?:19|20)\d{2}[-_]\d{2}[-_]\d{2}$", "", name)
+        name = re.sub(r"[-_ ](?:19|20)\d{6}$", "", name)
+        name = re.sub(r"-v\d+(?::\d+)?$", "", name, flags=re.I)
+        name = re.sub(r"-fp8$", "", name, flags=re.I)
+        name = re.sub(r"^Moonshotai-", "", name, flags=re.I)
+        name = re.sub(r"^Amazon-", "", name, flags=re.I)
+        return name.strip()
+
+    def fetch(self):
+        date = self._latest_date()
+        url = "https://raw.githubusercontent.com/%s/main/%s/score/data_overall.csv" % (
+            self.result_repo,
+            date,
+        )
+        return {"date": date, "table": http_text(url), "fetched_at": today()}
+
+    def _percent(self, value):
+        text = str(value or "").strip()
+        if not text or text.upper() == "N/A":
+            return None
+        if text.endswith("%"):
+            text = text[:-1]
+        try:
+            number = float(text)
+        except ValueError:
+            return None
+        return round(number, 1) if 0 <= number <= 100 else None
+
+    def parse(self, payload, fetched_at, aliases, index, no_auto=False):
+        table = payload.get("table") if isinstance(payload, dict) else None
+        if not isinstance(table, str) or not table.strip():
+            raise AdapterError("BFCL payload has no CSV")
+        date = str(payload.get("date") or self.fallback_date)
+        rows = list(csv.DictReader(io.StringIO(table)))
+        data = []
+        category_rows = {key: [] for key, _ in self.categories}
+        for row in rows:
+            raw = str(row.get("Model") or "").strip()
+            if not raw or not self._is_fc(raw):
+                continue
+            value = self._percent(row.get("Overall Acc"))
+            if value is None:
+                continue
+            name = self._clean(raw)
+            if not name:
+                continue
+            data.append((name, value, date))
+            for key, column in self.categories:
+                category_value = self._percent(row.get(column))
+                if category_value is not None:
+                    category_rows[key].append((name, category_value, date))
+
+        scores, matches, unresolved, auto_matched = select_scores(
+            data, aliases, index, no_auto=no_auto
+        )
+        breakdowns = {}
+        for key, _ in self.categories:
+            if not category_rows[key]:
+                continue
+            category_scores, _, _, _ = select_scores(
+                category_rows[key], aliases, index, no_auto=no_auto
+            )
+            if category_scores:
+                breakdowns[key] = category_scores
+
+        return AdapterResult(
+            benchmark_id=self.benchmark_id,
+            scores=scores,
+            breakdowns=breakdowns,
+            matches=matches,
+            updated=date,
+            source_rows=len(data),
+            unresolved=unresolved,
+            auto_matched=auto_matched,
+            note="BFCL V4 overall accuracy, native function-calling (FC) rows only",
+        )
+
+
 ADAPTERS = [
     SweBenchAdapter(),
     LmArenaAdapter(),
+    LiveBenchAdapter(),
+    BfclAdapter(),
 ]
 ADAPTER_BY_ID = {adapter.benchmark_id: adapter for adapter in ADAPTERS}
 
