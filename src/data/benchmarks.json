@@ -396,6 +396,9 @@
     "mistral/mixtral-8x7b-instruct-v0.1": {
       "lmarena-elo": 1197.3
     },
+    "moonshotai/kimi-k2-0905": {
+      "lmarena-elo": 1418.6
+    },
     "moonshotai/kimi-k2.5": {
       "lmarena-elo": 1449.6,
       "swe-bench-verified": 70.8
