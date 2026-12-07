@@ -42,6 +42,8 @@ src/data/models.json       generated from models.dev/api.json (gitignored)
 src/data/benchmarks.json   benchmark definitions + curated scores (source, committed)
 scripts/sync_models.py     fetch, dedupe, score and write models.json
 scripts/sync_benchmarks.py validate, refresh and merge benchmark scores
+scripts/benchmark_aliases.json  leaderboard names mapped to canonical model ids
+scripts/benchmark_unmapped.json reviewed source names with no canonical model
 scripts/validate_data.py   schema and cross-reference checks
 scripts/ensure-data.mjs    friendly local predev/prebuild check
 ```
@@ -75,8 +77,11 @@ The current snapshot contains **471 general-purpose models, 62 labs and 327 prov
 
 `src/data/benchmarks.json` stores definitions and scores keyed by canonical model id.
 LMArena category scores live in `breakdowns` under the same benchmark id.
-`scripts/benchmark_aliases.json` maps leaderboard names to canonical ids. A score must
-carry its source and date; do not merge different scaffolds into one number.
+`scripts/benchmark_aliases.json` maps leaderboard names to canonical ids.
+`scripts/benchmark_unmapped.json` lists reviewed source names that have no canonical model in
+the current snapshot; they are excluded from the unmapped warning but remain visible in the
+adapter note. A score must carry its source and date; do not merge different scaffolds into
+one number.
 
 The benchmark layer is refreshed by adapters in `scripts/sync_benchmarks.py`:
 

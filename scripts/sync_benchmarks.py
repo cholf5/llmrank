@@ -41,6 +41,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELS = os.path.join(ROOT, "src", "data", "models.json")
 BENCHMARKS = os.path.join(ROOT, "src", "data", "benchmarks.json")
 ALIASES = os.path.join(ROOT, "scripts", "benchmark_aliases.json")
+UNMAPPED = os.path.join(ROOT, "scripts", "benchmark_unmapped.json")
 CACHE_DIR = os.path.join(ROOT, ".cache", "benchmarks")
 
 USER_AGENT = "llm-rank/0.1 (+https://github.com/cholf5/llmrank)"
@@ -72,6 +73,25 @@ class AdapterUnavailable(AdapterError):
 def load(path):
     with open(path, encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def load_unmapped(path=UNMAPPED):
+    """Reviewed leaderboard names that have no canonical model in models.json."""
+    if not os.path.exists(path):
+        return {}
+    data = load(path)
+    if not isinstance(data, dict):
+        raise AdapterError("benchmark_unmapped.json must contain an object")
+    result = {}
+    for key, value in data.items():
+        if key not in ADAPTER_BY_ID:
+            raise AdapterError("benchmark_unmapped.json: unknown benchmark %s" % key)
+        if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+            raise AdapterError(
+                "benchmark_unmapped.json: %s must be a list of names" % key
+            )
+        result[key] = set(value)
+    return result
 
 
 def save(path, data):
@@ -865,7 +885,7 @@ def load_payload(adapter, offline):
     return payload, fetched_at
 
 
-def run_refresh(ids, aliases, index, offline=False, no_auto=False, strict=False):
+def run_refresh(ids, aliases, index, offline=False, no_auto=False, strict=False, unmapped=None):
     results = []
     strict_errors = []
     memo: Dict[str, Tuple[object, str]] = {}
@@ -895,6 +915,15 @@ def run_refresh(ids, aliases, index, offline=False, no_auto=False, strict=False)
             if strict:
                 strict_errors.append("%s: %s" % (benchmark_id, exc))
             continue
+        ignored = (unmapped or {}).get(benchmark_id, set())
+        if ignored and result.unresolved:
+            kept = [name for name in result.unresolved if name not in ignored]
+            dropped = len(result.unresolved) - len(kept)
+            result.unresolved = kept
+            if dropped:
+                result.note = (
+                    (result.note + "; ") if result.note else ""
+                ) + "%d reviewed row(s) not in models.json" % dropped
         results.append(result)
 
     return results, strict_errors
@@ -1219,6 +1248,7 @@ def main(argv=None):
         return 2
 
     index = build_name_index(models_file.get("models") or [])
+    unmapped = load_unmapped()
     print("Refreshing %d adapter(s)%s" % (len(requested), " from cache" if args.offline else ""))
     results, strict_errors = run_refresh(
         requested,
@@ -1227,6 +1257,7 @@ def main(argv=None):
         offline=args.offline,
         no_auto=args.no_auto_match,
         strict=args.strict,
+        unmapped=unmapped,
     )
     print_results(results)
 

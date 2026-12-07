@@ -1,0 +1,35 @@
+{
+  "livebench": [
+    "mistral-large-4-0",
+    "smaug-nemotron-3.5-nvfp4"
+  ],
+  "bfcl": [
+    "Grok-4-0709",
+    "xLAM-2-32b",
+    "xLAM-2-70b",
+    "Nanbeige4-3B-Thinking-2511",
+    "Nanbeige3.5-Pro-Thinking",
+    "xLAM-2-8b",
+    "ToolACE-2-8B",
+    "xLAM-2-3b",
+    "Qwen3-4B-Instruct-2507",
+    "Hammer2.1-7b",
+    "xLAM-2-1b",
+    "Hammer2.1-3b",
+    "Qwen3-1.7B",
+    "Hammer2.1-1.5b",
+    "Granite-3.1-8B-Instruct",
+    "Falcon3-10B-Instruct",
+    "Granite-3.2-8B-Instruct",
+    "MiniCPM3-4B",
+    "Falcon3-7B-Instruct",
+    "Qwen3-0.6B",
+    "Granite-20b-FunctionCalling",
+    "Hammer2.1-0.5b",
+    "Granite-4.0-350m",
+    "Falcon3-3B-Instruct",
+    "Ministral-8B-Instruct-2410",
+    "Falcon3-1B-Instruct",
+    "Llama-3.1-Nemotron-Ultra-253B"
+  ]
+}

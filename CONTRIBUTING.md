@@ -42,8 +42,10 @@ prints the merged snapshot without writing.
    `higherIsBetter`, `source`, `sourceUrl`, `updated`, `description`, `coverage`.
 2. Add scores keyed by canonical model id.
 3. Add alias mappings for the source's display names.
-4. Update `NOTICE` and the benchmark table in `README.md`.
-5. If the source has an API or a stable public file, add an adapter to
+4. If a display name has no canonical model in the current snapshot, record it in
+   `scripts/benchmark_unmapped.json` instead of inventing a mapping.
+5. Update `NOTICE` and the benchmark table in `README.md`.
+6. If the source has an API or a stable public file, add an adapter to
    `scripts/sync_benchmarks.py`: fetch the payload, normalize it, resolve names through
    `scripts/benchmark_aliases.json`, and return an `AdapterResult`. Add fixture-based tests
    to `scripts/test_sync_benchmarks.py`. Otherwise document the manual curation step.
