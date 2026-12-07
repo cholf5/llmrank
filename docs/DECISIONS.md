@@ -257,6 +257,8 @@ a single dictionary, or pages need locale-specific routes for SEO.
 
 ## D12 — Price is excluded from the capability index
 
+Status: the price-ladder ordering is superseded by D16 (2026-12-08).
+
 **Decision:** Price does not enter the spec index. The index keeps context, output,
 recency, capability flags, knowledge cutoff and provider ecosystem, with the old weights
 rescaled to 100. Price has its own ladder, ranked by blended price with the cheapest
@@ -344,6 +346,25 @@ reason as D13: different measurements are not interchangeable.
 **Revisit when:** LMArena changes the Agent Arena index methodology or stops publishing
 the data in the Hugging Face dataset; or a different independently measured agentic
 benchmark covers a large share of the model universe.
+
+## D16 — Price ladders rank the highest price first (2026-12-08)
+
+**Decision:** The blended price ladder and the input/output price tabs sort by price
+descending: rank 1 is the most expensive model, and the ladder bar grows with price, so a
+longer bar means more expensive. This replaces the cheapest-first order from D12. Price
+still sits on its own ladder and never enters the capability ranking.
+
+**Why:** Rank and bar should point the same way. Cheapest-first put the longest bar on
+the cheapest model while listing it first, so the ladder read as descending when every
+other tab reads as ascending strength. Ranking highest-first keeps position and bar
+length aligned across tabs, and a price board is normally read from the top.
+
+**Alternatives considered:** Keeping cheapest-first with an inverted bar (current
+behaviour) — visually contradictory. Making the price ladder a cost-efficiency board
+instead — that is what Value already covers.
+
+**Revisit when:** users want a cheapest-first default, or the toolbar order toggle makes
+the default order less important.
 
 ## Revisit triggers
 

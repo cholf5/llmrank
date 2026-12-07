@@ -166,8 +166,8 @@ export const METRICS: Record<MetricKey, MetricDefinition> = {
     subKey: 'metric.blend.sub',
     get: (model) => model.blend,
     format: (value, _model, locale) => fmtPrice(value, locale),
-    bar: (model) => (model.blend == null ? 0 : 1 - logNorm(model.blend, 0.02, 200)),
-    dir: 1,
+    bar: (model) => (model.blend == null ? 0 : logNorm(model.blend, 0.02, 200)),
+    dir: -1,
   },
   ctx: {
     tabKey: 'metric.ctx.tab',
@@ -193,8 +193,8 @@ export const METRICS: Record<MetricKey, MetricDefinition> = {
     subKey: 'metric.priceIn.sub',
     get: (model) => model.costIn,
     format: (value, _model, locale) => fmtPrice(value, locale),
-    bar: (model) => (model.costIn == null ? 0 : 1 - logNorm(model.costIn, 0.02, 200)),
-    dir: 1,
+    bar: (model) => (model.costIn == null ? 0 : logNorm(model.costIn, 0.02, 200)),
+    dir: -1,
   },
   priceOut: {
     tabKey: 'metric.priceOut.tab',
@@ -202,8 +202,8 @@ export const METRICS: Record<MetricKey, MetricDefinition> = {
     subKey: 'metric.priceOut.sub',
     get: (model) => model.costOut,
     format: (value, _model, locale) => fmtPrice(value, locale),
-    bar: (model) => (model.costOut == null ? 0 : 1 - logNorm(model.costOut, 0.02, 300)),
-    dir: 1,
+    bar: (model) => (model.costOut == null ? 0 : logNorm(model.costOut, 0.02, 300)),
+    dir: -1,
   },
   release: {
     tabKey: 'metric.release.tab',

@@ -219,7 +219,7 @@ const zh = {
   'about.read.3.title': '性价比（规格参考）',
   'about.read.3.body': '预算敏感、批量调用场景；分子是规格参考分，不是实测能力。',
   'about.read.4.title': '价格天梯',
-  'about.read.4.body': '只按混合价排序，越便宜越靠前；与能力排名完全分开。',
+  'about.read.4.body': '只按混合价排序，价格越高越靠前；与能力排名完全分开。',
   'about.read.5.title': '比较',
   'about.read.5.body': '点行尾的 + 加入清单，最多 4 个；可设参照模型。',
   'about.updated': '数据更新',
@@ -291,7 +291,7 @@ const zh = {
   'metric.blend.tab': '价格',
   'metric.blend.title': '价格天梯',
   'metric.blend.sub':
-    '按混合价（输入 × 3 + 输出）÷ 4 从低到高排序；只反映调用成本，不参与能力排名，也不代表能力。',
+    '按混合价（输入 × 3 + 输出）÷ 4 从高到低排序，价格越高越靠前；只反映调用成本，不参与能力排名，也不代表能力。',
   'metric.ctx.tab': '上下文',
   'metric.ctx.title': '上下文长度榜',
   'metric.ctx.sub': '上下文窗口越大，一次能装下的文档、代码与对话越多。',
@@ -301,10 +301,10 @@ const zh = {
   'metric.priceIn.tab': '输入价',
   'metric.priceIn.title': '输入价格榜',
   'metric.priceIn.sub':
-    '每 100 万输入 tokens 的价格，越低越靠前；条形越长表示越便宜，免费模型置顶。',
+    '每 100 万输入 tokens 的价格，越高越靠前；条形越长表示越贵。',
   'metric.priceOut.tab': '输出价',
   'metric.priceOut.title': '输出价格榜',
-  'metric.priceOut.sub': '每 100 万输出 tokens 的价格，越低越靠前；条形越长表示越便宜。',
+  'metric.priceOut.sub': '每 100 万输出 tokens 的价格，越高越靠前；条形越长表示越贵。',
   'metric.release.tab': '最新',
   'metric.release.title': '最新发布',
   'metric.release.sub': '按 models.dev 记录的首次发布日期排序，越新越靠前。',
@@ -572,7 +572,7 @@ const en: Record<MessageKey, string> = {
     'For budget-sensitive, high-volume workloads; the numerator is the spec reference, not measured capability.',
   'about.read.4.title': 'Price ladder',
   'about.read.4.body':
-    'Ranked by blended price, cheapest first. Kept fully separate from the capability ranking.',
+    'Ranked by blended price, highest first. Kept fully separate from the capability ranking.',
   'about.read.5.title': 'Compare',
   'about.read.5.body':
     'Click + at the end of a row to add up to 4 models; set one as the reference.',
@@ -648,7 +648,7 @@ const en: Record<MessageKey, string> = {
   'metric.blend.tab': 'Price',
   'metric.blend.title': 'Price ladder',
   'metric.blend.sub':
-    'Ranked by blended price, (input × 3 + output) ÷ 4, cheapest first. Cost only — it never feeds the capability ranking.',
+    'Ranked by blended price, (input × 3 + output) ÷ 4, highest first. Cost only — it never feeds the capability ranking.',
   'metric.ctx.tab': 'Context',
   'metric.ctx.title': 'Context window ladder',
   'metric.ctx.sub':
@@ -660,10 +660,11 @@ const en: Record<MessageKey, string> = {
   'metric.priceIn.tab': 'Input price',
   'metric.priceIn.title': 'Input price ladder',
   'metric.priceIn.sub':
-    'Price per 1M input tokens, cheapest first; a longer bar means cheaper, free models on top.',
+    'Price per 1M input tokens, highest first; a longer bar means more expensive.',
   'metric.priceOut.tab': 'Output price',
   'metric.priceOut.title': 'Output price ladder',
-  'metric.priceOut.sub': 'Price per 1M output tokens, cheapest first; a longer bar means cheaper.',
+  'metric.priceOut.sub':
+    'Price per 1M output tokens, highest first; a longer bar means more expensive.',
   'metric.release.tab': 'Newest',
   'metric.release.title': 'Newest releases',
   'metric.release.sub': 'Sorted by the first release date recorded on models.dev, newest first.',

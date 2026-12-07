@@ -93,3 +93,22 @@ describe('model universe', () => {
     }
   });
 });
+
+describe('price ladders', () => {
+  it('ranks the highest price first', () => {
+    expect(METRICS.blend.dir).toBe(-1);
+    expect(METRICS.priceIn.dir).toBe(-1);
+    expect(METRICS.priceOut.dir).toBe(-1);
+  });
+
+  it('draws a longer bar for a more expensive model', () => {
+    const base = MODELS[0];
+    expect(METRICS.priceIn.bar({ ...base, costIn: 30 })).toBeGreaterThan(
+      METRICS.priceIn.bar({ ...base, costIn: 0.1 }),
+    );
+    expect(METRICS.priceOut.bar({ ...base, costOut: 180 })).toBeGreaterThan(
+      METRICS.priceOut.bar({ ...base, costOut: 0.1 }),
+    );
+    expect(METRICS.priceIn.bar({ ...base, costIn: 0 })).toBe(0);
+  });
+});

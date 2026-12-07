@@ -173,7 +173,7 @@ The remaining components are normalised to 0–100 and weighted:
 | Knowledge cutoff | 5.1% |
 | Provider ecosystem | 5.1% |
 
-Price has its own ladder, ranked by blended price with the cheapest first. Value =
+Price has its own ladder, ranked by blended price with the highest price first. Value =
 spec reference index ÷ blended price, where blended price = (input × 3 + output) ÷ 4.
 Value is a percentile rank inside the dataset; it is a reference view, not measured
 capability per dollar.
