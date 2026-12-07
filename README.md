@@ -2,14 +2,29 @@
 
 Open-source LLM leaderboard and comparison, built on [models.dev](https://models.dev) specs plus independent benchmark data. The Chinese name is **LLM 天梯榜**.
 
-> Specs and prices are useful, but they are not capability. LLM Rank keeps the **spec index** and **measured benchmark** layers separate, and shows `—` instead of inventing a score.
+> Measured benchmarks are the capability ladder; specs are not capability. LLM Rank ranks by real leaderboard scores, keeps the spec index as a reference, and hides models without measured data instead of inventing a score.
 
 Architecture decisions are recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
 
+## Data principles
+
+- **models.dev is the only model universe.** The ladder contains exactly the models in
+  the current models.dev snapshot. Leaderboards may attach scores to those models, but
+  they never add models.
+- **Old models never come back.** If models.dev no longer lists a model, it stays off the
+  ladder even when an arena or benchmark still has a score for it. No manual, backfilled
+  or leaderboard-only rows.
+- **No invented scores.** A missing benchmark is shown as `—` or omitted; it is never
+  filled with an estimate or a cross-scaffold average.
+- **Correctness over completeness.** The capability ladder uses one independently
+  measured source (LMArena Elo) and hides models without a score rather than ranking them
+  on a proxy.
+
 ## Features
 
-- **Ladder views** — spec index (T0–T5) and value (S–D), plus context, output, input price, output price, release date and provider coverage.
-- **Measured capability** — DeepSWE v1.1 has its own ladder; SWE-bench Verified, LMArena Elo, LiveBench 2.0 and BFCL V4 also appear in the detail drawer. LMArena is broken out by coding, math, hard prompts, instruction following, creative writing and Chinese; LiveBench and BFCL expose their suite breakdowns too. Scores are refreshed by source adapters where the source allows it.
+- **Capability ladder (home)** — LMArena Elo, the broadest independently measured text arena. Only models with an LMArena score are listed.
+- **Reference views** — spec index (T0–T5), value (S–D) and a separate price ladder, plus context, output, input price, output price, release date and provider coverage.
+- **Measured data** — DeepSWE v1.1, SWE-bench Verified, LiveBench 2.0 and BFCL V4 appear in the detail drawer as supporting evidence; each keeps its own scale and coverage. LMArena is broken out by coding, math, hard prompts, instruction following, creative writing and Chinese; LiveBench and BFCL expose their suite breakdowns too. Scores are refreshed by source adapters where the source allows it.
 - **Filters** — lab, blended price band, reasoning / tools / vision / open weights, measured-data-only, and keyword search.
 - **Compare up to 4 models** — radar profile, benchmark row, best-value highlighting and deltas against a reference model.
 - **Detail drawer** — score composition, specs, benchmark provenance, coverage count, modalities and capabilities.
@@ -67,13 +82,17 @@ The current snapshot contains **471 general-purpose models, 62 labs and 327 prov
 
 ### Benchmark coverage
 
-| Benchmark | Source | Status |
+| Benchmark | Source | Coverage |
 | --- | --- | --- |
-| DeepSWE v1.1 | Fireworks SII | top-10 snapshot |
-| SWE-bench Verified | SWE-bench (mini-SWE-agent) | adapter synced — v2.x, bash-only |
-| LMArena Elo | LMArena text arena | adapter synced — style control, overall + 6 categories |
-| LiveBench 2.0 | LiveBench | adapter synced — weighted suite mean + 7 suites |
-| BFCL V4 | Berkeley Function Calling Leaderboard | adapter synced — native FC scaffold only |
+| DeepSWE v1.1 | Fireworks SII | 10 models — top-10 snapshot |
+| SWE-bench Verified | SWE-bench (mini-SWE-agent) | 13 models — adapter synced, v2.x, bash-only |
+| LMArena Elo | LMArena text arena | 211 models — adapter synced, style control, overall + 6 categories |
+| LiveBench 2.0 | LiveBench | 42 models — adapter synced, weighted suite mean + 7 suites |
+| BFCL V4 | Berkeley Function Calling Leaderboard | 40 models — adapter synced, native FC scaffold only |
+
+Together they cover **227 of 474 models**, and no model has scores on all five
+benchmarks. LMArena covers 211 of those models; the other benchmarks are too sparse
+to share the main ranking and remain supporting evidence in the detail drawer.
 
 `src/data/benchmarks.json` stores definitions and scores keyed by canonical model id.
 LMArena category scores live in `breakdowns` under the same benchmark id.
@@ -105,31 +124,38 @@ DeepSWE scores are still a manually reviewed snapshot. To refresh them, update
 `src/data/benchmarks.json` directly; the scheduled workflow deliberately does not scrape
 the Fireworks page.
 
-### Why no single “capability score” yet
+### Why LMArena is the home ladder
 
-Benchmark coverage is sparse: only a few models appear on every leaderboard. Mixing a
-missing score into a composite index would silently punish models that have not been
-tested. Until coverage is broad enough, the ladder keeps the spec index separate and
-shows benchmark data as its own column, row and tab.
+We checked the broader aggregators. Artificial Analysis tracks around 715 models
+but publishes no public API or dataset for its index. llm-stats/ZeroEval exposes
+636 models and 800+ benchmarks under a permissive attribution licence, but almost
+all of those scores are self-reported — for example 266 of 269 GPQA entries and
+125 of 125 SWE-bench Verified entries — not independently measured.
+benchmark-radar is a metadata aggregator under CC BY-NC-SA, which is not compatible
+with this project's MIT redistribution. LMArena is the broadest public source whose
+scores are independently measured rather than vendor-reported, so the home ladder
+uses it alone. **Correctness over completeness: no data, no rank.**
 
 ## Scoring
 
-The spec index is a **selection aid derived from public metadata**, not a benchmark.
-Each component is normalised to 0–100 and weighted:
+The spec index is a **reference view derived from public metadata**, not the home
+ladder and not a benchmark.
+Price is deliberately excluded: vendors set it, so it says nothing about capability.
+The remaining components are normalised to 0–100 and weighted:
 
 | Component | Weight |
 | --- | ---: |
-| Context window | 24% |
-| Max output | 12% |
-| Price positioning | 22% |
-| Recency | 10% |
-| Capabilities (reasoning 10, tools 6, structured 4, vision 4) | 24% |
-| Knowledge cutoff | 4% |
-| Provider ecosystem | 4% |
+| Context window | 30.8% |
+| Max output | 15.4% |
+| Recency | 12.8% |
+| Capabilities (reasoning 12.8, tools 7.7, structured 5.1, vision 5.1) | 30.8% |
+| Knowledge cutoff | 5.1% |
+| Provider ecosystem | 5.1% |
 
-Price positioning uses a log scale and is only a proxy for model class; more expensive
-does not automatically mean better. Value = capability score ÷ blended price, where
-blended price = (input × 3 + output) ÷ 4. Value is a percentile rank inside the dataset.
+Price has its own ladder, ranked by blended price with the cheapest first. Value =
+spec reference index ÷ blended price, where blended price = (input × 3 + output) ÷ 4.
+Value is a percentile rank inside the dataset; it is a reference view, not measured
+capability per dollar.
 
 ## Data updates on GitHub Pages
 
@@ -198,8 +224,10 @@ models.dev, Fireworks, SWE-bench, LMArena or any model provider.
 
 ## 中文简介
 
-**LLM Rank / LLM 天梯榜** 是一个开源的大模型排行榜与对比工具。规格数据来自
-models.dev，实测能力单独接入 DeepSWE 等 benchmark，缺失数据不会伪造。
+**LLM Rank / LLM 天梯榜** 是一个开源的大模型排行榜与对比工具。首页按 LMArena Elo
+这一独立实测榜排序，只显示有分数的模型；其他实测榜作为详情页的补充证据，
+规格指数仅作参考，缺失数据不会伪造。模型库只包含 models.dev 当前收录的模型；
+旧模型即使仍有榜上分数，也不会被补入天梯。
 
 - `npm ci && python3 scripts/sync_models.py && npm run dev` 本地开发
 - `npm test` / `npm run lint` / `npm run test:py` 质量检查

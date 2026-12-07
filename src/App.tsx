@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { DATA, DEEPSWE_SCORES, LABS, MODELS, MODEL_BY_ID, hasBenchmark } from './data';
+import { DATA, LABS, MODELS, MODEL_BY_ID, benchmarkById, benchmarkScore, hasBenchmark } from './data';
 import type { Model } from './lib/types';
-import { METRICS, PRICE_BANDS, type MetricKey } from './lib/config';
+import {
+  METRICS,
+  PRICE_BANDS,
+  capabilityDefinition,
+  type MetricDefinition,
+  type MetricKey,
+} from './lib/config';
 import { browserLocale, compareLocale, localeLang } from './lib/i18n';
 import { useI18n } from './lib/locale-context';
 import { Header } from './components/Header';
@@ -17,7 +23,13 @@ const CAP_KEYS = ['reasoning', 'tool', 'vision', 'open'];
 
 function readHashState() {
   const params = new URLSearchParams(location.hash.replace(/^#/, ''));
-  const metric = params.get('m');
+  const rawMetric = params.get('m');
+  const metric: MetricKey =
+    rawMetric === 'deepswe'
+      ? 'capability'
+      : rawMetric && rawMetric in METRICS
+        ? (rawMetric as MetricKey)
+        : 'capability';
   const lab = params.get('lab');
   const price = params.get('p');
   const selected = (params.get('sel') || '')
@@ -30,7 +42,7 @@ function readHashState() {
   const ref = params.get('ref');
 
   return {
-    metric: (metric && metric in METRICS ? metric : 'score') as MetricKey,
+    metric,
     lab: lab && LABS[lab] ? lab : 'all',
     price: price && PRICE_BANDS[price] ? price : 'all',
     query: (params.get('q') || '').slice(0, 120),
@@ -47,8 +59,12 @@ function isTyping(target: EventTarget | null) {
   return ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable;
 }
 
-function sortRows(rows: Model[], metric: MetricKey, dir: 1 | -1, locale: string) {
-  const getValue = METRICS[metric].get;
+function sortRows(
+  rows: Model[],
+  getValue: (model: Model) => number | null,
+  dir: 1 | -1,
+  locale: string,
+) {
   return rows.sort((a, b) => {
     const av = getValue(a);
     const bv = getValue(b);
@@ -69,6 +85,7 @@ function sortRows(rows: Model[], metric: MetricKey, dir: 1 | -1, locale: string)
 
 interface FilterInput {
   metric: MetricKey;
+  benchmarkId: string | null;
   lab: string;
   price: string;
   caps: Set<string>;
@@ -77,8 +94,8 @@ interface FilterInput {
 }
 
 function matchesFilters(model: Model, filters: FilterInput): boolean {
-  const { metric, lab, price, caps, query, measuredOnly } = filters;
-  if (metric === 'deepswe' && DEEPSWE_SCORES[model.id] == null) return false;
+  const { benchmarkId, lab, price, caps, query, measuredOnly } = filters;
+  if (benchmarkId && benchmarkScore(model.id, benchmarkId) == null) return false;
   if (measuredOnly && !hasBenchmark(model.id)) return false;
   if (lab !== 'all' && model.lab !== lab) return false;
 
@@ -126,7 +143,12 @@ export default function App() {
   const searchRef = useRef<HTMLInputElement>(null);
   const toastTimer = useRef<number | undefined>(undefined);
 
-  const currentDir = dirOverride ?? METRICS[metric].dir;
+  const definition = useMemo<MetricDefinition>(
+    () => (metric === 'capability' ? capabilityDefinition() : METRICS[metric]),
+    [metric],
+  );
+  const currentDir = dirOverride ?? definition.dir;
+  const activeBenchmark = metric === 'capability' ? (definition.benchmarkId ?? null) : null;
 
   const selectedModels = useMemo(
     () => selected.map((id) => MODEL_BY_ID.get(id)).filter((model): model is Model => Boolean(model)),
@@ -135,17 +157,33 @@ export default function App() {
 
   const rows = useMemo(() => {
     const filtered = MODELS.filter((model) =>
-      matchesFilters(model, { metric, lab, price, caps, query, measuredOnly }),
+      matchesFilters(model, {
+        metric,
+        benchmarkId: activeBenchmark,
+        lab,
+        price,
+        caps,
+        query,
+        measuredOnly,
+      }),
     );
-    return sortRows(filtered, metric, currentDir, compareLocale(locale));
-  }, [caps, currentDir, lab, locale, measuredOnly, metric, price, query]);
+    return sortRows(filtered, definition.get, currentDir, compareLocale(locale));
+  }, [activeBenchmark, caps, currentDir, definition, lab, locale, measuredOnly, metric, price, query]);
 
   const measuredCount = useMemo(
     () =>
       MODELS.filter(
         (model) =>
           hasBenchmark(model.id) &&
-          matchesFilters(model, { metric, lab, price, caps, query, measuredOnly: false }),
+          matchesFilters(model, {
+            metric,
+            benchmarkId: null,
+            lab,
+            price,
+            caps,
+            query,
+            measuredOnly: false,
+          }),
       ).length,
     [caps, lab, metric, price, query],
   );
@@ -154,7 +192,7 @@ export default function App() {
 
   useEffect(() => {
     const params = new URLSearchParams();
-    if (metric !== 'score') params.set('m', metric);
+    if (metric !== 'capability') params.set('m', metric);
     if (lab !== 'all') params.set('lab', lab);
     if (query) params.set('q', query);
     if (price !== 'all') params.set('p', price);
@@ -268,14 +306,14 @@ export default function App() {
     setMeasuredOnly(false);
   };
 
-  const definition = METRICS[metric];
+  const benchmarkMeta = metric === 'capability' ? benchmarkById(definition.benchmarkId ?? '') : undefined;
   const legend =
-    metric === 'value'
-      ? t('app.legendValue')
-      : metric === 'score'
-        ? t('app.legendScore')
-        : metric === 'deepswe'
-          ? t('app.legendSwe')
+    metric === 'capability'
+      ? t('app.legendCapability')
+      : metric === 'value'
+        ? t('app.legendValue')
+        : metric === 'score'
+          ? t('app.legendScore')
           : t('app.legendPrice');
 
   return (
@@ -321,7 +359,7 @@ export default function App() {
         <section className="board" id="board">
           <div className="board-head">
             <div>
-              <h2>{t(definition.titleKey)}</h2>
+              <h2>{t(definition.titleKey, { benchmark: benchmarkMeta?.name ?? '' })}</h2>
               <p>{t(definition.subKey)}</p>
             </div>
             <div className="board-meta">
@@ -340,6 +378,7 @@ export default function App() {
           <Ladder
             rows={rows}
             metric={metric}
+            definition={definition}
             dir={currentDir}
             selected={selected}
             labs={LABS}
@@ -424,6 +463,7 @@ export default function App() {
       {detailModel && (
         <DetailDrawer
           model={detailModel}
+          benchmarkId={activeBenchmark ?? undefined}
           selected={selected.includes(detailModel.id)}
           onToggleSelect={toggleSelect}
           onClose={() => setDetailId(null)}

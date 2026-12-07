@@ -141,7 +141,7 @@ because the benchmark source needs review.
 
 **Decision:** Keep two layers:
 
-1. **Spec index** — derived from models.dev metadata: context, output, price, recency,
+1. **Spec index** — derived from models.dev metadata: context, output, recency,
    capability flags, knowledge cutoff, provider coverage.
 2. **Measured benchmark** — independent scores with source, date and methodology.
 
@@ -181,20 +181,18 @@ Rules:
 
 ## D8 — Scoring and value methodology
 
-**Decision:** The spec index uses fixed weights:
+**Decision:** The spec index uses fixed weights. Price is excluded (see D12):
 
 | Component | Weight |
 | --- | ---: |
-| Context window | 24% |
-| Max output | 12% |
-| Price positioning | 22% |
-| Recency | 10% |
-| Capabilities | 24% (reasoning 10, tools 6, structured 4, vision 4) |
-| Knowledge cutoff | 4% |
-| Provider ecosystem | 4% |
+| Context window | 30.8% |
+| Max output | 15.4% |
+| Recency | 12.8% |
+| Capabilities | 30.8% (reasoning 12.8, tools 7.7, structured 5.1, vision 5.1) |
+| Knowledge cutoff | 5.1% |
+| Provider ecosystem | 5.1% |
 
-Price positioning is a log-scaled proxy for model class, not a claim that expensive
-models are better. Value = capability score ÷ blended price, where blended price =
+Value = capability score ÷ blended price, where blended price =
 (input × 3 + output) ÷ 4. Value is a percentile rank inside the dataset. Free models use
 a $0.05 price floor to avoid division by zero.
 
@@ -252,6 +250,62 @@ unit test enforces key and placeholder parity between languages.
 
 **Revisit when:** a third locale or right-to-left language is added, copy volume outgrows
 a single dictionary, or pages need locale-specific routes for SEO.
+
+## D12 — Price is excluded from the capability index
+
+**Decision:** Price does not enter the spec index. The index keeps context, output,
+recency, capability flags, knowledge cutoff and provider ecosystem, with the old weights
+rescaled to 100. Price has its own ladder, ranked by blended price with the cheapest
+first. Value (capability score ÷ blended price) stays as a separate view: at equal
+capability the cheaper model ranks higher.
+
+**Why:** Vendors set prices, so a price term rewards positioning rather than capability —
+an expensive flagship could top the table on price alone. Keeping price in its own ladder
+makes the cost dimension explicit without contaminating the capability order.
+
+**Revisit when:** price becomes a reliable, comparable signal of capability (it is not),
+or the ladder needs a combined cost-efficiency view beyond the existing value percentile.
+
+## D13 — LMArena is the home capability ladder; spec index is reference
+
+**Decision:** The home view ranks by LMArena Elo only — the text arena of blind human
+preference. Only models with an LMArena score are listed. DeepSWE v1.1, SWE-bench
+Verified, LiveBench 2.0 and BFCL V4 stay in the model detail as supporting evidence;
+they are too sparse to share the main ranking. The spec index is a reference tab, not
+the default, and is labelled non-measured. No cross-benchmark composite is built.
+
+**Why:** We evaluated the broader aggregators. Artificial Analysis tracks around 715
+models but publishes no public API or dataset for its index. llm-stats/ZeroEval exposes
+636 models and 800+ benchmarks under a permissive attribution licence, but almost all
+of those scores are self-reported — 266 of 269 GPQA entries and 125 of 125 SWE-bench
+Verified entries — not independently measured. benchmark-radar is a metadata aggregator
+under CC BY-NC-SA, which is not compatible with MIT redistribution. LMArena is the
+broadest public source whose scores are independently measured. The other open
+benchmarks cover 10–42 models each, so mixing them into the main ladder would either
+drop most models or invent missing scores. Correctness over completeness: no data,
+no rank.
+
+**Revisit when:** an independently measured, openly licensed benchmark covers a large
+share of the ranked models; then it can join or replace LMArena as the home ladder.
+
+## D14 — The model universe is models.dev only; old models never re-enter
+
+**Decision:** The ladder only ever contains models listed in the current models.dev
+snapshot. Benchmark adapters may attach scores to those models, but they may not add
+models. A model that models.dev no longer lists is never reintroduced from LMArena or
+any other leaderboard, even when a score for it still exists. No manual or backfilled
+model rows.
+
+**Why:** LMArena's current snapshot has 427 text rows (392 base models), but only 211
+are in models.dev. The rest are older or untracked SKUs. Adding them would raise
+nominal coverage while showing `—` for price, context and capabilities, and would mix
+an open-ended historical arena into a current-model ladder. Keeping the universe to
+models.dev keeps identity, pricing and specs consistent across every view. The rule is
+enforced: benchmark scores for ids outside the snapshot fail `validate_data.py`, and a
+unit test asserts it.
+
+**Revisit when:** models.dev stops being the spec source, or the project intentionally
+ships a separate historical/archive ladder with its own catalogue.
 
 ## Revisit triggers
 

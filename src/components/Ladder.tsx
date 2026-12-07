@@ -2,10 +2,10 @@ import type { CSSProperties } from 'react';
 import type { LabMeta, Model } from '../lib/types';
 import {
   CAPS,
-  METRICS,
   SCORE_TIERS,
   VALUE_TIERS,
   tierForMetric,
+  type MetricDefinition,
   type MetricKey,
   type TierDefinition,
 } from '../lib/config';
@@ -17,6 +17,7 @@ import { Icon } from './Icon';
 interface LadderProps {
   rows: Model[];
   metric: MetricKey;
+  definition: MetricDefinition;
   dir: 1 | -1;
   selected: string[];
   labs: Record<string, LabMeta>;
@@ -67,6 +68,7 @@ function ModelRow({
   rank,
   tier,
   metric,
+  definition,
   labs,
   selected,
   onToggleSelect,
@@ -76,6 +78,7 @@ function ModelRow({
   rank: number;
   tier: TierDefinition | null;
   metric: MetricKey;
+  definition: MetricDefinition;
   labs: Record<string, LabMeta>;
   selected: boolean;
   onToggleSelect: (id: string) => void;
@@ -83,7 +86,6 @@ function ModelRow({
 }) {
   const { locale, t } = useI18n();
   const lab = labs[model.lab] ?? { name: model.lab, code: '?', color: '#94a3b8' };
-  const definition = METRICS[metric];
   const tierInfo = tier ?? tierForMetric(metric, model);
   const value = definition.get(model);
   const display = definition.format(value, model, locale);
@@ -144,7 +146,7 @@ function ModelRow({
               )}
               <span className="sub-provider-sep">·</span>
               <span className="sub-provider">{t('ladder.providerCount', { n: model.providers })}</span>
-              {deepswe != null && metric !== 'deepswe' && (
+              {deepswe != null && definition.benchmarkId !== 'deepswe-1.1' && (
                 <span className="tag bench" title={t('ladder.deepsweTitle')}>
                   DeepSWE {deepswe.toFixed(1)}
                 </span>
@@ -201,6 +203,7 @@ function ModelRow({
 export function Ladder({
   rows,
   metric,
+  definition,
   dir,
   selected,
   labs,
@@ -225,7 +228,6 @@ export function Ladder({
     );
   }
 
-  const definition = METRICS[metric];
   const tiered = Boolean(definition.tiered) && dir === -1;
 
   if (!tiered) {
@@ -238,6 +240,7 @@ export function Ladder({
             rank={index + 1}
             tier={null}
             metric={metric}
+            definition={definition}
             labs={labs}
             selected={selected.includes(model.id)}
             onToggleSelect={onToggleSelect}
@@ -271,6 +274,7 @@ export function Ladder({
               rank={starts[groupIndex] + modelIndex + 1}
               tier={group.tier}
               metric={metric}
+              definition={definition}
               labs={labs}
               selected={selected.includes(model.id)}
               onToggleSelect={onToggleSelect}

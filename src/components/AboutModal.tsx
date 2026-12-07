@@ -19,7 +19,10 @@ const READ_ITEMS: Array<[MessageKey, MessageKey]> = [
   ['about.read.2.title', 'about.read.2.body'],
   ['about.read.3.title', 'about.read.3.body'],
   ['about.read.4.title', 'about.read.4.body'],
+  ['about.read.5.title', 'about.read.5.body'],
 ];
+
+const MAX_WEIGHT = Math.max(...WEIGHTS.map(([, weight]) => weight));
 
 export function AboutModal({
   asOf,
@@ -90,32 +93,18 @@ export function AboutModal({
           </section>
 
           <section>
-            <h3>{t('about.indexTitle')}</h3>
-            <p>{t('about.indexBody')}</p>
-            <div className="weight-list">
-              {WEIGHTS.map(([labelKey, weight]) => (
-                <div className="weight-row" key={labelKey}>
-                  <span>{t(labelKey)}</span>
-                  <div className="weight-track">
-                    <i style={{ width: `${(weight / 24) * 100}%` }} />
-                  </div>
-                  <b>{weight}%</b>
-                </div>
-              ))}
-            </div>
-            <p className="fine-print">{t('about.indexFine')}</p>
-          </section>
-
-          <section>
             <h3>{t('about.benchTitle')}</h3>
             <p>{t('about.benchBody')}</p>
             <ul className="about-list">
               {BENCHMARKS.benchmarks.map((benchmark) => {
                 const descriptionKey = BENCHMARK_DESCRIPTIONS[benchmark.id];
+                const count = Object.values(BENCHMARKS.scores).filter(
+                  (scores) => typeof scores[benchmark.id] === 'number',
+                ).length;
                 return (
                   <li key={benchmark.id}>
-                    <b>{benchmark.name}</b> · {benchmark.source} ·{' '}
-                    {t(coverageKey(benchmark.coverage))}
+                    <b>{benchmark.name}</b> · {t('ladder.tierCount', { count })} ·{' '}
+                    {benchmark.source} · {t(coverageKey(benchmark.coverage))}
                     <br />
                     <span className="fine-print">
                       {descriptionKey ? t(descriptionKey) : benchmark.description}
@@ -125,6 +114,23 @@ export function AboutModal({
               })}
             </ul>
             <p className="fine-print">{t('about.benchFine')}</p>
+          </section>
+
+          <section>
+            <h3>{t('about.indexTitle')}</h3>
+            <p>{t('about.indexBody')}</p>
+            <div className="weight-list">
+              {WEIGHTS.map(([labelKey, weight]) => (
+                <div className="weight-row" key={labelKey}>
+                  <span>{t(labelKey)}</span>
+                  <div className="weight-track">
+                    <i style={{ width: `${(weight / MAX_WEIGHT) * 100}%` }} />
+                  </div>
+                  <b>{weight}%</b>
+                </div>
+              ))}
+            </div>
+            <p className="fine-print">{t('about.indexFine')}</p>
           </section>
 
           <section>

@@ -24,9 +24,9 @@ const zh = {
 
   'masthead.kicker': '公开大模型榜单',
   'masthead.title': '大模型天梯榜',
-  'masthead.ledeBefore': '把 {models} 个通用模型按 ',
+  'masthead.ledeBefore': '把 {models} 个通用模型按实测能力排序，规格来自 ',
   'masthead.ledeAfter':
-    ' 的公开规格与价格重新排序；DeepSWE 等独立实测单独标注，缺失数据不伪造。',
+    '；没有实测分数的模型不上能力榜，规格指数仅作参考。',
 
   'stat.aria': '数据概览',
   'stat.models': '收录模型',
@@ -91,8 +91,9 @@ const zh = {
   'ladder.resetFilters': '重置筛选',
 
   'app.skip': '跳到榜单',
+  'app.legendCapability': '实测 · 无数据不上榜',
   'app.legendValue': 'S–D · 性价比分位',
-  'app.legendScore': 'T0–T5 · 规格指数',
+  'app.legendScore': 'T0–T5 · 规格参考',
   'app.legendSwe': 'DeepSWE v1.1 · 实测',
   'app.legendPrice': 'USD / 1M tokens',
   'app.toastMax': '最多同时对比 4 个模型',
@@ -119,9 +120,9 @@ const zh = {
   'compare.note':
     '绿色 = 当前行最优；百分比为相对「参照模型」的差异。价格越低越优，上下文与输出越高越优。DeepSWE 仅覆盖部分模型，缺失显示 —。',
 
-  'compare.row.score': '规格指数',
+  'compare.row.score': '规格指数（参考）',
   'compare.row.deepswe': 'DeepSWE v1.1',
-  'compare.row.value': '性价比',
+  'compare.row.value': '规格性价比',
   'compare.row.ctx': '上下文',
   'compare.row.out': '最大输出',
   'compare.row.priceIn': '输入价 /M',
@@ -142,9 +143,9 @@ const zh = {
 
   'detail.close': '关闭详情',
   'detail.ga': '正式',
-  'detail.specIndex': '规格指数',
-  'detail.value': '性价比',
-  'detail.sectionParts': '指数构成',
+  'detail.specIndex': '规格指数（参考）',
+  'detail.value': '规格性价比',
+  'detail.sectionParts': '规格参考构成',
   'detail.sectionSpecs': '规格',
   'detail.sectionBench': '实测能力',
   'detail.benchCoverage': '{n} / {total} 项已收录',
@@ -159,7 +160,6 @@ const zh = {
 
   'part.ctx': '上下文',
   'part.out': '输出上限',
-  'part.price': '价格定位',
   'part.recency': '新近度',
   'part.caps': '能力标记',
   'part.knowledge': '知识截止',
@@ -184,32 +184,35 @@ const zh = {
     ' 的公开 API。原始条目按 canonical model 去重，只保留输出文本的通用对话模型；绘图、视频、语音、向量化、重排序、OCR、检测、审核等专用模型不进入天梯。',
   'about.sourceSnapshot':
     '当前快照：{asOf}，共 {models} 个模型、{labs} 家实验室、{providers} 个渠道。',
-  'about.indexTitle': '规格指数',
+  'about.indexTitle': '规格指数（参考）',
   'about.indexBody':
-    'models.dev 不提供跑分或 Elo。这里的“规格指数”不是实测能力，而是由公开规格推导的选型参考分。各分项先归一化到 0–100，再按权重相加：',
+    'models.dev 不提供跑分或 Elo。规格指数是由公开规格推导的参考值，不是实测能力，也不是首页主榜；它只在没有实测数据时用于粗略选型。价格不参与计算。各分项先归一化到 0–100，再按权重相加：',
   'about.indexFine':
-    '价格定位使用对数尺度，价格越高得分越高——它只是“模型档位”的代理信号，并不代表更贵一定更强。上下文、输出、新近度与知识截止同样使用对数或时间归一化。',
-  'about.benchTitle': '实测能力',
-  'about.benchBody': '实测能力独立于规格指数，避免 benchmark 覆盖不足时把缺失当 0 分。当前接入：',
+    '上下文、输出、新近度与知识截止使用对数或时间归一化。价格单独构成价格天梯，只反映成本，不进入任何能力或参考排名。',
+  'about.benchTitle': '实测能力（首页主榜）',
+  'about.benchBody':
+    '首页能力榜统一使用 LMArena Elo（文本竞技场的人类盲测偏好）。它是目前覆盖面最广、且独立测量的公开来源。DeepSWE、SWE-bench、LiveBench、BFCL 仍会出现在模型详情中作为补充证据，但不参与首页排名；没有 LMArena 分数的模型不上榜，缺失的分数绝不补零。',
   'about.benchFine':
-    'Benchmark 分数来自对应榜单的公开结果，按来源与日期标注；不同 scaffold、采样设置与题集版本不可直接比较。缺失分数时，未上榜的模型显示 “未收录”，尚未接入的榜单显示 “待同步”，都不会参与排名。',
-  'about.valueTitle': '性价比',
+    '实测分数来自对应榜单的公开结果，按来源与日期标注；不同 scaffold、采样设置与题集版本不可直接比较。原则是正确性优先于完整性：没有数据就没有排名。模型库只包含 models.dev 当前收录的模型，旧模型即使仍有榜上分数也不会被补入。',
+  'about.valueTitle': '性价比（规格参考）',
   'about.valueBody':
-    '性价比 = 能力分 ÷ 混合价，其中混合价 =（输入价 × 3 + 输出价）÷ 4，按 3:1 的输入/输出用量估算。性价比分是数据集内的百分位排名，最高为 100；×N 表示相对中位模型的倍数。免费模型按 $0.05 的地板价计算，避免除零。',
+    '性价比 = 规格指数（参考分）÷ 混合价，其中混合价 =（输入价 × 3 + 输出价）÷ 4，按 3:1 的输入/输出用量估算。它基于规格参考分，不是实测能力性价比。性价比分是数据集内的百分位排名，最高为 100；×N 表示相对中位模型的倍数。免费模型按 $0.05 的地板价计算，避免除零。',
   'about.updateTitle': '数据更新',
   'about.updateBefore':
     'GitHub Pages 是纯静态托管，数据更新通过 GitHub Actions 完成：定时或手动触发数据同步脚本，重新生成 ',
   'about.updateBetween': ' 与 ',
   'about.updateAfter': '，校验通过后重新构建并部署。同步失败时保留上一版数据，不发布半成品。',
   'about.readTitle': '怎么读',
-  'about.read.1.title': '规格指数',
-  'about.read.1.body': '快速找规格最全、定位最高的模型。',
-  'about.read.2.title': 'DeepSWE 能力榜',
-  'about.read.2.body': '只看有实测数据的模型，缺失显示 —。',
-  'about.read.3.title': '性价比天梯',
-  'about.read.3.body': '预算敏感、批量调用场景。',
-  'about.read.4.title': '比较',
-  'about.read.4.body': '点行尾的 + 加入清单，最多 4 个；可设参照模型。',
+  'about.read.1.title': '能力榜',
+  'about.read.1.body': '首页按 LMArena Elo 排序；只显示有 LMArena 分数的模型。',
+  'about.read.2.title': '规格参考',
+  'about.read.2.body': '没有实测数据时，用规格指数做粗略参考；它不是能力分。',
+  'about.read.3.title': '性价比（规格参考）',
+  'about.read.3.body': '预算敏感、批量调用场景；分子是规格参考分，不是实测能力。',
+  'about.read.4.title': '价格天梯',
+  'about.read.4.body': '只按混合价排序，越便宜越靠前；与能力排名完全分开。',
+  'about.read.5.title': '比较',
+  'about.read.5.body': '点行尾的 + 加入清单，最多 4 个；可设参照模型。',
   'about.updated': '数据更新',
   'about.visit': '查看 models.dev',
 
@@ -219,7 +222,6 @@ const zh = {
 
   'weight.ctx': '上下文',
   'weight.out': '输出上限',
-  'weight.price': '价格定位',
   'weight.recency': '新近度',
   'weight.caps': '能力标记',
   'weight.knowledge': '知识截止',
@@ -229,7 +231,7 @@ const zh = {
   'radar.score': '规格',
   'radar.ctx': '上下文',
   'radar.out': '输出',
-  'radar.value': '性价比',
+  'radar.value': '规格性价比',
   'radar.caps': '能力',
   'radar.eco': '生态',
 
@@ -245,15 +247,22 @@ const zh = {
   'tier.C.label': '均衡',
   'tier.D.label': '低性价比',
 
-  'metric.score.tab': '规格',
-  'metric.score.title': '规格指数',
-  'metric.score.sub': '规格指数：由上下文、输出、价格定位、能力与生态加权得出，是选型参考，不是实测能力。',
+  'metric.capability.tab': '能力',
+  'metric.capability.title': '{benchmark} 能力榜',
+  'metric.capability.sub': '只按该榜的实测分数排序，仅显示有分数的模型；没有数据就不上榜，缺失不补分。',
+  'metric.score.tab': '规格参考',
+  'metric.score.title': '规格指数（参考）',
+  'metric.score.sub': '由公开规格推导，不是实测能力，只作选型参考；价格不计入。',
   'metric.deepswe.tab': 'DeepSWE',
   'metric.deepswe.title': 'DeepSWE 能力榜',
   'metric.deepswe.sub': 'DeepSWE v1.1 长链路调试基准；当前为 top-10 快照，仅显示有分数的模型。',
   'metric.value.tab': '性价比',
-  'metric.value.title': '性价比天梯',
-  'metric.value.sub': '能力分 ÷ 混合价，按数据集内百分位排名；适合预算敏感的批量调用。',
+  'metric.value.title': '性价比（规格参考）',
+  'metric.value.sub': '规格参考分 ÷ 混合价，按数据集内百分位排名；不是实测能力性价比。',
+  'metric.blend.tab': '价格',
+  'metric.blend.title': '价格天梯',
+  'metric.blend.sub':
+    '按混合价（输入 × 3 + 输出）÷ 4 从低到高排序；只反映调用成本，不参与能力排名，也不代表能力。',
   'metric.ctx.tab': '上下文',
   'metric.ctx.title': '上下文长度榜',
   'metric.ctx.sub': '上下文窗口越大，一次能装下的文档、代码与对话越多。',
@@ -328,9 +337,9 @@ const en: Record<MessageKey, string> = {
   'masthead.kicker': 'OPEN LLM LEADERBOARD',
   'masthead.title': 'The LLM Ladder',
   'masthead.ledeBefore':
-    '{models} general-purpose models ranked by public specs and prices from ',
+    '{models} general-purpose models ranked by measured capability; specs come from ',
   'masthead.ledeAfter':
-    '; independent benchmarks such as DeepSWE are labelled separately, and missing data is never invented.',
+    '; models without measured scores stay off the capability ladder, and the spec index is reference only.',
 
   'stat.aria': 'Dataset overview',
   'stat.models': 'Models',
@@ -395,8 +404,9 @@ const en: Record<MessageKey, string> = {
   'ladder.resetFilters': 'Reset filters',
 
   'app.skip': 'Skip to ranking',
+  'app.legendCapability': 'Measured · unscored models hidden',
   'app.legendValue': 'S–D · value percentile',
-  'app.legendScore': 'T0–T5 · spec index',
+  'app.legendScore': 'T0–T5 · spec reference',
   'app.legendSwe': 'DeepSWE v1.1 · measured',
   'app.legendPrice': 'USD / 1M tokens',
   'app.toastMax': 'Compare up to 4 models at once',
@@ -423,9 +433,9 @@ const en: Record<MessageKey, string> = {
   'compare.note':
     'Green marks the best value in a row; percentages are deltas against the reference model. Lower price is better; higher context and output are better. DeepSWE covers only some models; missing values show —.',
 
-  'compare.row.score': 'Spec index',
+  'compare.row.score': 'Spec index (ref)',
   'compare.row.deepswe': 'DeepSWE v1.1',
-  'compare.row.value': 'Value',
+  'compare.row.value': 'Spec value',
   'compare.row.ctx': 'Context',
   'compare.row.out': 'Max output',
   'compare.row.priceIn': 'Input price /M',
@@ -446,9 +456,9 @@ const en: Record<MessageKey, string> = {
 
   'detail.close': 'Close details',
   'detail.ga': 'GA',
-  'detail.specIndex': 'Spec index',
-  'detail.value': 'Value',
-  'detail.sectionParts': 'Index composition',
+  'detail.specIndex': 'Spec index (ref)',
+  'detail.value': 'Spec value',
+  'detail.sectionParts': 'Spec reference composition',
   'detail.sectionSpecs': 'Specs',
   'detail.sectionBench': 'Measured capability',
   'detail.benchCoverage': '{n} / {total} covered',
@@ -463,7 +473,6 @@ const en: Record<MessageKey, string> = {
 
   'part.ctx': 'Context',
   'part.out': 'Max output',
-  'part.price': 'Price positioning',
   'part.recency': 'Recency',
   'part.caps': 'Capabilities',
   'part.knowledge': 'Knowledge cutoff',
@@ -489,19 +498,19 @@ const en: Record<MessageKey, string> = {
     '. Entries are deduplicated by canonical model; only general chat models that output text are kept. Image, video, audio, embedding, reranker, OCR, detection and moderation models are excluded.',
   'about.sourceSnapshot':
     'Current snapshot: {asOf} — {models} models, {labs} labs, {providers} providers.',
-  'about.indexTitle': 'Spec index',
+  'about.indexTitle': 'Spec index (reference)',
   'about.indexBody':
-    'models.dev publishes no benchmarks or Elo. The spec index is not a measured capability but a selection aid derived from public specs. Each component is normalized to 0–100, then weighted:',
+    'models.dev publishes no benchmarks or Elo. The spec index is a spec-derived reference, not measured capability and not the home ladder; use it only as a rough selection aid when no measured score exists. Price is not part of it. Each component is normalized to 0–100, then weighted:',
   'about.indexFine':
-    'Price positioning uses a log scale and scores higher prices higher — it is a proxy for model class, not a claim that expensive models are better. Context, output, recency and knowledge cutoff are normalized by log or time as well.',
-  'about.benchTitle': 'Measured capability',
+    'Context, output, recency and knowledge cutoff are normalized by log or time. Price has its own ladder: cost only, never part of the capability or reference ranking.',
+  'about.benchTitle': 'Measured capability (home ladder)',
   'about.benchBody':
-    'Measured capability is kept separate from the spec index, so sparse benchmark coverage is never scored as zero. Currently connected:',
+    'The home capability ladder uses LMArena Elo only — the text arena of blind human preference, the broadest independently measured public source we found. DeepSWE, SWE-bench, LiveBench and BFCL still appear in model details as supporting evidence, but they do not affect the home ranking. Models without an LMArena score are not listed, and missing scores are never filled with zero.',
   'about.benchFine':
-    'Benchmark scores are public results from the listed leaderboards, labelled with source and date. Different scaffolds, sampling settings and dataset versions are not directly comparable. A model without a score shows “Not covered”; a leaderboard not yet integrated shows “Pending sync”. Neither takes part in the ranking.',
-  'about.valueTitle': 'Value',
+    'Scores are public results from each leaderboard, labelled with source and date; different scaffolds, sampling settings and dataset versions are not directly comparable. Correctness comes before completeness: no data means no ranking. The model universe is exactly the current models.dev snapshot; a model that models.dev no longer lists is never re-added, even if a leaderboard still scores it.',
+  'about.valueTitle': 'Value (spec reference)',
   'about.valueBody':
-    'Value = capability score ÷ blended price, where blended price = (input × 3 + output) ÷ 4, assuming a 3:1 input/output usage mix. The value score is a percentile rank within the dataset, 100 at the top; ×N is the multiple over the median model. Free models use a $0.05 price floor to avoid division by zero.',
+    'Value = spec index (reference) ÷ blended price, where blended price = (input × 3 + output) ÷ 4, assuming a 3:1 input/output usage mix. It is based on the spec reference, not measured capability. The value score is a percentile rank within the dataset, 100 at the top; ×N is the multiple over the median model. Free models use a $0.05 price floor to avoid division by zero.',
   'about.updateTitle': 'Data updates',
   'about.updateBefore':
     'GitHub Pages is static hosting, so data updates run in GitHub Actions: a scheduled or manual sync regenerates ',
@@ -509,14 +518,20 @@ const en: Record<MessageKey, string> = {
   'about.updateAfter':
     ', validates them, then rebuilds and deploys. If a sync fails, the previous data stays live — no half-finished release.',
   'about.readTitle': 'How to read it',
-  'about.read.1.title': 'Spec index',
-  'about.read.1.body': 'Find the models with the fullest specs and the highest positioning.',
-  'about.read.2.title': 'DeepSWE capability ladder',
-  'about.read.2.body': 'Only models with measured results; missing values show —.',
-  'about.read.3.title': 'Value ladder',
-  'about.read.3.body': 'For budget-sensitive, high-volume workloads.',
-  'about.read.4.title': 'Compare',
+  'about.read.1.title': 'Capability ladder',
+  'about.read.1.body':
+    'The home view ranks by LMArena Elo; only models with an LMArena score are listed.',
+  'about.read.2.title': 'Spec reference',
+  'about.read.2.body':
+    'When there is no measured data, use the spec index as a rough reference; it is not a capability score.',
+  'about.read.3.title': 'Value (spec reference)',
+  'about.read.3.body':
+    'For budget-sensitive, high-volume workloads; the numerator is the spec reference, not measured capability.',
+  'about.read.4.title': 'Price ladder',
   'about.read.4.body':
+    'Ranked by blended price, cheapest first. Kept fully separate from the capability ranking.',
+  'about.read.5.title': 'Compare',
+  'about.read.5.body':
     'Click + at the end of a row to add up to 4 models; set one as the reference.',
   'about.updated': 'Data updated',
   'about.visit': 'Visit models.dev',
@@ -527,7 +542,6 @@ const en: Record<MessageKey, string> = {
 
   'weight.ctx': 'Context window',
   'weight.out': 'Max output',
-  'weight.price': 'Price positioning',
   'weight.recency': 'Recency',
   'weight.caps': 'Capabilities',
   'weight.knowledge': 'Knowledge cutoff',
@@ -537,7 +551,7 @@ const en: Record<MessageKey, string> = {
   'radar.score': 'Spec',
   'radar.ctx': 'Context',
   'radar.out': 'Output',
-  'radar.value': 'Value',
+  'radar.value': 'Spec value',
   'radar.caps': 'Capability',
   'radar.eco': 'Ecosystem',
 
@@ -553,18 +567,26 @@ const en: Record<MessageKey, string> = {
   'tier.C.label': 'Balanced',
   'tier.D.label': 'Low value',
 
-  'metric.score.tab': 'Spec',
-  'metric.score.title': 'Spec index',
+  'metric.capability.tab': 'Capability',
+  'metric.capability.title': '{benchmark} capability ladder',
+  'metric.capability.sub':
+    "Ranked only by this leaderboard's measured scores; models without a score are not listed and missing values are never filled in.",
+  'metric.score.tab': 'Spec (ref)',
+  'metric.score.title': 'Spec index (reference)',
   'metric.score.sub':
-    'Weighted blend of context, output, price positioning, capabilities and ecosystem; a selection aid, not a measured capability score.',
+    'Derived from public specs, not measured capability; reference only. Price is excluded.',
   'metric.deepswe.tab': 'DeepSWE',
   'metric.deepswe.title': 'DeepSWE capability ladder',
   'metric.deepswe.sub':
     'DeepSWE v1.1 long-horizon debugging benchmark; currently a top-10 snapshot, only scored models are shown.',
   'metric.value.tab': 'Value',
-  'metric.value.title': 'Value ladder',
+  'metric.value.title': 'Value (spec reference)',
   'metric.value.sub':
-    'Capability score ÷ blended price, ranked by percentile within the dataset; suited to budget-sensitive batch workloads.',
+    'Spec reference ÷ blended price, ranked by percentile within the dataset; not measured capability per dollar.',
+  'metric.blend.tab': 'Price',
+  'metric.blend.title': 'Price ladder',
+  'metric.blend.sub':
+    'Ranked by blended price, (input × 3 + output) ÷ 4, cheapest first. Cost only — it never feeds the capability ranking.',
   'metric.ctx.tab': 'Context',
   'metric.ctx.title': 'Context window ladder',
   'metric.ctx.sub':

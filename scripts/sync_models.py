@@ -176,6 +176,23 @@ def norm_name(name):
     return re.sub(r"[^a-z0-9]+", "", (name or "").lower())
 
 
+# Upstream sometimes points a distinct SKU at another model's canonical id.
+# Each correction is keyed by (bad canonical id, normalized listing name), so
+# listings that legitimately belong to the other model are left alone.
+CANONICAL_OVERRIDES = {
+    ("alibaba/qwen3.8-max-preview", "qwen38max"): "alibaba/qwen3.8-max",
+    ("xai/grok-code-fast-1", "grok41fastreasoning"): "xai/grok-4.1-fast-reasoning",
+}
+
+
+def resolve_canon(model):
+    canon = model.get("canonical_model_id")
+    if not canon:
+        return None
+    name_norm = norm_name(clean_name(model.get("name")))
+    return CANONICAL_OVERRIDES.get((canon, name_norm), canon)
+
+
 def clamp01(value):
     return max(0.0, min(1.0, value))
 
@@ -302,7 +319,7 @@ def main():
     owners = set()
     for pid, provider in data.items():
         for model in provider.get("models", {}).values():
-            canon = model.get("canonical_model_id") or ""
+            canon = resolve_canon(model) or ""
             if canon.startswith(pid + "/"):
                 owners.add(pid)
                 break
@@ -312,7 +329,7 @@ def main():
     providers_by_name = defaultdict(set)
     for pid, provider in data.items():
         for mid, model in provider.get("models", {}).items():
-            canon = model.get("canonical_model_id")
+            canon = resolve_canon(model)
             if canon:
                 providers_by_canon[canon].add(pid)
             providers_by_name[norm_name(clean_name(model.get("name")))].add(pid)
@@ -327,7 +344,7 @@ def main():
                 continue
             item = dict(model)
             item["_clean"] = clean_name(model.get("name"))
-            canon = model.get("canonical_model_id")
+            canon = resolve_canon(model)
             if canon:
                 groups[canon].append((pid, mid, item))
             elif pid in owners:
@@ -427,7 +444,6 @@ def main():
         score, parts = score_model(
             ctx=ctx,
             out=out,
-            blend=blend,
             release=release,
             reasoning=bool(model.get("reasoning")),
             tool=bool(model.get("tool_call")),
@@ -505,12 +521,12 @@ def main():
     records = list(by_id.values())
 
     # ---- value score (capability per dollar) --------------------------------
+    # The same price-free capability score is the numerator, so two models with
+    # equal capability rank by price alone: the cheaper one wins.
     perf_values = []
     for record in records:
-        perf = performance_score(record, as_of)
-        record["_perf"] = perf
         if record["blend"] is not None:
-            value_raw = perf / max(record["blend"], 0.05)
+            value_raw = record["score"] / max(record["blend"], 0.05)
             record["_valueRaw"] = value_raw
             perf_values.append(value_raw)
 
@@ -519,7 +535,6 @@ def main():
 
     for record in records:
         raw = record.pop("_valueRaw", None)
-        record.pop("_perf", None)
         if raw is None:
             record["value"] = 0.0
             record["valueX"] = None
@@ -583,14 +598,13 @@ def main():
         )
 
 
-def score_model(ctx, out, blend, release, reasoning, tool, structured, vision,
+def score_model(ctx, out, release, reasoning, tool, structured, vision,
                 knowledge, providers, as_of):
+    # Price is deliberately excluded: it is set by the vendor, so it says
+    # nothing about capability. The old weights outside price summed to 78;
+    # each component is rescaled so the remaining weights sum to 100.
     ctx_n = log_norm(ctx, 16000, 1050000)
     out_n = log_norm(out, 4000, 131072)
-    if blend is None:
-        price_n = 0.35  # neutral when a price is not published
-    else:
-        price_n = log_norm(max(blend, 0.01), 0.05, 100)
     rec_n = clamp01(
         (release - datetime.date(2024, 6, 1)).days
         / max(1, (as_of - datetime.date(2024, 6, 1)).days)
@@ -604,51 +618,23 @@ def score_model(ctx, out, blend, release, reasoning, tool, structured, vision,
     eco_n = clamp01(math.log10(max(providers, 1)) / math.log10(200))
 
     parts = {
-        "ctx": round(ctx_n * 0.24 * 100, 1),
-        "out": round(out_n * 0.12 * 100, 1),
-        "price": round(price_n * 0.22 * 100, 1),
-        "recency": round(rec_n * 0.10 * 100, 1),
+        "ctx": round(ctx_n * (24 / 78) * 100, 1),
+        "out": round(out_n * (12 / 78) * 100, 1),
+        "recency": round(rec_n * (10 / 78) * 100, 1),
         "caps": round(
-            (0.10 * reasoning + 0.06 * tool + 0.04 * structured + 0.04 * vision) * 100,
+            (
+                10 / 78 * reasoning
+                + 6 / 78 * tool
+                + 4 / 78 * structured
+                + 4 / 78 * vision
+            )
+            * 100,
             1,
         ),
-        "knowledge": round(know_n * 0.04 * 100, 1),
-        "ecosystem": round(eco_n * 0.04 * 100, 1),
+        "knowledge": round(know_n * (4 / 78) * 100, 1),
+        "ecosystem": round(eco_n * (4 / 78) * 100, 1),
     }
     return round(sum(parts.values()), 1), parts
-
-
-def performance_score(record, as_of):
-    """Capability-only score (no price) used for the value ratio."""
-    ctx_n = log_norm(record["ctx"], 16000, 1050000)
-    out_n = log_norm(record["out"], 4000, 131072)
-    release = parse_date(record["release"], datetime.date(2024, 1, 1))
-    rec_n = clamp01(
-        (release - datetime.date(2024, 6, 1)).days
-        / max(1, (as_of - datetime.date(2024, 6, 1)).days)
-    )
-    knowledge = parse_knowledge(record["knowledge"])
-    know_n = 0.0
-    if knowledge:
-        know_n = clamp01(
-            (knowledge - datetime.date(2024, 1, 1)).days
-            / max(1, (as_of - datetime.date(2024, 1, 1)).days)
-        )
-    eco_n = clamp01(math.log10(max(record["providers"], 1)) / math.log10(200))
-    cap_n = (
-        (1 if record["reasoning"] else 0)
-        + (1 if record["tool"] else 0)
-        + (1 if record["structured"] else 0)
-        + (1 if record["vision"] else 0)
-    ) / 4.0
-    return 100 * (
-        0.34 * ctx_n
-        + 0.22 * out_n
-        + 0.14 * rec_n
-        + 0.12 * cap_n
-        + 0.10 * know_n
-        + 0.08 * eco_n
-    )
 
 
 if __name__ == "__main__":

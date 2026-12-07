@@ -1,12 +1,13 @@
 import type { Model } from './types';
 import { translate, type Locale, type MessageKey } from './i18n';
-import { DEEPSWE_SCORES } from '../data';
-import { clamp01, fmtPrice, fmtTokens, fmtX, logNorm } from './format';
+import { benchmarkById, benchmarkScore } from '../data';
+import { clamp01, fmtBenchmark, fmtPrice, fmtTokens, fmtX, logNorm } from './format';
 
 export type MetricKey =
+  | 'capability'
   | 'score'
-  | 'deepswe'
   | 'value'
+  | 'blend'
   | 'ctx'
   | 'out'
   | 'priceIn'
@@ -27,7 +28,39 @@ export interface MetricDefinition {
   benchmarkId?: string;
 }
 
+/**
+ * The capability ladder uses one consistent, independently measured source:
+ * LMArena Elo. Other benchmarks stay in the detail drawer as supporting
+ * evidence; they are too sparse to share the main ranking.
+ */
+export const CAPABILITY_BENCHMARK = 'lmarena-elo';
+
+export function capabilityDefinition(): MetricDefinition {
+  const benchmark = benchmarkById(CAPABILITY_BENCHMARK);
+  if (!benchmark) {
+    throw new Error('benchmark definitions are missing');
+  }
+  return {
+    tabKey: 'metric.capability.tab',
+    titleKey: 'metric.capability.title',
+    subKey: 'metric.capability.sub',
+    get: (model) => benchmarkScore(model.id, benchmark.id),
+    format: (value) => fmtBenchmark(value, benchmark.unit),
+    bar: (model) => {
+      const value = benchmarkScore(model.id, benchmark.id);
+      if (value == null) return 0;
+      // Elo scores are compressed around 1400; percentages use 0–100.
+      return benchmark.unit === 'Elo'
+        ? clamp01((value - 1000) / 550)
+        : clamp01(value / 100);
+    },
+    dir: -1,
+    benchmarkId: benchmark.id,
+  };
+}
+
 export const METRICS: Record<MetricKey, MetricDefinition> = {
+  capability: capabilityDefinition(),
   score: {
     tabKey: 'metric.score.tab',
     titleKey: 'metric.score.title',
@@ -37,16 +70,6 @@ export const METRICS: Record<MetricKey, MetricDefinition> = {
     bar: (model) => model.score / 100,
     dir: -1,
     tiered: true,
-  },
-  deepswe: {
-    tabKey: 'metric.deepswe.tab',
-    titleKey: 'metric.deepswe.title',
-    subKey: 'metric.deepswe.sub',
-    get: (model) => DEEPSWE_SCORES[model.id] ?? null,
-    format: (value) => (value == null ? '—' : `${value.toFixed(1)}%`),
-    bar: (model) => (DEEPSWE_SCORES[model.id] ?? 0) / 100,
-    dir: -1,
-    benchmarkId: 'deepswe-1.1',
   },
   value: {
     tabKey: 'metric.value.tab',
@@ -58,6 +81,15 @@ export const METRICS: Record<MetricKey, MetricDefinition> = {
     dir: -1,
     tiered: true,
     extra: (model) => (model.valueX == null ? '' : `×${fmtX(model.valueX)}`),
+  },
+  blend: {
+    tabKey: 'metric.blend.tab',
+    titleKey: 'metric.blend.title',
+    subKey: 'metric.blend.sub',
+    get: (model) => model.blend,
+    format: (value, _model, locale) => fmtPrice(value, locale),
+    bar: (model) => (model.blend == null ? 0 : 1 - logNorm(model.blend, 0.02, 200)),
+    dir: 1,
   },
   ctx: {
     tabKey: 'metric.ctx.tab',
@@ -122,15 +154,16 @@ export const METRICS: Record<MetricKey, MetricDefinition> = {
 };
 
 export const METRIC_ORDER: MetricKey[] = [
-  'score',
-  'deepswe',
+  'capability',
   'value',
+  'blend',
   'ctx',
   'out',
   'priceIn',
   'priceOut',
   'release',
   'providers',
+  'score',
 ];
 
 export interface TierDefinition {
@@ -142,12 +175,12 @@ export interface TierDefinition {
 }
 
 export const SCORE_TIERS: TierDefinition[] = [
-  { id: 'T0', min: 88, labelKey: 'tier.T0.label', color: '#fbbf24', range: '≥ 88' },
-  { id: 'T1', min: 82, labelKey: 'tier.T1.label', color: '#a78bfa', range: '82 – 88' },
-  { id: 'T2', min: 74, labelKey: 'tier.T2.label', color: '#38bdf8', range: '74 – 82' },
-  { id: 'T3', min: 64, labelKey: 'tier.T3.label', color: '#34d399', range: '64 – 74' },
-  { id: 'T4', min: 50, labelKey: 'tier.T4.label', color: '#94a3b8', range: '50 – 64' },
-  { id: 'T5', min: 0, labelKey: 'tier.T5.label', color: '#64748b', range: '< 50' },
+  { id: 'T0', min: 95, labelKey: 'tier.T0.label', color: '#fbbf24', range: '≥ 95' },
+  { id: 'T1', min: 91, labelKey: 'tier.T1.label', color: '#a78bfa', range: '91 – 95' },
+  { id: 'T2', min: 84, labelKey: 'tier.T2.label', color: '#38bdf8', range: '84 – 91' },
+  { id: 'T3', min: 73, labelKey: 'tier.T3.label', color: '#34d399', range: '73 – 84' },
+  { id: 'T4', min: 57, labelKey: 'tier.T4.label', color: '#94a3b8', range: '57 – 73' },
+  { id: 'T5', min: 0, labelKey: 'tier.T5.label', color: '#64748b', range: '< 57' },
 ];
 
 export const VALUE_TIERS: TierDefinition[] = [
@@ -255,11 +288,10 @@ export const BENCHMARK_CATEGORIES: Record<string, BenchmarkCategory[]> = {
 };
 
 export const WEIGHTS: ReadonlyArray<readonly [MessageKey, number]> = [
-  ['weight.ctx', 24],
-  ['weight.out', 12],
-  ['weight.price', 22],
-  ['weight.recency', 10],
-  ['weight.caps', 24],
-  ['weight.knowledge', 4],
-  ['weight.ecosystem', 4],
+  ['weight.ctx', 30.8],
+  ['weight.out', 15.4],
+  ['weight.recency', 12.8],
+  ['weight.caps', 30.8],
+  ['weight.knowledge', 5.1],
+  ['weight.ecosystem', 5.1],
 ];

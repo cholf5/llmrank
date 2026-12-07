@@ -8,22 +8,23 @@ import { useI18n } from '../lib/locale-context';
 import { Icon } from './Icon';
 
 const PART_META: Array<[keyof Model['parts'], MessageKey, number]> = [
-  ['ctx', 'part.ctx', 24],
-  ['out', 'part.out', 12],
-  ['price', 'part.price', 22],
-  ['recency', 'part.recency', 10],
-  ['caps', 'part.caps', 24],
-  ['knowledge', 'part.knowledge', 4],
-  ['ecosystem', 'part.ecosystem', 4],
+  ['ctx', 'part.ctx', 30.8],
+  ['out', 'part.out', 15.4],
+  ['recency', 'part.recency', 12.8],
+  ['caps', 'part.caps', 30.8],
+  ['knowledge', 'part.knowledge', 5.1],
+  ['ecosystem', 'part.ecosystem', 5.1],
 ];
 
 export function DetailDrawer({
   model,
+  benchmarkId,
   selected,
   onToggleSelect,
   onClose,
 }: {
   model: Model;
+  benchmarkId?: string;
   selected: boolean;
   onToggleSelect: (id: string) => void;
   onClose: () => void;
@@ -33,6 +34,16 @@ export function DetailDrawer({
   const lab = LABS[model.lab] ?? { name: model.lab, code: '?', color: '#94a3b8' };
   const tier = tierForScore(model.score);
   const covered = benchmarkCoverage(model.id);
+  const activeBenchmark = benchmarkId
+    ? BENCHMARKS.benchmarks.find((benchmark) => benchmark.id === benchmarkId)
+    : undefined;
+  const measured = activeBenchmark ? benchmarkScore(model.id, activeBenchmark.id) : null;
+  const headlineValue =
+    measured != null && activeBenchmark
+      ? fmtBenchmark(measured, activeBenchmark.unit)
+      : model.score.toFixed(1);
+  const headlineLabel =
+    measured != null && activeBenchmark ? activeBenchmark.name : t('detail.specIndex');
   const path = String(model.path || model.id)
     .split('/')
     .map((segment) => encodeURIComponent(segment))
@@ -79,12 +90,14 @@ export function DetailDrawer({
 
         <div className="detail-scores">
           <div>
-            <div className="detail-score">{model.score.toFixed(1)}</div>
-            <div className="detail-score-label">{t('detail.specIndex')}</div>
+            <div className="detail-score">{headlineValue}</div>
+            <div className="detail-score-label">{headlineLabel}</div>
           </div>
-          <span className="detail-tier" style={{ '--tier': tier.color } as CSSProperties}>
-            {tier.id} · {t(tier.labelKey)}
-          </span>
+          {measured == null && (
+            <span className="detail-tier" style={{ '--tier': tier.color } as CSSProperties}>
+              {tier.id} · {t(tier.labelKey)}
+            </span>
+          )}
         </div>
         <p className="detail-quick">
           {t('detail.value')} <b>{model.value.toFixed(1)}</b>

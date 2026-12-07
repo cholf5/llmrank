@@ -7,7 +7,6 @@ export interface LabMeta {
 export interface ModelParts {
   ctx: number;
   out: number;
-  price: number;
   recency: number;
   caps: number;
   knowledge: number;
