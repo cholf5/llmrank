@@ -9,11 +9,11 @@ Architecture decisions are recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
 ## Features
 
 - **Ladder views** — spec index (T0–T5) and value (S–D), plus context, output, input price, output price, release date and provider coverage.
-- **Measured capability** — DeepSWE v1.1 has its own ladder; SWE-bench Verified and LMArena Elo also appear in the detail drawer. Scores are refreshed by source adapters where the source allows it.
-- **Filters** — lab, blended price band, reasoning / tools / vision / open weights, and keyword search.
+- **Measured capability** — DeepSWE v1.1 has its own ladder; SWE-bench Verified and LMArena Elo also appear in the detail drawer. LMArena is broken out by coding, math, hard prompts, instruction following, creative writing and Chinese. Scores are refreshed by source adapters where the source allows it.
+- **Filters** — lab, blended price band, reasoning / tools / vision / open weights, measured-data-only, and keyword search.
 - **Compare up to 4 models** — radar profile, benchmark row, best-value highlighting and deltas against a reference model.
-- **Detail drawer** — score composition, specs, benchmark provenance, modalities and capabilities.
-- **Shareable state** — metric, lab, query, price band, capability filters and selected models live in the URL hash.
+- **Detail drawer** — score composition, specs, benchmark provenance, coverage count, modalities and capabilities.
+- **Shareable state** — metric, lab, query, price band, capability filters, measured-only and selected models live in the URL hash.
 - **Bilingual UI** — defaults to the browser language (Chinese or English), with a header switch. `#lang=en` / `#lang=zh` overrides it for a link.
 - **Static by design** — no backend, no database, deployable to GitHub Pages or any static host.
 
@@ -69,9 +69,10 @@ The current snapshot contains **471 general-purpose models, 62 labs and 327 prov
 | --- | --- | --- |
 | DeepSWE v1.1 | Fireworks SII | top-10 snapshot |
 | SWE-bench Verified | SWE-bench (mini-SWE-agent) | adapter synced — v2.x, bash-only |
-| LMArena Elo | LMArena text arena | adapter synced — style control, overall |
+| LMArena Elo | LMArena text arena | adapter synced — style control, overall + 6 categories |
 
 `src/data/benchmarks.json` stores definitions and scores keyed by canonical model id.
+LMArena category scores live in `breakdowns` under the same benchmark id.
 `scripts/benchmark_aliases.json` maps leaderboard names to canonical ids. A score must
 carry its source and date; do not merge different scaffolds into one number.
 

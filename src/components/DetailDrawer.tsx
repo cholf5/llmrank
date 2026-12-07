@@ -1,8 +1,8 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import type { Model } from '../lib/types';
 import type { MessageKey } from '../lib/i18n';
-import { BENCHMARKS, LABS, benchmarkScore } from '../data';
-import { CAPS, tierForScore } from '../lib/config';
+import { BENCHMARKS, BENCHMARK_COUNT, LABS, benchmarkBreakdown, benchmarkCoverage, benchmarkScore } from '../data';
+import { CAPS, LMARENA_CATEGORIES, tierForScore } from '../lib/config';
 import { fmtBenchmark, fmtDateFull, fmtKnowledge, fmtPrice, fmtTokens, fmtX } from '../lib/format';
 import { useI18n } from '../lib/locale-context';
 import { Icon } from './Icon';
@@ -32,6 +32,7 @@ export function DetailDrawer({
   const closeRef = useRef<HTMLButtonElement>(null);
   const lab = LABS[model.lab] ?? { name: model.lab, code: '?', color: '#94a3b8' };
   const tier = tierForScore(model.score);
+  const covered = benchmarkCoverage(model.id);
   const path = String(model.path || model.id)
     .split('/')
     .map((segment) => encodeURIComponent(segment))
@@ -126,28 +127,56 @@ export function DetailDrawer({
         </div>
 
         <div className="detail-section">
-          <h3>{t('detail.sectionBench')}</h3>
+          <h3>
+            {t('detail.sectionBench')}
+            <span className="bench-coverage">
+              {t('detail.benchCoverage', { n: covered, total: BENCHMARK_COUNT })}
+            </span>
+          </h3>
           <div className="bench-list">
             {BENCHMARKS.benchmarks.map((benchmark) => {
               const value = benchmarkScore(model.id, benchmark.id);
               const state =
                 value == null ? (benchmark.coverage === 'pending' ? 'pending' : 'missing') : '';
+              const breakdown =
+                benchmark.id === 'lmarena-elo'
+                  ? benchmarkBreakdown(model.id, benchmark.id)
+                  : null;
               return (
-                <div className="bench-row" key={benchmark.id}>
-                  <div className="bench-main">
-                    <b>{benchmark.name}</b>
-                    <span>
-                      {benchmark.source}
-                      {benchmark.updated ? ` · ${benchmark.updated}` : ''}
-                    </span>
+                <div className="bench-item" key={benchmark.id}>
+                  <div className="bench-row">
+                    <div className="bench-main">
+                      <b>{benchmark.name}</b>
+                      <span>
+                        {benchmark.source}
+                        {benchmark.updated ? ` · ${benchmark.updated}` : ''}
+                      </span>
+                    </div>
+                    <div className={`bench-value ${state}`}>
+                      {value != null
+                        ? fmtBenchmark(value, benchmark.unit)
+                        : benchmark.coverage === 'pending'
+                          ? t('detail.benchPending')
+                          : t('detail.benchMissing')}
+                    </div>
                   </div>
-                  <div className={`bench-value ${state}`}>
-                    {value != null
-                      ? fmtBenchmark(value, benchmark.unit)
-                      : benchmark.coverage === 'pending'
-                        ? t('detail.benchPending')
-                        : t('detail.benchMissing')}
-                  </div>
+                  {value != null && breakdown && Object.keys(breakdown).length > 0 && (
+                    <div className="bench-breakdown">
+                      <span className="bench-breakdown-label">
+                        {t('detail.benchBreakdown')}
+                      </span>
+                      {LMARENA_CATEGORIES.map((category) => {
+                        const categoryValue = breakdown[category.id];
+                        if (categoryValue == null) return null;
+                        return (
+                          <span className="bench-cat" key={category.id}>
+                            <em>{t(category.labelKey)}</em>
+                            <b>{Math.round(categoryValue)}</b>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             })}

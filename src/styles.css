@@ -2732,6 +2732,19 @@ body.has-tray .toast {
   gap: 8px;
 }
 
+.bench-item {
+  display: grid;
+  gap: 6px;
+}
+
+.bench-coverage {
+  margin-left: 8px;
+  color: var(--muted-2);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 400;
+}
+
 .bench-row {
   display: flex;
   align-items: center;
@@ -2773,4 +2786,35 @@ body.has-tray .toast {
 .bench-value.missing {
   color: var(--muted-2);
   font-size: 10.5px;
+}
+
+.bench-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px 10px;
+  padding: 0 12px 2px;
+}
+
+.bench-breakdown-label {
+  color: var(--muted-2);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bench-cat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 10px;
+}
+.bench-cat em {
+  color: var(--muted-2);
+  font-style: normal;
+}
+.bench-cat b {
+  color: var(--text);
+  font-family: var(--mono);
+  font-weight: 500;
 }

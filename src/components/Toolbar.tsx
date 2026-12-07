@@ -17,6 +17,8 @@ interface ToolbarProps {
   onPrice: (value: string) => void;
   caps: Set<string>;
   onToggleCap: (key: string) => void;
+  measuredOnly: boolean;
+  onToggleMeasured: () => void;
   onClearFilters: () => void;
   searchRef: RefObject<HTMLInputElement | null>;
 }
@@ -34,6 +36,8 @@ export function Toolbar({
   onPrice,
   caps,
   onToggleCap,
+  measuredOnly,
+  onToggleMeasured,
   onClearFilters,
   searchRef,
 }: ToolbarProps) {
@@ -58,6 +62,7 @@ export function Toolbar({
     if (caps.has(cap.key)) activeBits.push(t(cap.labelKey));
   });
   if (caps.has('open')) activeBits.push(t('common.openWeights'));
+  if (measuredOnly) activeBits.push(t('toolbar.measuredOnly'));
 
   return (
     <section className="toolbar card" aria-label={t('toolbar.sectionAria')}>
@@ -170,6 +175,16 @@ export function Toolbar({
           >
             <Icon name="unlock" />
             {t('toolbar.openSource')}
+          </button>
+
+          <button
+            className="filter-chip"
+            type="button"
+            aria-pressed={measuredOnly}
+            onClick={onToggleMeasured}
+          >
+            <Icon name="chart" />
+            {t('toolbar.measuredOnly')}
           </button>
 
           <button

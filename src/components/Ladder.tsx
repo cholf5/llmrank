@@ -11,7 +11,7 @@ import {
 } from '../lib/config';
 import { fmtPrice, fmtTokens, pricePair } from '../lib/format';
 import { useI18n } from '../lib/locale-context';
-import { DEEPSWE_SCORES } from '../data';
+import { BENCHMARK_COUNT, DEEPSWE_SCORES, benchmarkCoverage } from '../data';
 import { Icon } from './Icon';
 
 interface LadderProps {
@@ -91,6 +91,7 @@ function ModelRow({
   const extra =
     definition.extra?.(model) ?? (metric === 'score' && !tier && tierInfo ? tierInfo.id : '');
   const deepswe = DEEPSWE_SCORES[model.id];
+  const coverage = benchmarkCoverage(model.id);
 
   return (
     <article
@@ -119,6 +120,14 @@ function ModelRow({
           {model.open && <span className="tag open">{t('ladder.openTag')}</span>}
           {model.status === 'beta' && <span className="tag beta">Beta</span>}
           {model.status === 'alpha' && <span className="tag beta">Alpha</span>}
+          {coverage > 0 && (
+            <span
+              className="tag bench"
+              title={t('ladder.measuredTitle', { n: coverage, total: BENCHMARK_COUNT })}
+            >
+              {t('ladder.measuredTag', { n: coverage, total: BENCHMARK_COUNT })}
+            </span>
+          )}
         </div>
         <div className="model-sub">
           <span className="lab-name" style={{ '--lab-text': lab.color } as CSSProperties}>

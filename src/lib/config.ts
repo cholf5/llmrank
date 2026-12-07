@@ -222,6 +222,20 @@ export const PRICE_BANDS: Record<string, MessageKey> = {
 
 export const COMPARE_COLORS = ['#38bdf8', '#a78bfa', '#fb7185', '#34d399'];
 
+export interface BenchmarkCategory {
+  id: string;
+  labelKey: MessageKey;
+}
+
+export const LMARENA_CATEGORIES: BenchmarkCategory[] = [
+  { id: 'coding', labelKey: 'bench.lmarena.cat.coding' },
+  { id: 'math', labelKey: 'bench.lmarena.cat.math' },
+  { id: 'hard_prompts', labelKey: 'bench.lmarena.cat.hard' },
+  { id: 'instruction_following', labelKey: 'bench.lmarena.cat.if' },
+  { id: 'creative_writing', labelKey: 'bench.lmarena.cat.creative' },
+  { id: 'chinese', labelKey: 'bench.lmarena.cat.chinese' },
+];
+
 export const WEIGHTS: ReadonlyArray<readonly [MessageKey, number]> = [
   ['weight.ctx', 24],
   ['weight.out', 12],

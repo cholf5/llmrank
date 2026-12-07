@@ -31,11 +31,11 @@ const zh = {
   'hero.badgeSpec': '规格指数',
   'hero.badgeSwe': 'DeepSWE 实测',
   'hero.badgeCompare': '并排对比',
-  'hero.championAria': '查看综合榜首 {name} 的详情',
+  'hero.championAria': '查看规格榜首 {name} 的详情',
   'hero.championAriaEmpty': '暂无榜首',
-  'hero.championTag': '综合榜首',
+  'hero.championTag': '规格榜首',
   'hero.championDesc': 'models.dev 收录的通用大模型。',
-  'hero.specIndex': '综合指数',
+  'hero.specIndex': '规格指数',
   'hero.context': '上下文',
   'hero.inputOutput': '输入 / 输出',
   'hero.providers': '渠道',
@@ -63,6 +63,7 @@ const zh = {
   'toolbar.allLabs': '全部实验室（{n}）',
   'toolbar.priceSr': '混合价格区间',
   'toolbar.openSource': '开源',
+  'toolbar.measuredOnly': '只看有实测',
   'toolbar.ascAria': '当前升序，点击切换为降序',
   'toolbar.descAria': '当前降序，点击切换为升序',
   'toolbar.filtered': '已筛选',
@@ -91,6 +92,8 @@ const zh = {
   'ladder.openTag': '开源',
   'ladder.providerCount': '{n} 个渠道',
   'ladder.deepsweTitle': 'DeepSWE v1.1：长链路调试基准',
+  'ladder.measuredTag': '实测 {n}/{total}',
+  'ladder.measuredTitle': '已收录 {n} / {total} 项实测基准',
   'ladder.context': '上下文',
   'ladder.pricePerM': '价格 /M',
   'ladder.providers': '渠道',
@@ -102,7 +105,7 @@ const zh = {
 
   'app.skip': '跳到榜单',
   'app.legendValue': 'S–D · 性价比分位',
-  'app.legendScore': 'T0–T5 · 综合指数',
+  'app.legendScore': 'T0–T5 · 规格指数',
   'app.legendSwe': 'DeepSWE v1.1 · 实测',
   'app.legendPrice': 'USD / 1M tokens',
   'app.toastMax': '最多同时对比 4 个模型',
@@ -129,7 +132,7 @@ const zh = {
   'compare.note':
     '绿色 = 当前行最优；百分比为相对「参照模型」的差异。价格越低越优，上下文与输出越高越优。DeepSWE 仅覆盖部分模型，缺失显示 —。',
 
-  'compare.row.score': '综合指数',
+  'compare.row.score': '规格指数',
   'compare.row.deepswe': 'DeepSWE v1.1',
   'compare.row.value': '性价比',
   'compare.row.ctx': '上下文',
@@ -152,11 +155,13 @@ const zh = {
 
   'detail.close': '关闭详情',
   'detail.ga': '正式',
-  'detail.specIndex': '综合指数',
+  'detail.specIndex': '规格指数',
   'detail.value': '性价比',
   'detail.sectionParts': '指数构成',
   'detail.sectionSpecs': '规格',
   'detail.sectionBench': '实测能力',
+  'detail.benchCoverage': '{n} / {total} 项已收录',
+  'detail.benchBreakdown': 'LMArena 分项',
   'detail.benchPending': '待同步',
   'detail.benchMissing': '未收录',
   'detail.benchNote':
@@ -194,7 +199,7 @@ const zh = {
     '当前快照：{asOf}，共 {models} 个模型、{labs} 家实验室、{providers} 个渠道。',
   'about.indexTitle': '规格指数',
   'about.indexBody':
-    'models.dev 不提供跑分或 Elo。这里的“综合指数”不是实测能力，而是由公开规格推导的选型参考分。各分项先归一化到 0–100，再按权重相加：',
+    'models.dev 不提供跑分或 Elo。这里的“规格指数”不是实测能力，而是由公开规格推导的选型参考分。各分项先归一化到 0–100，再按权重相加：',
   'about.indexFine':
     '价格定位使用对数尺度，价格越高得分越高——它只是“模型档位”的代理信号，并不代表更贵一定更强。上下文、输出、新近度与知识截止同样使用对数或时间归一化。',
   'about.benchTitle': '实测能力',
@@ -210,7 +215,7 @@ const zh = {
   'about.updateBetween': ' 与 ',
   'about.updateAfter': '，校验通过后重新构建并部署。同步失败时保留上一版数据，不发布半成品。',
   'about.readTitle': '怎么读',
-  'about.read.1.title': '综合天梯',
+  'about.read.1.title': '规格指数',
   'about.read.1.body': '快速找规格最全、定位最高的模型。',
   'about.read.2.title': 'DeepSWE 能力榜',
   'about.read.2.body': '只看有实测数据的模型，缺失显示 —。',
@@ -234,7 +239,7 @@ const zh = {
   'weight.ecosystem': '渠道生态',
 
   'radar.aria': '六维规格画像雷达图',
-  'radar.score': '综合',
+  'radar.score': '规格',
   'radar.ctx': '上下文',
   'radar.out': '输出',
   'radar.value': '性价比',
@@ -253,9 +258,9 @@ const zh = {
   'tier.C.label': '均衡',
   'tier.D.label': '低性价比',
 
-  'metric.score.tab': '综合',
-  'metric.score.title': '综合天梯',
-  'metric.score.sub': '综合规格指数：上下文、输出、价格定位、能力与生态的加权结果。',
+  'metric.score.tab': '规格',
+  'metric.score.title': '规格指数',
+  'metric.score.sub': '规格指数：由上下文、输出、价格定位、能力与生态加权得出，是选型参考，不是实测能力。',
   'metric.deepswe.tab': 'DeepSWE',
   'metric.deepswe.title': 'DeepSWE 能力榜',
   'metric.deepswe.sub': 'DeepSWE v1.1 长链路调试基准；当前为 top-10 快照，仅显示有分数的模型。',
@@ -288,6 +293,12 @@ const zh = {
     '500 个人工验证的 GitHub issue 修复任务，数据来自官方 leaderboards.json。采用 mini-SWE-agent 最新大版本（当前 v2.x）的 bash-only 结果；其他 scaffold 与 v1.x 不合并。',
   'bench.lmarena-elo.description':
     '人类盲测偏好分（Arena score / Bradley–Terry），数据来自 lmarena-ai/leaderboard-dataset。取自 text arena、style control、overall 类别；同一模型有多个推理档位时优先默认配置，其次 High/Thinking。',
+  'bench.lmarena.cat.coding': '编码',
+  'bench.lmarena.cat.math': '数学',
+  'bench.lmarena.cat.hard': '高难题',
+  'bench.lmarena.cat.if': '指令遵循',
+  'bench.lmarena.cat.creative': '创意写作',
+  'bench.lmarena.cat.chinese': '中文',
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -320,9 +331,9 @@ const en: Record<MessageKey, string> = {
   'hero.badgeSpec': 'Spec index',
   'hero.badgeSwe': 'DeepSWE measured',
   'hero.badgeCompare': 'Side-by-side compare',
-  'hero.championAria': 'View details for {name}, the overall leader',
+  'hero.championAria': 'View details for {name}, the spec leader',
   'hero.championAriaEmpty': 'No leader yet',
-  'hero.championTag': 'Overall leader',
+  'hero.championTag': 'Spec leader',
   'hero.championDesc': 'A general-purpose model listed on models.dev.',
   'hero.specIndex': 'Spec index',
   'hero.context': 'Context',
@@ -352,6 +363,7 @@ const en: Record<MessageKey, string> = {
   'toolbar.allLabs': 'All labs ({n})',
   'toolbar.priceSr': 'Blended price range',
   'toolbar.openSource': 'Open source',
+  'toolbar.measuredOnly': 'Measured only',
   'toolbar.ascAria': 'Sorted ascending — click for descending',
   'toolbar.descAria': 'Sorted descending — click for ascending',
   'toolbar.filtered': 'Filtered',
@@ -380,6 +392,8 @@ const en: Record<MessageKey, string> = {
   'ladder.openTag': 'Open',
   'ladder.providerCount': '{n} providers',
   'ladder.deepsweTitle': 'DeepSWE v1.1: long-horizon debugging benchmark',
+  'ladder.measuredTag': '{n}/{total} measured',
+  'ladder.measuredTitle': '{n} of {total} benchmarks covered',
   'ladder.context': 'Context',
   'ladder.pricePerM': 'Price /M',
   'ladder.providers': 'Providers',
@@ -446,6 +460,8 @@ const en: Record<MessageKey, string> = {
   'detail.sectionParts': 'Index composition',
   'detail.sectionSpecs': 'Specs',
   'detail.sectionBench': 'Measured capability',
+  'detail.benchCoverage': '{n} / {total} covered',
+  'detail.benchBreakdown': 'LMArena categories',
   'detail.benchPending': 'Pending sync',
   'detail.benchMissing': 'Not covered',
   'detail.benchNote':
@@ -484,7 +500,7 @@ const en: Record<MessageKey, string> = {
     'Current snapshot: {asOf} — {models} models, {labs} labs, {providers} providers.',
   'about.indexTitle': 'Spec index',
   'about.indexBody':
-    'models.dev publishes no benchmarks or Elo. The composite index is not a measured capability but a selection aid derived from public specs. Each component is normalized to 0–100, then weighted:',
+    'models.dev publishes no benchmarks or Elo. The spec index is not a measured capability but a selection aid derived from public specs. Each component is normalized to 0–100, then weighted:',
   'about.indexFine':
     'Price positioning uses a log scale and scores higher prices higher — it is a proxy for model class, not a claim that expensive models are better. Context, output, recency and knowledge cutoff are normalized by log or time as well.',
   'about.benchTitle': 'Measured capability',
@@ -502,7 +518,7 @@ const en: Record<MessageKey, string> = {
   'about.updateAfter':
     ', validates them, then rebuilds and deploys. If a sync fails, the previous data stays live — no half-finished release.',
   'about.readTitle': 'How to read it',
-  'about.read.1.title': 'Overall ladder',
+  'about.read.1.title': 'Spec index',
   'about.read.1.body': 'Find the models with the fullest specs and the highest positioning.',
   'about.read.2.title': 'DeepSWE capability ladder',
   'about.read.2.body': 'Only models with measured results; missing values show —.',
@@ -527,7 +543,7 @@ const en: Record<MessageKey, string> = {
   'weight.ecosystem': 'Provider ecosystem',
 
   'radar.aria': 'Six-axis spec profile radar chart',
-  'radar.score': 'Score',
+  'radar.score': 'Spec',
   'radar.ctx': 'Context',
   'radar.out': 'Output',
   'radar.value': 'Value',
@@ -546,10 +562,10 @@ const en: Record<MessageKey, string> = {
   'tier.C.label': 'Balanced',
   'tier.D.label': 'Low value',
 
-  'metric.score.tab': 'Score',
-  'metric.score.title': 'Overall ladder',
+  'metric.score.tab': 'Spec',
+  'metric.score.title': 'Spec index',
   'metric.score.sub':
-    'Weighted blend of context, output, price positioning, capabilities and ecosystem.',
+    'Weighted blend of context, output, price positioning, capabilities and ecosystem; a selection aid, not a measured capability score.',
   'metric.deepswe.tab': 'DeepSWE',
   'metric.deepswe.title': 'DeepSWE capability ladder',
   'metric.deepswe.sub':
@@ -587,6 +603,12 @@ const en: Record<MessageKey, string> = {
     '500 human-verified GitHub issue fixes from the official leaderboards.json. Uses the latest mini-SWE-agent major series (currently v2.x), bash-only; other scaffolds and v1.x are not merged.',
   'bench.lmarena-elo.description':
     'Human blind-preference score (Arena score / Bradley–Terry) from the lmarena-ai/leaderboard-dataset. text arena, style control, overall; when a model has several reasoning levels, the default configuration comes first, then High/Thinking.',
+  'bench.lmarena.cat.coding': 'Coding',
+  'bench.lmarena.cat.math': 'Math',
+  'bench.lmarena.cat.hard': 'Hard prompts',
+  'bench.lmarena.cat.if': 'Instruction following',
+  'bench.lmarena.cat.creative': 'Creative writing',
+  'bench.lmarena.cat.chinese': 'Chinese',
 };
 
 export const MESSAGES: Record<Locale, Record<MessageKey, string>> = { zh, en };

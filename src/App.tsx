@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { DATA, DEEPSWE_SCORES, LABS, MODELS, MODEL_BY_ID } from './data';
+import { DATA, DEEPSWE_SCORES, LABS, MODELS, MODEL_BY_ID, hasBenchmark } from './data';
 import type { Model } from './lib/types';
 import { METRICS, PRICE_BANDS, type MetricKey } from './lib/config';
 import { browserLocale, compareLocale, localeLang } from './lib/i18n';
@@ -36,6 +36,7 @@ function readHashState() {
     query: (params.get('q') || '').slice(0, 120),
     caps: new Set(caps),
     selected: Array.from(new Set(selected)).slice(0, 4),
+    measured: params.get('meas') === '1',
     refId: ref && selected.includes(ref) ? ref : selected[0] ?? null,
     compare: params.get('cmp') === '1',
   };
@@ -75,6 +76,7 @@ export default function App() {
   const [lab, setLab] = useState(initial.lab);
   const [price, setPrice] = useState(initial.price);
   const [caps, setCaps] = useState<Set<string>>(initial.caps);
+  const [measuredOnly, setMeasuredOnly] = useState(initial.measured);
   const [selected, setSelected] = useState<string[]>(initial.selected);
   const [refId, setRefId] = useState<string | null>(initial.refId);
   const [compareOpen, setCompareOpen] = useState(initial.compare && initial.selected.length >= 2);
@@ -101,6 +103,7 @@ export default function App() {
     const lowerQuery = query.trim().toLowerCase();
     const filtered = MODELS.filter((model) => {
       if (metric === 'deepswe' && DEEPSWE_SCORES[model.id] == null) return false;
+      if (measuredOnly && !hasBenchmark(model.id)) return false;
       if (lab !== 'all' && model.lab !== lab) return false;
 
       if (lowerQuery) {
@@ -127,7 +130,7 @@ export default function App() {
     });
 
     return sortRows(filtered, metric, currentDir, compareLocale(locale));
-  }, [caps, currentDir, lab, locale, metric, price, query]);
+  }, [caps, currentDir, lab, locale, measuredOnly, metric, price, query]);
 
   const detailModel = detailId ? MODEL_BY_ID.get(detailId) : undefined;
 
@@ -138,6 +141,7 @@ export default function App() {
     if (query) params.set('q', query);
     if (price !== 'all') params.set('p', price);
     if (caps.size) params.set('caps', Array.from(caps).join(','));
+    if (measuredOnly) params.set('meas', '1');
     if (selected.length) params.set('sel', selected.join(','));
     if (refId) params.set('ref', refId);
     if (compareOpen) params.set('cmp', '1');
@@ -147,7 +151,7 @@ export default function App() {
     } catch {
       // file:// in some browsers refuses replaceState; the app still works.
     }
-  }, [caps, compareOpen, lab, locale, metric, price, query, refId, selected]);
+  }, [caps, compareOpen, lab, locale, measuredOnly, metric, price, query, refId, selected]);
 
   useEffect(() => {
     document.documentElement.lang = localeLang(locale);
@@ -242,6 +246,7 @@ export default function App() {
     setLab('all');
     setPrice('all');
     setCaps(new Set());
+    setMeasuredOnly(false);
   };
 
   const definition = METRICS[metric];
@@ -295,6 +300,8 @@ export default function App() {
             })
           }
           onClearFilters={clearFilters}
+          measuredOnly={measuredOnly}
+          onToggleMeasured={() => setMeasuredOnly((value) => !value)}
           searchRef={searchRef}
         />
 
