@@ -143,14 +143,27 @@ function releaseTime(release: string | null | undefined): number | null {
   return Number.isFinite(time) ? time : null;
 }
 
-// The recency bar starts where the ladder's coverage starts. Its end is the
-// newest release in the current snapshot, so the scale follows the data rather
-// than expiring on a hard-coded date.
-const RELEASE_WINDOW_START = Date.parse('2024-06-01T00:00:00');
-const RELEASE_WINDOW_END = DATA.models.reduce((latest, model) => {
-  const time = releaseTime(model.release);
-  return time != null && time > latest ? time : latest;
-}, RELEASE_WINDOW_START + 1);
+const RELEASE_BASE = Date.parse('2024-06-01T00:00:00');
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Recency window for the release bar: start at the earlier of 2024-06-01 and
+ * the oldest release in the snapshot, end at the newest release. The end is
+ * always at least one day after the start, so the ratio never divides by zero.
+ */
+export function releaseWindow(models: Model[]): { start: number; end: number } {
+  let start = RELEASE_BASE;
+  let latest: number | null = null;
+  for (const model of models) {
+    const time = releaseTime(model.release);
+    if (time == null) continue;
+    if (time < start) start = time;
+    if (latest == null || time > latest) latest = time;
+  }
+  return { start, end: Math.max(latest ?? start, start + DAY_MS) };
+}
+
+const RELEASE_WINDOW = releaseWindow(DATA.models);
 
 export const METRICS: Record<MetricKey, MetricDefinition> = {
   agent: AGENT_VIEW_METRICS.overall,
@@ -231,7 +244,7 @@ export const METRICS: Record<MetricKey, MetricDefinition> = {
       const timestamp = releaseTime(model.release);
       if (timestamp == null) return 0;
       return clamp01(
-        (timestamp - RELEASE_WINDOW_START) / (RELEASE_WINDOW_END - RELEASE_WINDOW_START),
+        (timestamp - RELEASE_WINDOW.start) / (RELEASE_WINDOW.end - RELEASE_WINDOW.start),
       );
     },
     dir: -1,

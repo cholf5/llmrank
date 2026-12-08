@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ARENA_MODELS_BY_BENCHMARK, BENCHMARKS, DATA, MODELS, arenaEntryFor } from '../data';
+import type { Model } from './types';
 import {
   AGENT_BENCHMARK_ID,
   AGENT_VIEW_METRICS,
   CAPABILITY_BENCHMARK,
   METRICS,
   METRIC_ORDER,
+  releaseWindow,
 } from './config';
 
 function agentEntry(entryId: string) {
@@ -158,15 +160,48 @@ describe('value ladder', () => {
   });
 });
 
-describe('release ladder', () => {
-  it('scales its recency bar to the newest release in the snapshot', () => {
-    const latest = [...DATA.models]
-      .sort((a, b) => (a.release ?? '').localeCompare(b.release ?? ''))
-      .at(-1)!;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function releaseModel(release: string): Model {
+  return { ...MODELS[0], release };
+}
+
+describe('release window', () => {
+  it('is one day wide for an empty snapshot', () => {
+    const window = releaseWindow([]);
+    expect(window.end - window.start).toBe(DAY_MS);
+  });
+
+  it('starts at an old release and leaves its bar empty', () => {
+    const window = releaseWindow([releaseModel('2023-03-01')]);
+    expect(window.start).toBe(Date.parse('2023-03-01T00:00:00'));
+    expect(window.end).toBe(window.start + DAY_MS);
+    expect(METRICS.release.bar(releaseModel('2023-03-01'))).toBe(0);
+  });
+
+  it('ends at a release newer than the base date', () => {
+    const window = releaseWindow([releaseModel('2027-01-01')]);
+    expect(window.end).toBe(Date.parse('2027-01-01T00:00:00'));
+    expect(METRICS.release.bar(releaseModel('2027-01-01'))).toBe(1);
+  });
+
+  it('keeps the end after the start for two equal dates', () => {
+    const window = releaseWindow([
+      releaseModel('2023-03-01'),
+      releaseModel('2023-03-01'),
+    ]);
+    expect(window.end).toBe(window.start + DAY_MS);
+  });
+
+  it('scales the current snapshot from its oldest to newest release', () => {
+    const sorted = [...DATA.models].sort((a, b) =>
+      (a.release ?? '').localeCompare(b.release ?? ''),
+    );
+    const oldest = sorted[0];
+    const latest = sorted[sorted.length - 1];
+    expect(oldest.release).toBeTruthy();
     expect(latest.release).toBeTruthy();
+    expect(METRICS.release.bar(oldest)).toBe(0);
     expect(METRICS.release.bar(latest)).toBe(1);
-    const oldest = DATA.models.find((model) => model.release === '2023-03-01');
-    expect(oldest).toBeDefined();
-    expect(METRICS.release.bar(oldest!)).toBe(0);
   });
 });
