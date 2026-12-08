@@ -36,8 +36,36 @@ class CatalogueStructureTests(unittest.TestCase):
     def test_top_level_must_be_an_object(self):
         self.assert_error([], "JSON object")
 
-    def test_provider_must_be_an_object(self):
-        self.assert_error({"p": 5}, "provider p is not an object")
+    def test_top_level_metadata_is_ignored(self):
+        data = {
+            "generated_at": "2026-01-01",
+            "p": provider({"m": {"name": "M"}}),
+        }
+        with mock.patch.object(sm, "MIN_PROVIDERS", 1), mock.patch.object(
+            sm, "MIN_RAW_MODELS", 1
+        ):
+            self.assertEqual(sm.validate_catalog(data), [])
+
+    def test_metadata_only_catalogue_is_too_small(self):
+        errors = sm.validate_catalog({"generated_at": "2026-01-01"})
+        self.assertTrue(any("providers" in error for error in errors))
+        self.assertTrue(any("raw models" in error for error in errors))
+
+    def test_limit_extra_keys_are_ignored(self):
+        data = {
+            "p": provider(
+                {
+                    "m": {
+                        "name": "M",
+                        "limit": {"context": 1000, "output": 100, "notes": "vendor"},
+                    }
+                }
+            )
+        }
+        with mock.patch.object(sm, "MIN_PROVIDERS", 1), mock.patch.object(
+            sm, "MIN_RAW_MODELS", 1
+        ):
+            self.assertEqual(sm.validate_catalog(data), [])
 
     def test_provider_models_must_be_an_object(self):
         self.assert_error({"p": {"models": []}}, "no models object")
@@ -345,6 +373,38 @@ class NumericMainTests(unittest.TestCase):
         code, exists = self.run_main({"cost": {"input": "0.1", "output": 1}})
         self.assertEqual(code, 1)
         self.assertFalse(exists)
+
+    def test_top_level_metadata_is_skipped_by_the_transform(self):
+        model = {
+            "name": "M",
+            "canonical_model_id": "p/m",
+            "modalities": {"input": ["text"], "output": ["text"]},
+            "limit": {"context": 1000, "output": 100},
+        }
+        catalog = {"generated_at": "2026-01-01", "p": {"models": {"m": model}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "models.json")
+            with contextlib.ExitStack() as stack:
+                stack.enter_context(
+                    mock.patch.object(sm, "load_source", return_value=catalog)
+                )
+                stack.enter_context(mock.patch.object(sm, "OUT", out))
+                stack.enter_context(
+                    mock.patch.object(sm, "previous_model_count", return_value=None)
+                )
+                for name, value in (
+                    ("MIN_RAW_MODELS", 1),
+                    ("MIN_PROVIDERS", 1),
+                    ("MIN_MODELS_HARD", 1),
+                    ("MIN_MODELS_EXPECTED", 1),
+                ):
+                    stack.enter_context(mock.patch.object(sm, name, value))
+                code = sm.main([])
+            self.assertEqual(code, 0)
+            with open(out, encoding="utf-8") as fh:
+                payload = json.load(fh)
+        self.assertEqual(payload["counts"]["providers"], 1)
+        self.assertEqual(payload["models"][0]["id"], "p/m")
 
 
 class SnapshotGuardMainTests(unittest.TestCase):

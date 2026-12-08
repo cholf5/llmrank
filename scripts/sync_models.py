@@ -418,10 +418,13 @@ def validate_catalog(data):
 
     errors = []
     raw_models = 0
+    providers = 0
     for pid, provider in data.items():
         if not isinstance(provider, dict):
-            errors.append("provider %s is not an object" % pid)
+            # Top-level keys that are not provider objects are catalogue
+            # metadata (e.g. generated_at) and are not used by the transform.
             continue
+        providers += 1
         models = provider.get("models")
         if not isinstance(models, dict):
             errors.append("provider %s has no models object" % pid)
@@ -468,7 +471,10 @@ def validate_catalog(data):
                         )
             limit = model.get("limit")
             if isinstance(limit, dict):
-                for key, value in limit.items():
+                # Only the two keys the transform reads are checked; sources
+                # may add descriptive keys such as notes.
+                for key in ("context", "output"):
+                    value = limit.get(key)
                     if value is not None and (
                         isinstance(value, bool)
                         or not isinstance(value, (int, float))
@@ -477,9 +483,9 @@ def validate_catalog(data):
                             "model %s has a non-number limit.%s" % (label, key)
                         )
 
-    if len(data) < MIN_PROVIDERS:
+    if providers < MIN_PROVIDERS:
         errors.append(
-            "catalogue has %d providers, expected at least %d" % (len(data), MIN_PROVIDERS)
+            "catalogue has %d providers, expected at least %d" % (providers, MIN_PROVIDERS)
         )
     if raw_models < MIN_RAW_MODELS:
         errors.append(
@@ -697,10 +703,13 @@ def main(argv=None):
         for error in errors[:50]:
             print("  -", error)
         return 1
-    print("providers:", len(data))
+    provider_count = sum(1 for value in data.values() if isinstance(value, dict))
+    print("providers:", provider_count)
 
     owners = set()
     for pid, provider in data.items():
+        if not isinstance(provider, dict):
+            continue
         for model in provider.get("models", {}).values():
             canon = resolve_canon(model) or ""
             if canon.startswith(pid + "/"):
@@ -711,6 +720,8 @@ def main(argv=None):
     providers_by_canon = defaultdict(set)
     providers_by_name = defaultdict(set)
     for pid, provider in data.items():
+        if not isinstance(provider, dict):
+            continue
         for mid, model in provider.get("models", {}).items():
             canon = resolve_canon(model)
             if canon:
@@ -719,6 +730,8 @@ def main(argv=None):
 
     groups = defaultdict(list)
     for pid, provider in data.items():
+        if not isinstance(provider, dict):
+            continue
         for mid, model in provider.get("models", {}).items():
             modalities = model.get("modalities") or {}
             if "text" not in (modalities.get("output") or []):
@@ -1028,7 +1041,7 @@ def main(argv=None):
         "counts": {
             "models": len(records),
             "labs": len(all_labs),
-            "providers": len(data),
+            "providers": provider_count,
             "free": free_count,
             "open": open_count,
             "longestContext": longest,
