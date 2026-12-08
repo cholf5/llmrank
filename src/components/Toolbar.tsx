@@ -1,6 +1,7 @@
-import { useMemo, type CSSProperties, type RefObject } from 'react';
+import { useMemo, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
 import { LABS } from '../data';
 import { CAPS, METRICS, METRIC_ORDER, PRICE_BANDS, type MetricKey } from '../lib/config';
+import { nextTabIndex } from '../lib/tablist';
 import { useI18n } from '../lib/locale-context';
 import { Icon } from './Icon';
 
@@ -69,6 +70,15 @@ export function Toolbar({
   if (caps.has('open')) activeBits.push(t('common.openWeights'));
   if (measuredOnly) activeBits.push(t('toolbar.measuredOnly'));
 
+  const onMetricKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const next = nextTabIndex(METRIC_ORDER.indexOf(metric), event.key, METRIC_ORDER.length);
+    if (next == null) return;
+    event.preventDefault();
+    onMetric(METRIC_ORDER[next]);
+    const tabs = event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    tabs[next]?.focus();
+  };
+
   return (
     <section className="toolbar card" aria-label={t('toolbar.sectionAria')}>
       <div className="toolbar-top">
@@ -91,7 +101,12 @@ export function Toolbar({
           <kbd>/</kbd>
         </label>
 
-        <div className="metric-tabs" role="tablist" aria-label={t('toolbar.metricAria')}>
+        <div
+          className="metric-tabs"
+          role="tablist"
+          aria-label={t('toolbar.metricAria')}
+          onKeyDown={onMetricKeyDown}
+        >
           {METRIC_ORDER.map((key) => (
             <button
               key={key}
@@ -99,6 +114,7 @@ export function Toolbar({
               type="button"
               role="tab"
               aria-selected={metric === key}
+              aria-controls="board"
               tabIndex={metric === key ? 0 : -1}
               onClick={() => onMetric(key)}
             >
