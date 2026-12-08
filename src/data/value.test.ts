@@ -26,7 +26,9 @@ describe('value pool', () => {
       scores({ a: 1000, b: 1000 }),
     );
     expect(pool.ranks.get('a')!.value).toBeGreaterThan(pool.ranks.get('b')!.value);
-    expect(pool.ranks.get('b')!.valueX).toBe(0.5);
+    // raws are [500, 1000], so the median is 750: 1000/750 = 1.33, 500/750 = 0.67.
+    expect(pool.ranks.get('a')!.valueX).toBe(1.33);
+    expect(pool.ranks.get('b')!.valueX).toBe(0.67);
   });
 
   it('shares the midpoint when two models tie', () => {

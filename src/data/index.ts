@@ -60,7 +60,12 @@ export function valuePool(
     pool.push({ id: entry.id, raw: arena / entry.blend });
   }
   const raws = pool.map((entry) => entry.raw).sort((a, b) => a - b);
-  const median = raws.length ? raws[Math.floor(raws.length / 2)] : 0;
+  const mid = Math.floor(raws.length / 2);
+  const median = !raws.length
+    ? 0
+    : raws.length % 2
+      ? raws[mid]
+      : (raws[mid - 1] + raws[mid]) / 2;
   const ranks = new Map<string, ValueRank>();
   if (raws.length) {
     for (const entry of pool) ranks.set(entry.id, rankFor(entry.raw, raws, median));
