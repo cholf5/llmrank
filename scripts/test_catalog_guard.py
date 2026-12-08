@@ -61,6 +61,31 @@ class CatalogueStructureTests(unittest.TestCase):
     def test_empty_catalogue_is_too_small(self):
         self.assert_error({}, "raw models")
 
+    def test_canonical_model_id_must_be_a_string(self):
+        for bad in (123, {}):
+            self.assert_error(
+                {"p": provider({"m": {"name": "M", "canonical_model_id": bad}})},
+                "non-string canonical_model_id",
+            )
+
+    def test_reasoning_options_entries_must_be_typed(self):
+        self.assert_error(
+            {"p": provider({"m": {"name": "M", "reasoning_options": [1]}})},
+            "invalid reasoning_options entry",
+        )
+
+    def test_modalities_must_be_string_lists(self):
+        self.assert_error(
+            {"p": provider({"m": {"name": "M", "modalities": {"input": 5}}})},
+            "non-string-list modalities.input",
+        )
+
+    def test_limit_values_must_be_numbers(self):
+        self.assert_error(
+            {"p": provider({"m": {"name": "M", "limit": {"context": {}}}})},
+            "non-number limit.context",
+        )
+
     def test_null_optional_fields_are_accepted(self):
         data = {
             "p": provider(

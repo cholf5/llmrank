@@ -410,6 +410,40 @@ def validate_catalog(data):
             reasoning_options = model.get("reasoning_options")
             if reasoning_options is not None and not isinstance(reasoning_options, list):
                 errors.append("model %s has a non-list reasoning_options" % label)
+            canonical = model.get("canonical_model_id")
+            if canonical is not None and not isinstance(canonical, str):
+                errors.append("model %s has a non-string canonical_model_id" % label)
+            if isinstance(reasoning_options, list):
+                for option in reasoning_options:
+                    if not isinstance(option, dict) or not isinstance(
+                        option.get("type"), str
+                    ):
+                        errors.append(
+                            "model %s has an invalid reasoning_options entry" % label
+                        )
+                        break
+            modalities = model.get("modalities")
+            if isinstance(modalities, dict):
+                for key in ("input", "output"):
+                    value = modalities.get(key)
+                    if value is not None and (
+                        not isinstance(value, list)
+                        or not all(isinstance(item, str) for item in value)
+                    ):
+                        errors.append(
+                            "model %s has a non-string-list modalities.%s"
+                            % (label, key)
+                        )
+            limit = model.get("limit")
+            if isinstance(limit, dict):
+                for key, value in limit.items():
+                    if value is not None and (
+                        isinstance(value, bool)
+                        or not isinstance(value, (int, float))
+                    ):
+                        errors.append(
+                            "model %s has a non-number limit.%s" % (label, key)
+                        )
 
     if len(data) < MIN_PROVIDERS:
         errors.append(
