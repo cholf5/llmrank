@@ -926,4 +926,4 @@ def score_model(ctx, out, release, reasoning, tool, structured, vision,
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

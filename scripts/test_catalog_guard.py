@@ -169,5 +169,63 @@ class EnsureDataTests(unittest.TestCase):
         self.assertEqual(code, 0, stderr)
 
 
+class MainProcessTests(unittest.TestCase):
+    """The process exit code must follow main()'s return value."""
+
+    def make_tree(self, payload):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        os.makedirs(os.path.join(tmp, "scripts"))
+        shutil.copy(
+            os.path.join(SCRIPT_DIR, "sync_models.py"),
+            os.path.join(tmp, "scripts", "sync_models.py"),
+        )
+        api = os.path.join(tmp, "api.json")
+        with open(api, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh)
+        return tmp, api
+
+    def test_broken_catalogue_exits_one_without_output(self):
+        tmp, api = self.make_tree({"p": {"models": []}})
+        result = subprocess.run(
+            [sys.executable, os.path.join(tmp, "scripts", "sync_models.py"), api],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertFalse(os.path.exists(os.path.join(tmp, "src", "data", "models.json")))
+
+    def test_minimal_valid_catalogue_exits_zero(self):
+        tmp, api = self.make_tree(
+            {
+                "p": {
+                    "models": {
+                        "m": {
+                            "name": "Model M",
+                            "canonical_model_id": "p/m",
+                            "modalities": {"input": ["text"], "output": ["text"]},
+                            "limit": {"context": 1000, "output": 100},
+                        }
+                    }
+                }
+            }
+        )
+        runner = os.path.join(tmp, "runner.py")
+        with open(runner, "w", encoding="utf-8") as fh:
+            fh.write(
+                "import sys\n"
+                "sys.path.insert(0, %r)\n"
+                "import sync_models as sm\n"
+                "sm.MIN_RAW_MODELS = 1\n"
+                "sm.MIN_PROVIDERS = 1\n"
+                "sm.MIN_MODELS_HARD = 1\n"
+                "sm.MIN_MODELS_EXPECTED = 1\n"
+                "sys.exit(sm.main([%r]))\n" % (os.path.join(tmp, "scripts"), api)
+            )
+        result = subprocess.run([sys.executable, runner], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(os.path.exists(os.path.join(tmp, "src", "data", "models.json")))
+
+
 if __name__ == "__main__":
     unittest.main()
