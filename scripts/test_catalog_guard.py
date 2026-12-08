@@ -1,0 +1,173 @@
+# -*- coding: utf-8 -*-
+"""Guardrails for the generated model snapshot (catalogue + output size)."""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import sync_models as sm
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+NODE = shutil.which("node")
+
+
+def provider(models):
+    return {"models": models}
+
+
+class CatalogueStructureTests(unittest.TestCase):
+    def assert_error(self, data, needle):
+        errors = sm.validate_catalog(data)
+        self.assertTrue(errors, "expected at least one error")
+        self.assertTrue(
+            any(needle in error for error in errors),
+            "expected %r in %r" % (needle, errors),
+        )
+
+    def test_top_level_must_be_an_object(self):
+        self.assert_error([], "JSON object")
+
+    def test_provider_must_be_an_object(self):
+        self.assert_error({"p": 5}, "provider p is not an object")
+
+    def test_provider_models_must_be_an_object(self):
+        self.assert_error({"p": {"models": []}}, "no models object")
+
+    def test_model_must_be_an_object(self):
+        self.assert_error({"p": provider({"m": "x"})}, "model p/m is not an object")
+
+    def test_model_needs_a_name(self):
+        self.assert_error({"p": provider({"m": {"name": "  "}})}, "has no name")
+
+    def test_reasoning_options_must_be_a_list(self):
+        self.assert_error(
+            {"p": provider({"m": {"name": "M", "reasoning_options": {}}})},
+            "non-list reasoning_options",
+        )
+
+    def test_nested_objects_must_be_objects(self):
+        self.assert_error(
+            {"p": provider({"m": {"name": "M", "cost": []}})},
+            "non-object cost",
+        )
+
+    def test_empty_catalogue_is_too_small(self):
+        self.assert_error({}, "raw models")
+
+
+class SnapshotGuardTests(unittest.TestCase):
+    def test_relative_shrink_blocks_ten_percent_or_more(self):
+        with mock.patch.object(sm, "MIN_MODELS_EXPECTED", 1):
+            self.assertTrue(sm.expected_and_shrink_errors(89, 100))
+            self.assertEqual(sm.expected_and_shrink_errors(90, 100), [])
+
+    def test_expected_floor_blocks_small_snapshots(self):
+        errors = sm.snapshot_guard_errors(299, None)
+        self.assertTrue(any("expected floor" in error for error in errors))
+
+    def test_allow_shrink_skips_soft_floors(self):
+        with mock.patch.object(sm, "MIN_MODELS_HARD", 1):
+            self.assertEqual(
+                sm.snapshot_guard_errors(89, 100, allow_shrink=True), []
+            )
+
+    def test_allow_shrink_keeps_the_hard_floor(self):
+        errors = sm.snapshot_guard_errors(99, 100, allow_shrink=True)
+        self.assertTrue(any("hard floor" in error for error in errors))
+
+    def test_force_skips_every_size_check(self):
+        self.assertEqual(sm.snapshot_guard_errors(50, 100, force=True), [])
+
+    def test_previous_count_reads_models_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "models.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump({"models": [{"id": "a"}, {"id": "b"}]}, fh)
+            self.assertEqual(sm.previous_model_count(path), 2)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("{not json")
+            self.assertIsNone(sm.previous_model_count(path))
+            self.assertIsNone(sm.previous_model_count(os.path.join(tmp, "missing.json")))
+
+
+class MainCatalogueTests(unittest.TestCase):
+    def test_broken_catalogue_exits_nonzero_without_writing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "models.json")
+            with mock.patch.object(sm, "OUT", out), mock.patch.object(
+                sm, "load_source", return_value={"p": {"models": []}}
+            ):
+                self.assertEqual(sm.main([]), 1)
+            self.assertFalse(os.path.exists(out))
+
+
+@unittest.skipUnless(NODE, "node is required for ensure-data tests")
+class EnsureDataTests(unittest.TestCase):
+    script = os.path.join(SCRIPT_DIR, "ensure-data.mjs")
+
+    def run_script(self, payload):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = os.path.join(tmp, "src", "data")
+            os.makedirs(data_dir)
+            if payload is not None:
+                with open(os.path.join(data_dir, "models.json"), "w", encoding="utf-8") as fh:
+                    fh.write(payload if isinstance(payload, str) else json.dumps(payload))
+            result = subprocess.run(
+                [NODE, self.script],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+            )
+            return result.returncode, result.stderr
+
+    @staticmethod
+    def models(count):
+        return [{"id": "lab/model-%d" % i} for i in range(count)]
+
+    def test_missing_file_fails(self):
+        code, stderr = self.run_script(None)
+        self.assertEqual(code, 1)
+        self.assertIn("Missing src/data/models.json", stderr)
+
+    def test_invalid_json_fails(self):
+        code, stderr = self.run_script("{not json")
+        self.assertEqual(code, 1)
+        self.assertIn("not valid JSON", stderr)
+
+    def test_empty_models_fails(self):
+        code, stderr = self.run_script(
+            {"models": [], "counts": {"models": 0}, "labs": {}}
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("only 0 models", stderr)
+
+    def test_non_array_models_fails(self):
+        code, stderr = self.run_script(
+            {"models": {}, "counts": {"models": 0}, "labs": {}}
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("models must be an array", stderr)
+
+    def test_count_mismatch_fails(self):
+        code, stderr = self.run_script(
+            {"models": self.models(100), "counts": {"models": 99}, "labs": {}}
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("does not match", stderr)
+
+    def test_valid_snapshot_passes(self):
+        code, stderr = self.run_script(
+            {"models": self.models(100), "counts": {"models": 100}, "labs": {}}
+        )
+        self.assertEqual(code, 0, stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

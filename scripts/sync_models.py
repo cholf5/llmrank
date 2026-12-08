@@ -5,9 +5,13 @@ Usage:
     python scripts/sync_models.py                 # downloads https://models.dev/api.json
     python scripts/sync_models.py api.json        # uses a local snapshot
     python scripts/sync_models.py --as-of 2026-12-06
+    python scripts/sync_models.py --refresh       # ignore .cache/ and download again
+    python scripts/sync_models.py --allow-shrink  # accept a snapshot below 300 models
+    python scripts/sync_models.py --force         # accept any model count
 
 The output is JSON consumed by the React app at build time. The download is
-cached in .cache/api.json (gitignored).
+cached in .cache/api.json (gitignored). A structurally broken or suspiciously
+small catalogue is rejected before the previous snapshot is overwritten.
 """
 
 import datetime
@@ -29,6 +33,15 @@ API_URL = "https://models.dev/api.json"
 # models.dev rejects the default "Python-urllib/x.y" agent with HTTP 403.
 USER_AGENT = "llm-rank/0.1 (+https://github.com/cholf5/llmrank)"
 HTTP_TIMEOUT = 150
+
+# Snapshot guards. models.dev currently publishes ~9,900 catalogue rows and
+# ~470 usable models across ~327 providers; a much smaller payload means the
+# source returned an error page, a partial download, or the transform broke.
+MIN_MODELS_HARD = 100
+MIN_MODELS_EXPECTED = 300
+MIN_PROVIDERS = 200
+MIN_RAW_MODELS = 5000
+SHRINK_RATIO = 0.90
 
 # ---------------------------------------------------------------------------
 # Lab metadata (display name, monogram, accent colour)
@@ -355,8 +368,97 @@ def download(url):
     raise RuntimeError("could not download %s: %s" % (url, last_error))
 
 
-def load_source(argv):
-    args = argv[1:]
+def validate_catalog(data):
+    """Structural and volume checks for the raw models.dev catalogue.
+
+    A schema change or an HTML error page used to fail deep inside the
+    transform (or produce a near-empty snapshot). Reject it up front so the
+    previous models.json is left untouched.
+    """
+    if not isinstance(data, dict):
+        return ["catalogue must be a JSON object"]
+
+    errors = []
+    raw_models = 0
+    for pid, provider in data.items():
+        if not isinstance(provider, dict):
+            errors.append("provider %s is not an object" % pid)
+            continue
+        models = provider.get("models")
+        if not isinstance(models, dict):
+            errors.append("provider %s has no models object" % pid)
+            continue
+        for mid, model in models.items():
+            raw_models += 1
+            label = "%s/%s" % (pid, mid)
+            if not isinstance(model, dict):
+                errors.append("model %s is not an object" % label)
+                continue
+            name = model.get("name")
+            if not isinstance(name, str) or not name.strip():
+                errors.append("model %s has no name" % label)
+            for key in ("modalities", "limit", "cost"):
+                if key in model and not isinstance(model[key], dict):
+                    errors.append("model %s has a non-object %s" % (label, key))
+            if "reasoning_options" in model and not isinstance(
+                model["reasoning_options"], list
+            ):
+                errors.append("model %s has a non-list reasoning_options" % label)
+
+    if len(data) < MIN_PROVIDERS:
+        errors.append(
+            "catalogue has %d providers, expected at least %d" % (len(data), MIN_PROVIDERS)
+        )
+    if raw_models < MIN_RAW_MODELS:
+        errors.append(
+            "catalogue has %d raw models, expected at least %d"
+            % (raw_models, MIN_RAW_MODELS)
+        )
+    return errors
+
+
+def previous_model_count(path=OUT):
+    """Model count of the last written snapshot, or None when unavailable."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            payload = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    models = payload.get("models") if isinstance(payload, dict) else None
+    return len(models) if isinstance(models, list) else None
+
+
+def expected_and_shrink_errors(count, previous):
+    """Soft floors: a smaller-than-usual snapshot, or a sudden shrink."""
+    errors = []
+    if count < MIN_MODELS_EXPECTED:
+        errors.append(
+            "%d models produced, below the expected floor of %d" % (count, MIN_MODELS_EXPECTED)
+        )
+    if previous is not None and count < previous * SHRINK_RATIO:
+        errors.append(
+            "model count shrank from %d to %d, below %.0f%% of the previous snapshot"
+            % (previous, count, SHRINK_RATIO * 100)
+        )
+    return errors
+
+
+def snapshot_guard_errors(count, previous, force=False, allow_shrink=False):
+    """Size checks that run after dedupe and before models.json is written."""
+    if force:
+        return []
+    errors = []
+    if count < MIN_MODELS_HARD:
+        errors.append(
+            "only %d models produced, below the hard floor of %d"
+            % (count, MIN_MODELS_HARD)
+        )
+    if not allow_shrink:
+        errors.extend(expected_and_shrink_errors(count, previous))
+    return errors
+
+
+def load_source(args):
     path = None
     index = 0
     while index < len(args):
@@ -370,7 +472,7 @@ def load_source(argv):
         path = arg
         index += 1
     path = path or CACHE
-    if os.path.exists(path):
+    if "--refresh" not in args and os.path.exists(path):
         with open(path, encoding="utf-8") as fh:
             return json.load(fh)
     print("Downloading", API_URL, "...")
@@ -383,13 +485,22 @@ def load_source(argv):
     return json.loads(raw.decode("utf-8"))
 
 
-def main():
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
     as_of = datetime.date.today()
-    for i, arg in enumerate(sys.argv):
-        if arg == "--as-of" and i + 1 < len(sys.argv):
-            as_of = datetime.date.fromisoformat(sys.argv[i + 1])
+    for i, arg in enumerate(args):
+        if arg == "--as-of" and i + 1 < len(args):
+            as_of = datetime.date.fromisoformat(args[i + 1])
+    force = "--force" in args
+    allow_shrink = "--allow-shrink" in args
 
-    data = load_source(sys.argv)
+    data = load_source(args)
+    errors = validate_catalog(data)
+    if errors:
+        print("Catalogue validation failed; models.json was not written:")
+        for error in errors[:50]:
+            print("  -", error)
+        return 1
     print("providers:", len(data))
 
     owners = set()
@@ -654,6 +765,24 @@ def main():
             color = PALETTE[index % len(PALETTE)]
         labs[lab] = {"name": name, "code": code, "color": color}
         fallback_colors[lab] = color
+
+    # Output guards run after dedupe and before anything is written. --force
+    # overrides every size check; --allow-shrink only the soft floors.
+    previous = previous_model_count()
+    if force or allow_shrink:
+        flag = "--force" if force else "--allow-shrink"
+        print(
+            "WARNING: %s old=%s new=%d"
+            % (flag, previous if previous is not None else "unknown", len(records))
+        )
+    errors = snapshot_guard_errors(
+        len(records), previous, force=force, allow_shrink=allow_shrink
+    )
+    if errors:
+        print("Snapshot validation failed; models.json was not written:")
+        for error in errors:
+            print("  -", error)
+        return 1
 
     free_count = sum(1 for r in records if r["blend"] == 0)
     open_count = sum(1 for r in records if r["open"])
