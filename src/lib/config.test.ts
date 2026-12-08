@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA_MODELS_BY_BENCHMARK, BENCHMARKS, MODELS, arenaEntryFor } from '../data';
+import {
+  ARENA_MODELS_BY_BENCHMARK,
+  BENCHMARKS,
+  DATA,
+  MODELS,
+  arenaEntryFor,
+} from '../data';
 import type { Model } from './types';
 import {
   AGENT_BENCHMARK_ID,
@@ -230,5 +236,20 @@ describe('release window', () => {
     expect(METRICS.release.format(null, releaseModel('2026-13'), 'en')).toBe('—');
     expect(METRICS.release.format(null, releaseModel('2026-09'), 'en')).toBe('2026.09');
     expect(METRICS.release.format(null, releaseModel('2025'), 'en')).toBe('2025');
+  });
+
+  it('anchors the release bar to the real snapshot window', () => {
+    const dated = DATA.models.filter((model) => METRICS.release.get(model) != null);
+    expect(dated.length).toBeGreaterThan(0);
+    const newest = dated.reduce((best, model) =>
+      METRICS.release.get(model)! > METRICS.release.get(best)! ? model : best,
+    );
+    const oldest = dated.reduce((best, model) =>
+      METRICS.release.get(model)! < METRICS.release.get(best)! ? model : best,
+    );
+    expect(METRICS.release.bar(newest)).toBe(1);
+    if (METRICS.release.get(oldest)! < Date.parse('2024-06-01T00:00:00')) {
+      expect(METRICS.release.bar(oldest)).toBe(0);
+    }
   });
 });
