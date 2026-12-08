@@ -785,6 +785,35 @@ class PruneWriteOrderTests(unittest.TestCase):
         self.assertTrue(any("more than the 48 allowed" in error for error in errors))
         self.assertTrue(any("more than the 5 allowed" in error for error in errors))
 
+    def test_prune_does_not_mutate_the_loaded_objects(self):
+        models_file = {"models": [{"id": "keep/model"}]}
+        benchmarks = {
+            "asOf": "2026-12-07",
+            "notes": "note",
+            "benchmarks": [benchmark_definition("lmarena-agent")],
+            "scores": {
+                "keep/model": {"lmarena-agent": 1000.0},
+                "gone/1": {"lmarena-agent": 900.0},
+            },
+        }
+        aliases = {"lmarena-agent": {"Keep": "keep/model", "Gone": "gone/1"}}
+        before_benchmarks = copy.deepcopy(benchmarks)
+        before_aliases = copy.deepcopy(aliases)
+
+        def fake_load(path):
+            return {
+                sb.MODELS: models_file,
+                sb.BENCHMARKS: benchmarks,
+                sb.ALIASES: aliases,
+            }[path]
+
+        with mock.patch.object(sb, "load", side_effect=fake_load), mock.patch.object(
+            sb, "validate", return_value=[]
+        ), mock.patch.object(sb, "save"):
+            self.assertEqual(sb.main(["--prune"]), 0)
+        self.assertEqual(benchmarks, before_benchmarks)
+        self.assertEqual(aliases, before_aliases)
+
     def run_prune_refresh(self, results, extra=()):
         model_ids = ["keep/model"] + ["model-%d" % i for i in range(100)]
         models_file = {"models": [{"id": model_id} for model_id in model_ids]}
