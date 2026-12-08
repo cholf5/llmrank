@@ -590,12 +590,25 @@ def load_source(args):
             return json.load(fh, parse_constant=reject_json_constant)
     print("Downloading", API_URL, "...")
     raw = download(API_URL)
+    try:
+        payload = json.loads(raw.decode("utf-8"), parse_constant=reject_json_constant)
+    except ValueError as exc:
+        raise RuntimeError(
+            "downloaded catalogue is not valid JSON (%s); the cache was left untouched. "
+            "Pass --refresh to try again." % exc
+        ) from exc
     directory = os.path.dirname(path)
     if directory:
         os.makedirs(directory, exist_ok=True)
-    with open(path, "wb") as fh:
-        fh.write(raw)
-    return json.loads(raw.decode("utf-8"), parse_constant=reject_json_constant)
+    tmp = path + ".tmp"
+    try:
+        with open(tmp, "wb") as fh:
+            fh.write(raw)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    return payload
 
 
 def main(argv=None):

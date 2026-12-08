@@ -7,6 +7,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -97,6 +98,36 @@ class LoadSourceTests(unittest.TestCase):
 
     def test_valid_json_is_loaded(self):
         self.assertEqual(self.load_text('{"a": 1}'), {"a": 1})
+
+    def test_cached_catalogue_is_used_without_refresh(self):
+        with mock.patch.object(sm, "download") as download:
+            self.assertEqual(self.load_text('{"a": 1}'), {"a": 1})
+            download.assert_not_called()
+
+    def test_bad_download_does_not_poison_the_cache(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "api.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write('{"a": 1}')
+            with mock.patch.object(sm, "download", return_value=b'{"a": NaN}'):
+                with self.assertRaises(RuntimeError) as ctx:
+                    sm.load_source(["--refresh", path])
+            self.assertIn("--refresh", str(ctx.exception))
+            with open(path, encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), '{"a": 1}')
+            self.assertEqual(os.listdir(tmp), ["api.json"])
+
+    def test_refresh_download_replaces_the_cache(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "api.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write('{"a": 1}')
+            with mock.patch.object(sm, "download", return_value=b'{"a": 2}') as download:
+                self.assertEqual(sm.load_source(["--refresh", path]), {"a": 2})
+            download.assert_called_once()
+            with open(path, encoding="utf-8") as fh:
+                self.assertEqual(json.load(fh), {"a": 2})
+            self.assertEqual(os.listdir(tmp), ["api.json"])
 
 
 class AtomicWriteTests(unittest.TestCase):

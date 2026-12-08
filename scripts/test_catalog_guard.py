@@ -337,6 +337,22 @@ class SnapshotGuardMainTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertIn("WARNING: previous models.json", buffer.getvalue())
 
+    def test_main_writes_through_the_atomic_helper(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "models.json")
+            with contextlib.ExitStack() as stack:
+                stack.enter_context(
+                    mock.patch.object(sm, "load_source", return_value=self.catalogue)
+                )
+                stack.enter_context(mock.patch.object(sm, "OUT", out))
+                stack.enter_context(mock.patch.object(sm, "previous_model_count", return_value=None))
+                for patcher in self.patch_floors():
+                    stack.enter_context(patcher)
+                writer = stack.enter_context(mock.patch.object(sm, "write_json_atomic"))
+                code = sm.main([])
+        self.assertEqual(code, 0)
+        writer.assert_called_once()
+
 
 class MainProcessTests(unittest.TestCase):
     """The process exit code must follow main()'s return value."""
