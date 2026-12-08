@@ -768,6 +768,17 @@ class RefreshGuardTests(unittest.TestCase):
         self.assertEqual(save.call_count, 1)
         self.assertEqual(save.call_args_list[0].args[0], sb.BENCHMARKS)
 
+    def test_force_and_strict_together_override_the_guard_but_still_fail(self):
+        code, save = self.run_main(
+            force=True,
+            result=adapter_result(85, "lmarena-agent"),
+            strict=True,
+            dry_run=False,
+        )
+        self.assertEqual(code, 1)
+        self.assertEqual(save.call_count, 1)
+        self.assertEqual(save.call_args_list[0].args[0], sb.BENCHMARKS)
+
 
 class FallbackTests(unittest.TestCase):
     def test_livebench_reports_a_missing_bundle(self):
@@ -1081,6 +1092,12 @@ class HttpTextTests(unittest.TestCase):
 
     def test_falls_back_for_an_unknown_charset(self):
         self.assertEqual(self.call(b"\xffok", charset="x-unknown"), "�ok")
+
+    def test_falls_back_for_undecodable_bytes(self):
+        self.assertEqual(self.call(b"\xffok", charset="utf-8"), "�ok")
+
+    def test_ignores_an_invalid_content_length(self):
+        self.assertEqual(self.call(b"ok", length="abc"), "ok")
 
 
 class HttpHelperTests(unittest.TestCase):

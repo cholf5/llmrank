@@ -262,6 +262,14 @@ class SnapshotGuardTests(unittest.TestCase):
             self.assertIsNone(sm.previous_model_count(path))
             self.assertIsNone(sm.previous_model_count(os.path.join(tmp, "missing.json")))
 
+    def test_previous_count_defaults_to_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "models.json")
+            with open(out, "w", encoding="utf-8") as fh:
+                json.dump({"models": [{"id": "a"}, {"id": "b"}, {"id": "c"}]}, fh)
+            with mock.patch.object(sm, "OUT", out):
+                self.assertEqual(sm.previous_model_count(), 3)
+
 
 class MainCatalogueTests(unittest.TestCase):
     def test_broken_catalogue_exits_nonzero_without_writing(self):
