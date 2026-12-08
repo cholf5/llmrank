@@ -1,0 +1,55 @@
+import { useEffect, type RefObject } from 'react';
+
+/**
+ * Index Tab should move to inside a focus list. Wraps at both ends; invalid
+ * current indices restart from the first (or last, going backwards) element.
+ */
+export function nextFocusIndex(current: number, count: number, backwards = false): number {
+  if (count <= 0) return -1;
+  if (current < 0 || current >= count) return backwards ? count - 1 : 0;
+  return (current + (backwards ? -1 : 1) + count) % count;
+}
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
+  'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Keep Tab inside an open dialog, then restore focus to the element that opened
+ * it. The panel should also carry tabIndex={-1} as a fallback target.
+ */
+export function useFocusTrap(ref: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const container = ref.current;
+    if (!container) return undefined;
+    const previous =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const focusable = () =>
+      Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE));
+
+    if (!container.contains(document.activeElement)) {
+      (focusable()[0] ?? container).focus();
+    }
+
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const items = focusable();
+      if (items.length === 0) {
+        event.preventDefault();
+        container.focus();
+        return;
+      }
+      const current = items.indexOf(document.activeElement as HTMLElement);
+      const next = nextFocusIndex(current, items.length, event.shiftKey);
+      event.preventDefault();
+      items[next]?.focus();
+    };
+
+    document.addEventListener('keydown', handleKeyDown, true);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown, true);
+      previous?.focus();
+    };
+  }, [ref]);
+}

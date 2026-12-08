@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import type { Model } from '../lib/types';
 import type { MessageKey } from '../lib/i18n';
 import {
@@ -12,6 +12,7 @@ import {
 } from '../data';
 import { AGENT_VIEW_TITLE_KEYS, BENCHMARK_CATEGORIES, CAPS, tierForScore, type AgentView } from '../lib/config';
 import { fmtBenchmark, fmtDateFull, fmtKnowledge, fmtPrice, fmtTokens, fmtX } from '../lib/format';
+import { useFocusTrap } from '../lib/useFocusTrap';
 import { useI18n } from '../lib/locale-context';
 import { Icon } from './Icon';
 
@@ -40,7 +41,8 @@ export function DetailDrawer({
   onClose: () => void;
 }) {
   const { locale, t } = useI18n();
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(drawerRef);
   const lab = LABS[model.lab] ?? { name: model.lab, code: '?', color: '#94a3b8' };
   const tier = tierForScore(model.score);
   const covered = coverageFor(model);
@@ -69,10 +71,6 @@ export function DetailDrawer({
     .map((segment) => encodeURIComponent(segment))
     .join('/');
 
-  useEffect(() => {
-    closeRef.current?.focus();
-  }, []);
-
   const item = (label: string, value: string) => (
     <div className="detail-item">
       <span>{label}</span>
@@ -83,9 +81,15 @@ export function DetailDrawer({
   return (
     <div className="drawer-layer" role="presentation">
       <div className="modal-backdrop" onClick={onClose} />
-      <div className="drawer" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <div
+        ref={drawerRef}
+        className="drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="detailTitle"
+        tabIndex={-1}
+      >
         <button
-          ref={closeRef}
           className="icon-btn drawer-close"
           type="button"
           onClick={onClose}

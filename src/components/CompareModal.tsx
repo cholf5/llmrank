@@ -1,10 +1,11 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
 import type { Model } from '../lib/types';
 import type { MessageKey, Locale, Translator } from '../lib/i18n';
 import { breakdownFor, LABS, MODEL_BY_ID, scoreFor } from '../data';
 import { COMPARE_COLORS } from '../lib/config';
 import { compareKey } from '../lib/selection';
 import { fmtBenchmark, fmtDateFull, fmtKnowledge, fmtPrice, fmtTokens } from '../lib/format';
+import { useFocusTrap } from '../lib/useFocusTrap';
 import { useI18n } from '../lib/locale-context';
 import { Icon } from './Icon';
 import { Radar } from './Radar';
@@ -238,7 +239,8 @@ function deltaCell(row: Row, value: unknown, refValue: unknown, isRef: boolean) 
 
 export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: CompareModalProps) {
   const { locale, t } = useI18n();
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(panelRef);
   const seenKeys = new Set<string>();
   const models = selectedIds
     .map((id) => MODEL_BY_ID.get(id))
@@ -250,10 +252,6 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
       return true;
     });
 
-  useEffect(() => {
-    closeRef.current?.focus();
-  }, []);
-
   if (models.length < 2) return null;
 
   const ref = models.find((model) => model.id === refId) ?? models[0];
@@ -263,10 +261,12 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
     <div className="modal-layer" role="presentation">
       <div className="modal-backdrop" onClick={onClose} />
       <div
+        ref={panelRef}
         className="modal-panel compare-panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby="compareTitle"
+        tabIndex={-1}
         style={{ '--n': models.length } as CSSProperties}
       >
         <header className="modal-head">
@@ -275,7 +275,6 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
             <h2 id="compareTitle">{t('compare.title')}</h2>
           </div>
           <button
-            ref={closeRef}
             className="icon-btn close-btn"
             type="button"
             onClick={onClose}

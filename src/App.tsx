@@ -219,7 +219,21 @@ export default function App() {
   }, [selected.length]);
 
   useEffect(() => {
-    document.body.classList.toggle('modal-open', compareOpen || aboutOpen || Boolean(detailId));
+    const modalOpen = compareOpen || aboutOpen || Boolean(detailId);
+    document.body.classList.toggle('modal-open', modalOpen);
+    // Keep keyboard and assistive technology inside the dialog. Native inert
+    // also blocks pointer input; aria-hidden covers engines without inert.
+    for (const element of document.querySelectorAll(
+      '.skip-link, .site-header, main, .site-footer, .compare-tray',
+    )) {
+      if (modalOpen) {
+        element.setAttribute('inert', '');
+        element.setAttribute('aria-hidden', 'true');
+      } else {
+        element.removeAttribute('inert');
+        element.removeAttribute('aria-hidden');
+      }
+    }
   }, [aboutOpen, compareOpen, detailId]);
 
   useEffect(() => {

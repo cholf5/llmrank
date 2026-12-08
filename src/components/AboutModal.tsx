@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import type { Counts } from '../lib/types';
 import type { MessageKey } from '../lib/i18n';
 import { BENCHMARKS } from '../data';
 import { WEIGHTS } from '../lib/config';
+import { useFocusTrap } from '../lib/useFocusTrap';
 import { useI18n } from '../lib/locale-context';
 import { Icon } from './Icon';
 
@@ -35,11 +36,8 @@ export function AboutModal({
   onClose: () => void;
 }) {
   const { t } = useI18n();
-  const closeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    closeRef.current?.focus();
-  }, []);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(panelRef);
 
   const coverageKey = (coverage: string): MessageKey =>
     coverage === 'partial'
@@ -52,10 +50,12 @@ export function AboutModal({
     <div className="modal-layer" role="presentation">
       <div className="modal-backdrop" onClick={onClose} />
       <div
+        ref={panelRef}
         className="modal-panel about-panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby="aboutTitle"
+        tabIndex={-1}
       >
         <header className="modal-head">
           <div>
@@ -63,7 +63,6 @@ export function AboutModal({
             <h2 id="aboutTitle">{t('about.title')}</h2>
           </div>
           <button
-            ref={closeRef}
             className="icon-btn close-btn"
             type="button"
             onClick={onClose}
