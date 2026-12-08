@@ -1484,6 +1484,57 @@ body.has-tray {
   text-overflow: ellipsis;
 }
 
+.radar-ranks {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 9.5px;
+}
+.radar-ranks th,
+.radar-ranks td {
+  padding: 3px 2px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.radar-ranks thead th {
+  border-top: 0;
+  padding-bottom: 1px;
+}
+.radar-ranks thead th:first-child {
+  width: 36%;
+}
+.radar-ranks thead i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.radar-ranks th[scope='row'] {
+  width: 36%;
+  overflow: hidden;
+  color: var(--muted-2);
+  text-align: left;
+  text-overflow: ellipsis;
+}
+.radar-ranks td {
+  color: var(--muted);
+}
+.radar-ranks td.best {
+  color: #86efac;
+}
+@media (max-width: 420px) {
+  .radar-ranks {
+    font-size: 8.5px;
+  }
+  .radar-ranks thead th:first-child {
+    width: 32%;
+  }
+}
+
 .compare-table-wrap {
   overflow: auto;
   max-height: 62vh;

@@ -156,7 +156,7 @@ test('skip link keeps the hash, focuses the board and scrolls', async ({ page })
 test('comparison table exposes table semantics and the best marker', async ({ page }) => {
   await page.goto('/');
   const dialog = await openComparison(page);
-  const table = dialog.getByRole('table');
+  const table = dialog.getByRole('table', { name: 'Compare models' });
   await expect(table).toBeVisible();
   await expect(table.getByRole('columnheader')).toHaveCount(4);
 

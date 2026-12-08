@@ -8,7 +8,8 @@ import { fmtBenchmark, fmtDateFull, fmtKnowledge, fmtPrice, fmtTokens } from '..
 import { useFocusTrap } from '../lib/useFocusTrap';
 import { useI18n } from '../lib/locale-context';
 import { Icon } from './Icon';
-import { Radar } from './Radar';
+import { radarReadingFor } from '../lib/radar';
+import { Radar, RadarRanks } from './Radar';
 
 interface CompareModalProps {
   selectedIds: string[];
@@ -297,6 +298,7 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
             const lab = LABS[model.lab];
             const isRef = model.id === ref.id;
             const color = colors[index];
+            const agent = radarReadingFor(model, 'agent');
             return (
               <div
                 className={`compare-card ${isRef ? 'ref' : ''}`}
@@ -348,7 +350,12 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
                 </div>
                 <h3 title={model.name}>{model.name}</h3>
                 <div className="cc-score">
-                  {model.score.toFixed(1)} <small>{t('compare.index')}</small>
+                  {agent.rank == null ? '—' : `#${agent.rank}`}{' '}
+                  <small>
+                    {agent.rank == null
+                      ? t('compare.agentRankMissing')
+                      : t('compare.agentRank', { total: agent.total })}
+                  </small>
                 </div>
                 <div className="cc-actions">
                   <span className="cc-stat">
@@ -387,6 +394,7 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
                 </span>
               ))}
             </div>
+            <RadarRanks models={models} colors={colors} />
           </div>
 
           <div
