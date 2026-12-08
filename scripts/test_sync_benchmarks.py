@@ -695,6 +695,63 @@ class PruneWriteOrderTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(self.saved_paths(save), [sb.BENCHMARKS, sb.ALIASES])
 
+    def run_prune_refresh(self, results, extra=()):
+        model_ids = ["keep/model"] + ["model-%d" % i for i in range(100)]
+        models_file = {"models": [{"id": model_id} for model_id in model_ids]}
+        scores = {model_id: {"lmarena-agent": 1000.0} for model_id in model_ids}
+        for i in range(3):
+            scores["gone/%d" % i] = {"lmarena-agent": 900.0}
+        benchmarks = {
+            "asOf": "2026-12-07",
+            "notes": "note",
+            "benchmarks": [benchmark_definition("lmarena-agent")],
+            "scores": scores,
+        }
+        aliases = {
+            "lmarena-agent": {
+                "Keep": "keep/model",
+                "Gone 0": "gone/0",
+                "Gone 1": "gone/1",
+            }
+        }
+
+        def fake_load(path):
+            return {
+                sb.MODELS: models_file,
+                sb.BENCHMARKS: benchmarks,
+                sb.ALIASES: aliases,
+            }[path]
+
+        argv = ["--prune", "--refresh", "lmarena-agent", *extra]
+        with mock.patch.object(sb, "load", side_effect=fake_load), mock.patch.object(
+            sb, "load_unmapped", return_value={}
+        ), mock.patch.object(
+            sb, "run_refresh", return_value=(results, [])
+        ), mock.patch.object(
+            sb, "validate", return_value=[]
+        ), mock.patch.object(
+            sb, "save"
+        ) as save:
+            code = sb.main(argv)
+        return code, save
+
+    def test_prune_refresh_guard_failure_writes_nothing(self):
+        code, save = self.run_prune_refresh([adapter_result(85, "lmarena-agent")])
+        self.assertEqual(code, 1)
+        self.assertEqual(save.call_count, 0)
+
+    def test_prune_is_saved_when_refresh_produces_no_scores(self):
+        skipped = sb.AdapterResult("lmarena-agent", skipped=True, reason="offline")
+        code, save = self.run_prune_refresh([skipped])
+        self.assertEqual(code, 0)
+        self.assertEqual(self.saved_paths(save), [sb.BENCHMARKS, sb.ALIASES])
+
+    def test_prune_is_not_saved_in_dry_run_with_no_scores(self):
+        skipped = sb.AdapterResult("lmarena-agent", skipped=True, reason="offline")
+        code, save = self.run_prune_refresh([skipped], extra=["--dry-run"])
+        self.assertEqual(code, 0)
+        self.assertEqual(save.call_count, 0)
+
 
 class HttpHelperTests(unittest.TestCase):
     def test_version_helpers(self):

@@ -1836,10 +1836,11 @@ def main(argv=None):
     benchmarks = load(BENCHMARKS)
     aliases = load(ALIASES)
 
+    prune_changed = False
     if args.prune:
         # Work on copies so a failed guard or validation never leaves the
-        # in-memory snapshot half-pruned, and nothing is written before the
-        # result validates.
+        # in-memory snapshot half-pruned. Nothing is written here: the prune is
+        # only saved together with the run that finally validates its output.
         old_scores = (
             len(benchmarks.get("scores") or {}) if isinstance(benchmarks, dict) else 0
         )
@@ -1882,9 +1883,7 @@ def main(argv=None):
                 print("  -", error)
             return 1
 
-        if changed and not args.dry_run:
-            save(BENCHMARKS, pruned_benchmarks)
-            save(ALIASES, pruned_aliases)
+        prune_changed = changed
         benchmarks, aliases = pruned_benchmarks, pruned_aliases
 
     if args.refresh is None:
@@ -1895,6 +1894,9 @@ def main(argv=None):
             for error in errors:
                 print("  -", error)
             return 1
+        if prune_changed and not args.dry_run:
+            save(BENCHMARKS, benchmarks)
+            save(ALIASES, aliases)
         print("Benchmark snapshot OK.")
         return 0
 
@@ -1920,7 +1922,12 @@ def main(argv=None):
     print_results(results)
 
     if not any(not result.skipped and result.scores for result in results):
-        print("No benchmark scores refreshed; benchmarks.json left unchanged.")
+        if prune_changed and not args.dry_run:
+            save(BENCHMARKS, benchmarks)
+            save(ALIASES, aliases)
+            print("No benchmark scores refreshed; pruned snapshot written.")
+        else:
+            print("No benchmark scores refreshed; benchmarks.json left unchanged.")
         if strict_errors:
             print("Strict mode: adapter failures:")
             for error in strict_errors:
@@ -1959,6 +1966,8 @@ def main(argv=None):
         print("Dry run: benchmarks.json was not written.")
     else:
         save(BENCHMARKS, merged)
+        if prune_changed:
+            save(ALIASES, aliases)
         print("Wrote %s." % os.path.relpath(BENCHMARKS, ROOT))
 
     if strict_errors:
