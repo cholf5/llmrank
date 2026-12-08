@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
 // Relative base keeps the build working on both:
@@ -10,5 +10,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+  },
+  test: {
+    // Playwright specs live in e2e/ and run through `npm run test:e2e`.
+    exclude: [...configDefaults.exclude, 'e2e/**'],
   },
 });

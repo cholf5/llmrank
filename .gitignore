@@ -9,3 +9,6 @@ __pycache__/
 .DS_Store
 *.tsbuildinfo
 src/data/models.json
+test-results/
+playwright-report/
+blob-report/
