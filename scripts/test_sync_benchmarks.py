@@ -640,7 +640,7 @@ class RefreshGuardTests(unittest.TestCase):
         }
         self.assertEqual(self.guard_breakdowns(old, new), [])
 
-    def run_main(self, force, result=None, breakdowns=None, strict=False):
+    def run_main(self, force, result=None, breakdowns=None, strict=False, dry_run=True):
         benchmark_id = "lmarena-agent"
         models_file = {
             "models": [{"id": model_id} for model_id in sorted(model_ids(100))]
@@ -655,7 +655,9 @@ class RefreshGuardTests(unittest.TestCase):
             benchmarks["breakdowns"] = {benchmark_id: breakdowns}
         if result is None:
             result = adapter_result(85, benchmark_id)
-        argv = ["--refresh", benchmark_id, "--dry-run"]
+        argv = ["--refresh", benchmark_id]
+        if dry_run:
+            argv.append("--dry-run")
         if force:
             argv.append("--force")
         if strict:
@@ -723,6 +725,14 @@ class RefreshGuardTests(unittest.TestCase):
         )
         self.assertEqual(code, 1)
         self.assertEqual(save.call_count, 0)
+
+    def test_strict_fallback_writes_then_fails(self):
+        code, save = self.run_main(
+            force=False, result=self.full_result(100), strict=True, dry_run=False
+        )
+        self.assertEqual(code, 1)
+        self.assertEqual(save.call_count, 1)
+        self.assertEqual(save.call_args_list[0].args[0], sb.BENCHMARKS)
 
 
 class FallbackTests(unittest.TestCase):
