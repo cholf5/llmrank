@@ -104,6 +104,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
 
   const searchRef = useRef<HTMLInputElement>(null);
+  const ladderRef = useRef<HTMLElement>(null);
   const toastTimer = useRef<number | undefined>(undefined);
 
   const definition: MetricDefinition = definitionForMetric(metric, agentView);
@@ -334,7 +335,16 @@ export default function App() {
 
   return (
     <>
-      <a className="skip-link" href="#ladder">
+      <a
+        className="skip-link"
+        href="#ladder"
+        onClick={(event) => {
+          // Keep the filter state in the hash; move focus to the board instead.
+          event.preventDefault();
+          ladderRef.current?.scrollIntoView({ block: 'start' });
+          ladderRef.current?.focus();
+        }}
+      >
         {t('app.skip')}
       </a>
       <Header asOf={DATA.asOf} onAbout={() => setAboutOpen(true)} />
@@ -376,7 +386,14 @@ export default function App() {
           searchRef={searchRef}
         />
 
-        <section className="board" id="board" role="tabpanel" aria-labelledby="board-title">
+        <section
+          ref={ladderRef}
+          className="board"
+          id="board"
+          role="tabpanel"
+          aria-labelledby="board-title"
+          tabIndex={-1}
+        >
           <div className="board-head">
             <div>
               <h2 id="board-title">
