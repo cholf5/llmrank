@@ -213,6 +213,9 @@ export default function App() {
     document
       .querySelectorAll('meta[name="description"], meta[property="og:description"]')
       .forEach((meta) => meta.setAttribute('content', t('meta.description')));
+    document
+      .querySelectorAll('meta[property="og:title"]')
+      .forEach((meta) => meta.setAttribute('content', t('meta.title')));
   }, [locale, t]);
 
   useEffect(() => {
