@@ -174,8 +174,10 @@ The remaining components are normalised to 0–100 and weighted:
 | Provider ecosystem | 5.1% |
 
 Price has its own ladder, ranked by blended price with the highest price first. Each
-model's price is the vendor's own list price; third-party resellers are ignored, so a
-model whose vendor publishes no price has no price at all. Value = LMArena Agent Arena
+model's price is the vendor's own current list price; third-party resellers are ignored.
+A vendor endpoint that is free is shown as $0, while a vendor listing marked deprecated
+is treated as no current price. When a vendor lists several SKUs under one model, the
+listing that matches the canonical model sets the price. Value = LMArena Agent Arena
 overall index ÷ blended price, where blended price = (input × 3 + output) ÷ 4. Value is
 a percentile rank among the models that have both an arena score and an official price;
 free, unpriced and unranked models are left out.

@@ -112,25 +112,27 @@ describe('price ladders', () => {
     expect(METRICS.priceIn.bar({ ...base, costIn: 0 })).toBe(0);
   });
 
-  it('prices a model from its vendor, never from a reseller', () => {
-    // Anthropic sells Opus directly, so it has a first-party price.
-    const own = MODELS.find((item) => item.id === 'anthropic/claude-opus-4-8');
-    expect(own).toBeDefined();
-    expect(own!.blend).toBeGreaterThan(0);
-    expect(own!.repProvider).toBe('anthropic');
-
-    // Particle-1 is only listed by third parties here, so it has no price.
-    const resold = MODELS.find((item) => item.id === 'particle-ai/particle-1');
-    expect(resold).toBeDefined();
-    expect(resold!.blend).toBeNull();
-    expect(resold!.repProvider).toBeNull();
+  it('records a first-party source exactly when a price exists', () => {
+    for (const model of MODELS) {
+      if (model.blend == null) {
+        expect(model.repProvider, model.id).toBeNull();
+        continue;
+      }
+      expect(model.repProvider, model.id).not.toBeNull();
+      if (model.blend > 0) {
+        expect(model.costIn != null || model.costOut != null, model.id).toBe(true);
+      }
+    }
+    expect(MODELS.filter((model) => model.blend != null && model.blend > 0).length).toBeGreaterThan(20);
+    expect(MODELS.filter((model) => model.blend == null).length).toBeGreaterThan(0);
   });
 
-  it('keeps an official free tier at zero', () => {
-    const free = MODELS.find((item) => item.id === 'google/gemma-4-31b-it');
-    expect(free).toBeDefined();
-    expect(free!.blend).toBe(0);
-    expect(free!.repProvider).toBe('google');
+  it('keeps official free tiers at zero with a source', () => {
+    const free = MODELS.filter((model) => model.blend === 0);
+    expect(free.length).toBeGreaterThan(0);
+    for (const model of free) {
+      expect(model.repProvider, model.id).not.toBeNull();
+    }
   });
 });
 

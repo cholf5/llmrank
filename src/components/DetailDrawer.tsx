@@ -276,7 +276,7 @@ export function DetailDrawer({
           </a>
         </div>
         <p className="detail-note">
-          {model.repProviderName
+          {model.repProviderName && model.blend != null
             ? t('detail.repNote', { provider: model.repProviderName })
             : t('detail.repNoteUnpriced')}
         </p>

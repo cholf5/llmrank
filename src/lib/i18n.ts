@@ -209,7 +209,7 @@ const zh = {
     '实测分数来自对应榜单的公开结果，按来源与日期标注；不同 scaffold、采样设置与题集版本不可直接比较。原则是正确性优先于完整性：没有数据就没有排名。模型库只包含 models.dev 当前收录的模型，旧模型即使仍有榜上分数也不会被补入；官方榜里找不到 models.dev 对应条目的行会被排除。',
   'about.valueTitle': '性价比（Arena Agent）',
   'about.valueBody':
-    '性价比 = LMArena Agent Arena 综合分 ÷ 厂商第一方混合价，其中混合价 =（输入价 × 3 + 输出价）÷ 4，按 3:1 的输入/输出用量估算。价格只取厂商自己的官方报价，第三方转售的价格不参与。只有同时具备 Arena 综合分和官方付费报价的模型才进入排名；免费、没有官方报价或未上 Arena 的模型不上榜。性价比分是数据集内的百分位排名，×N 表示相对中位模型的倍数。',
+    '性价比 = LMArena Agent Arena 综合分 ÷ 厂商第一方混合价，其中混合价 =（输入价 × 3 + 输出价）÷ 4，按 3:1 的输入/输出用量估算。价格只取厂商自己的当前官方报价，第三方转售和已下架的条目都不参与，官方免费端点按 Free 显示；同一模型有多个官方 SKU 时取与模型对应的那一条。只有同时具备 Arena 综合分和官方付费报价的模型才进入排名；免费、没有官方报价或未上 Arena 的模型不上榜。性价比分是数据集内的百分位排名，×N 表示相对中位模型的倍数。',
   'about.updateTitle': '数据更新',
   'about.updateBefore':
     'GitHub Pages 是纯静态托管，数据更新通过 GitHub Actions 完成：定时或手动触发数据同步脚本，重新生成 ',
@@ -562,7 +562,7 @@ const en: Record<MessageKey, string> = {
     'Scores are public results from each leaderboard, labelled with source and date; different scaffolds, sampling settings and dataset versions are not directly comparable. Correctness comes before completeness: no data means no ranking. The model universe is exactly the current models.dev snapshot; a model that models.dev no longer lists is never re-added, even if a leaderboard still scores it. Rows whose official name has no models.dev counterpart are excluded.',
   'about.valueTitle': 'Value (Arena Agent)',
   'about.valueBody':
-    'Value = LMArena Agent Arena overall index ÷ the vendor\'s own blended price, where blended price = (input × 3 + output) ÷ 4, assuming a 3:1 input/output usage mix. Only the vendor\'s official list price counts; third-party resale prices are ignored. A model needs both an arena score and a paid official price to be ranked — free, unpriced or unranked models are left out. The value score is a percentile rank within that pool; ×N is the multiple over the median model.',
+    'Value = LMArena Agent Arena overall index ÷ the vendor\'s own blended price, where blended price = (input × 3 + output) ÷ 4, assuming a 3:1 input/output usage mix. Only the vendor\'s current official price counts; third-party resale and deprecated listings are ignored, an official free endpoint shows as Free, and when a vendor lists several SKUs the one matching the canonical model sets the price. A model needs both an arena score and a paid official price to be ranked — free, unpriced or unranked models are left out. The value score is a percentile rank within that pool; ×N is the multiple over the median model.',
   'about.updateTitle': 'Data updates',
   'about.updateBefore':
     'GitHub Pages is static hosting, so data updates run in GitHub Actions: a scheduled or manual sync regenerates ',

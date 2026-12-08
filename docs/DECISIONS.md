@@ -1,7 +1,7 @@
 # Technical Decisions
 
 Status: active  
-Last updated: 2026-12-07  
+Last updated: 2026-12-08  
 Owner: LLM Rank maintainers
 
 This is a lightweight decision log for choices that are easy to re-litigate. It records
@@ -30,6 +30,9 @@ coverage, see `README.md`, `src/data/benchmarks.json` and the adapter code.
 | D13 | LMArena is the home capability ladder; spec index is reference | Superseded by D15 | 2026-12-07 |
 | D14 | The model universe is models.dev only; old models never re-enter | Accepted | 2026-12-07 |
 | D15 | Agent Arena is the home ladder; text arena and effort variants are separate | Accepted | 2026-12-07 |
+| D16 | Price ladders rank the highest price first | Accepted | 2026-12-08 |
+| D17 | Free-tier listings never set a model's price | Superseded by D18 | 2026-12-08 |
+| D18 | Price is the vendor's own list price; value uses the Agent Arena index | Accepted | 2026-12-08 |
 
 ## D1 — Brand and repository naming
 
@@ -372,6 +375,9 @@ the default order less important.
 
 ## D17 — Free-tier listings never set a model's price; free models leave the value rank (2026-12-08)
 
+Status: superseded by D18 (2026-12-08). The fallback for a model with no paid listing
+still holds, but "paid listing" now means a first-party listing.
+
 **Decision:** A model's price comes from one paid provider listing. Free-tier SKUs
 (`:free` ids, "(free)" names) and first-party trial endpoints are ignored while any paid
 listing exists for the same canonical model; specs still come from the representative
@@ -395,16 +401,28 @@ free list prices, or the value view gains a separate free-tier section.
 
 ## D18 — Price is the vendor's own list price; value uses the Agent Arena index (2026-12-08)
 
-**Decision:** A model's price comes only from the vendor's own listing in models.dev: the
-provider whose id matches the lab, or one of the mapped first-party platforms in
+**Decision:** A model's price comes only from the vendor's own current listing in
+models.dev: the provider whose id matches the lab, or a mapped first-party platform in
 `FIRST_PARTY_ALIASES` (volcengine/byteplus for ByteDance, tencent-tokenhub for Tencent,
 azure for Microsoft, amazon-bedrock for Amazon, watsonx for IBM, huawei-maas for Huawei,
-and a few small labs). Third-party resellers never set the price, so a model whose vendor
-publishes no price has `blend: null` and does not appear on the price ladders.
+google-vertex for Google, longcat for Meituan, subq for Subquadratic, zai for Zhipu, and
+a few small labs). Third-party resellers never set the price.
+
+- A vendor listing marked `deprecated` is not a current price. The model keeps its specs
+  and benchmark rows but carries `blend: null` and stays off the price and value ladders.
+- A vendor listing that charges 0/0 is an official free endpoint, so the model shows as
+  Free at $0 and stays out of the value rank, which needs a positive price.
+- When a vendor lists several SKUs under one canonical model, the listing whose id or
+  display name matches the canonical model wins, so a "Contributor" or regional variant
+  cannot set the price. Specs still come from the lab's own representative listing;
+  first-party aliases never change specs, names or the spec score.
+
 Value = LMArena Agent Arena overall index ÷ that first-party blended price. The spec
 reference index no longer enters the value formula; it stays as its own ladder and as
 detail-page evidence. The value percentile is computed in `src/data/index.ts` from
-`models.json` + `benchmarks.json`, so it is not stored in the generated snapshot.
+`models.json` + `benchmarks.json`, so it is not stored in the generated snapshot. Arena
+effort variants get their own value from their own score, measured against the canonical
+model pool.
 
 **Why:** The previous price picker took the first paid listing by provider priority, which
 compared different marketplaces model to model. A dated DeepSeek model was priced from

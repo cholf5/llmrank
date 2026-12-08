@@ -12,6 +12,27 @@ export const AGENT_BENCHMARK = 'lmarena-agent';
 export const TEXT_BENCHMARK = 'lmarena-elo';
 export const ARENA_BENCHMARKS = [AGENT_BENCHMARK, TEXT_BENCHMARK] as const;
 
+export interface ValueRank {
+  value: number;
+  valueX: number | null;
+}
+
+interface ValuePool {
+  ranks: Map<string, ValueRank>;
+  raws: number[];
+  median: number;
+}
+
+function rankFor(raw: number, raws: number[], median: number): ValueRank {
+  // Percentile rank with ties sharing the midpoint, matching the other ladders.
+  const lo = raws.indexOf(raw);
+  const hi = raws.lastIndexOf(raw) + 1;
+  return {
+    value: Math.round((1000 * ((lo + hi) / 2)) / raws.length) / 10,
+    valueX: median ? Math.round((raw / median) * 100) / 100 : null,
+  };
+}
+
 /**
  * Value = LMArena Agent Arena index ÷ the vendor's own blended price.
  *
@@ -21,31 +42,45 @@ export const ARENA_BENCHMARKS = [AGENT_BENCHMARK, TEXT_BENCHMARK] as const;
  * an arena score and a paid first-party listing qualify; everything else keeps
  * `value: null` and stays off the value ladder.
  */
-const VALUE_POOL: { model: Model; raw: number }[] = [];
-for (const model of MODELS) {
-  const arena = BENCHMARKS.scores?.[model.id]?.[AGENT_BENCHMARK];
-  const blend = model.blend;
-  if (typeof arena !== 'number' || blend == null || blend <= 0) {
-    model.value = null;
-    model.valueX = null;
-    continue;
+export function valuePool(
+  entries: { id: string; blend: number | null }[],
+  scores: Record<string, Record<string, number>>,
+): ValuePool {
+  const pool: { id: string; raw: number }[] = [];
+  for (const entry of entries) {
+    const arena = scores?.[entry.id]?.[AGENT_BENCHMARK];
+    if (typeof arena !== 'number' || entry.blend == null || entry.blend <= 0) continue;
+    pool.push({ id: entry.id, raw: arena / entry.blend });
   }
-  VALUE_POOL.push({ model, raw: arena / blend });
+  const raws = pool.map((entry) => entry.raw).sort((a, b) => a - b);
+  const median = raws.length ? raws[Math.floor(raws.length / 2)] : 0;
+  const ranks = new Map<string, ValueRank>();
+  if (raws.length) {
+    for (const entry of pool) ranks.set(entry.id, rankFor(entry.raw, raws, median));
+  }
+  return { ranks, raws, median };
 }
 
-const VALUE_RAWS = VALUE_POOL.map((entry) => entry.raw).sort((a, b) => a - b);
-const VALUE_MEDIAN = VALUE_RAWS.length ? VALUE_RAWS[Math.floor(VALUE_RAWS.length / 2)] : 0;
+const CANONICAL_VALUE = valuePool(MODELS, BENCHMARKS.scores ?? {});
 
-for (const { model, raw } of VALUE_POOL) {
-  // Percentile rank with ties sharing the midpoint, matching the other ladders.
-  const lo = VALUE_RAWS.indexOf(raw);
-  const hi = VALUE_RAWS.lastIndexOf(raw) + 1;
-  model.value = Math.round((1000 * ((lo + hi) / 2)) / VALUE_RAWS.length) / 10;
-  model.valueX = VALUE_MEDIAN ? Math.round((raw / VALUE_MEDIAN) * 100) / 100 : null;
+for (const model of MODELS) {
+  const rank = CANONICAL_VALUE.ranks.get(model.id);
+  model.value = rank?.value ?? null;
+  model.valueX = rank?.valueX ?? null;
 }
 
 /** How many models have both an arena score and a first-party price. */
-export const VALUE_POOL_SIZE = VALUE_POOL.length;
+export const VALUE_POOL_SIZE = CANONICAL_VALUE.ranks.size;
+
+/**
+ * Rank one arena score against the canonical pool. Used for effort variants,
+ * which carry their own Agent Arena score but are not part of the ladder pool.
+ */
+export function valueForScore(arena: number, blend: number | null): ValueRank | null {
+  if (typeof arena !== 'number' || blend == null || blend <= 0) return null;
+  if (!CANONICAL_VALUE.raws.length) return null;
+  return rankFor(arena / blend, CANONICAL_VALUE.raws, CANONICAL_VALUE.median);
+}
 
 const CANONICAL_BY_ID = new Map(MODELS.map((model) => [model.id, model]));
 
@@ -77,6 +112,16 @@ for (const benchmarkId of ARENA_BENCHMARKS) {
     models.push(variant);
   }
   ENTRY_MODELS[benchmarkId] = models;
+}
+
+// Each arena configuration carries its own Agent Arena score, so recompute its
+// value from that score instead of inheriting the canonical default. The
+// percentile stays anchored to the canonical model pool the ladder ranks.
+for (const variant of ENTRY_BY_ID.values()) {
+  const arena = BENCHMARKS.scores?.[variant.id]?.[AGENT_BENCHMARK];
+  const rank = typeof arena === 'number' ? valueForScore(arena, variant.blend) : null;
+  variant.value = rank?.value ?? null;
+  variant.valueX = rank?.valueX ?? null;
 }
 
 export const ARENA_MODELS_BY_BENCHMARK: Record<string, Model[]> = ENTRY_MODELS;

@@ -129,12 +129,16 @@ FIRST_PARTY_ALIASES = {
     "arcee-ai": {"arcee"},
     "fireworks": {"fireworks-ai"},
     "zhipuai": {"zai"},
+    "google": {"google-vertex"},
+    "meituan": {"longcat"},
+    "subquadratic": {"subq"},
 }
 
 
 def first_party_providers(lab):
     """Provider ids that publish a vendor's own list price."""
     return {lab} | FIRST_PARTY_ALIASES.get(lab, set())
+
 
 # These labs publish stylised/roleplay merges or narrow tool models rather than
 # foundation models, which would add noise to a general capability ladder.
@@ -250,21 +254,40 @@ def listing_priced(model):
     return (inp or 0) > 0 or (out or 0) > 0
 
 
-def pick_price_listing(items, lab):
+def pick_price_listing(items, lab, canon):
     """Pick the listing that supplies a model's official price.
 
     Only the vendor's own listings set a price: the lab's provider entry, or a
     mapped first-party platform such as volcengine for ByteDance. Third-party
     resellers are ignored, so a model with no first-party listing has no price
     at all rather than a price from whichever marketplace happened to rank
-    first. `items` is already sorted by provider preference, so the first paid
-    first-party listing wins; when every first-party listing is free, the first
-    one still supplies the $0 so genuinely free models keep their price.
+    first.
+
+    A vendor often lists several SKUs under one canonical model (a standard
+    endpoint plus "Contributor", regional or trial variants). Prefer the listing
+    whose id or display name matches the canonical model, then the first paid
+    listing in the order the caller supplied; when every first-party listing is
+    free, the first one still supplies the $0 so genuinely free models keep
+    their price.
     """
     providers = first_party_providers(lab)
     own = [item for item in items if item[0] in providers]
     if not own:
         return None
+
+    slug = canon.split("/", 1)[1] if canon and "/" in canon else None
+    if slug:
+        slug_norm = norm_name(slug)
+
+        def listing_key(item):
+            mid, model = item[1], item[2]
+            raw_norm = norm_name(model.get("name"))
+            clean_norm = norm_name(clean_name(model.get("name")))
+            name_match = 0 if slug_norm in (raw_norm, clean_norm) else 1
+            return (0 if mid == slug else 1, name_match)
+
+        own = sorted(own, key=listing_key)
+
     for item in own:
         if listing_priced(item[2]):
             return item
@@ -444,21 +467,45 @@ def main():
         if all(i[2].get("status") == "deprecated" for i in items):
             continue
 
-        # Pick a representative listing.
-        own_providers = first_party_providers(lab)
+        # Pick a representative listing. Specs still come from the lab's own
+        # entry when it has one; first-party aliases only affect pricing, so
+        # switching the price source never rewrites a model's specs or name.
+        # Among a lab's own SKUs, prefer the one that names the canonical model
+        # so the row is not represented by a "Contributor" or regional variant.
+        slug = canon.split("/", 1)[1] if canon and "/" in canon else None
+        slug_norm = norm_name(slug) if slug else ""
+        has_lab_provider = lab in data
+
+        def canonical_match(item):
+            if not has_lab_provider or not slug:
+                return (0, 0)
+            mid, model = item[1], item[2]
+            raw_norm = norm_name(model.get("name"))
+            clean_norm = norm_name(clean_name(model.get("name")))
+            return (1 if mid == slug else 0, 1 if slug_norm in (raw_norm, clean_norm) else 0)
 
         def rep_key(item):
             pid, mid, model = item
             cost = model.get("cost") or {}
             limits = model.get("limit") or {}
-            own = 1 if pid in own_providers else 0
+            own = 1 if pid == lab else 0
             complete = (
                 (1 if cost.get("input") is not None else 0)
                 + (1 if cost.get("output") is not None else 0)
                 + (1 if limits.get("context") else 0)
                 + (1 if model.get("knowledge") else 0)
             )
-            return (own, complete, -priority.get(pid, 999), model.get("last_updated") or "")
+            # Only the lab's own listings can represent the canonical SKU;
+            # alias platforms change prices, never specs or names.
+            exact, name_match = canonical_match(item) if own else (0, 0)
+            return (
+                own,
+                exact,
+                name_match,
+                complete,
+                -priority.get(pid, 999),
+                model.get("last_updated") or "",
+            )
 
         items.sort(key=rep_key, reverse=True)
         pid, mid, model = items[0]
@@ -469,17 +516,20 @@ def main():
         # Specs come from the representative listing above. The price comes from
         # the vendor's own listing only; without one the model has no price and
         # stays off the price and value ladders.
-        price = pick_price_listing(items, lab)
+        price = pick_price_listing(items, lab, canon)
         if price is None:
-            price_pid = price_mid = None
+            price_pid = None
             cost = {}
         else:
-            price_pid, price_mid, price_model = price
+            price_pid, _price_mid, price_model = price
             cost = price_model.get("cost") or {}
         cost_in = cost.get("input")
         cost_out = cost.get("output")
         cost_cache = cost.get("cache_read")
         blend = blended_price(cost)
+        if blend is None:
+            # A vendor listing with no usable cost is not a price source.
+            price_pid = None
 
         limits = model.get("limit") or {}
         ctx = int(limits.get("context") or 0)

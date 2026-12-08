@@ -235,7 +235,7 @@ export default function App() {
 
   const measuredCount = useMemo(
     () =>
-      universe.filter(
+      ranked.filter(
         (model) =>
           coverageFor(model) > 0 &&
           matchesFilters(model, {
@@ -248,7 +248,7 @@ export default function App() {
             measuredOnly: false,
           }),
       ).length,
-    [caps, lab, metric, price, query, universe],
+    [caps, lab, metric, price, query, ranked],
   );
 
   const detailModel = detailId ? MODEL_BY_ID.get(detailId) : undefined;

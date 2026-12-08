@@ -10,8 +10,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sync_models as sm
 
 
-def listing(pid, mid, cost):
-    return (pid, mid, {"cost": cost})
+def listing(pid, mid, cost, name=None):
+    model = {"cost": cost}
+    if name:
+        model["name"] = name
+    return (pid, mid, model)
 
 
 class ListingPricedTest(unittest.TestCase):
@@ -27,39 +30,86 @@ class ListingPricedTest(unittest.TestCase):
 
 class PickPriceListingTest(unittest.TestCase):
     def test_prefers_paid_first_party_listing_over_free_sku(self):
-        free = listing("openai", "openai/gpt:free", {"input": 0, "output": 0})
-        paid = listing("openai", "openai/gpt", {"input": 1.0, "output": 4.0})
-        self.assertIs(sm.pick_price_listing([free, paid], "openai"), paid)
+        free = listing("openai", "gpt:free", {"input": 0, "output": 0})
+        paid = listing("openai", "gpt", {"input": 1.0, "output": 4.0})
+        self.assertIs(sm.pick_price_listing([free, paid], "openai", "openai/gpt"), paid)
 
     def test_ignores_third_party_when_no_first_party_listing_exists(self):
         reseller = listing("openrouter", "acme/model", {"input": 0.07, "output": 0.5})
-        self.assertIsNone(sm.pick_price_listing([reseller], "acme"))
+        self.assertIsNone(sm.pick_price_listing([reseller], "acme", "acme/model"))
 
     def test_keeps_first_party_free_listing_over_third_party_price(self):
-        own_free = listing("nvidia", "nvidia/nemotron", {"input": 0, "output": 0})
-        reseller = listing("openrouter", "nvidia/nemotron", {"input": 0.5, "output": 2.15})
-        self.assertIs(sm.pick_price_listing([own_free, reseller], "nvidia"), own_free)
+        own_free = listing("nvidia", "nemotron", {"input": 0, "output": 0})
+        reseller = listing("openrouter", "nemotron", {"input": 0.5, "output": 2.15})
+        self.assertIs(
+            sm.pick_price_listing([own_free, reseller], "nvidia", "nvidia/nemotron"),
+            own_free,
+        )
 
     def test_keeps_representative_listing_when_every_first_party_listing_is_free(self):
-        free = listing("amd", "amd/minicpm", {"input": 0, "output": 0})
-        alt = listing("amd-tokenlab", "amd/minicpm", {"input": 0, "output": 0})
-        self.assertIs(sm.pick_price_listing([free, alt], "amd"), free)
+        free = listing("amd", "minicpm", {"input": 0, "output": 0})
+        alt = listing("amd-tokenlab", "minicpm", {"input": 0, "output": 0})
+        self.assertIs(sm.pick_price_listing([free, alt], "amd", "amd/minicpm"), free)
 
     def test_missing_cost_does_not_count_as_paid(self):
-        missing = listing("acme", "acme/model", None)
-        paid = listing("acme", "acme/model-pro", {"input": 0.1, "output": 0.2})
-        self.assertIs(sm.pick_price_listing([missing, paid], "acme"), paid)
+        missing = listing("acme", "model", None)
+        paid = listing("acme", "model-pro", {"input": 0.1, "output": 0.2})
+        self.assertIs(
+            sm.pick_price_listing([missing, paid], "acme", "acme/model"), paid
+        )
 
     def test_alias_platform_counts_as_first_party(self):
-        volc = listing("volcengine", "doubao/pro", {"input": 0.14, "output": 0.55})
-        reseller = listing("openrouter", "doubao/pro", {"input": 0.3, "output": 1.2})
+        volc = listing("volcengine", "seed-2.0-pro", {"input": 0.14, "output": 0.55})
+        reseller = listing("openrouter", "seed-2.0-pro", {"input": 0.3, "output": 1.2})
         self.assertIs(
-            sm.pick_price_listing([reseller, volc], "bytedance-seed"), volc
+            sm.pick_price_listing(
+                [reseller, volc], "bytedance-seed", "bytedance-seed/seed-2.0-pro"
+            ),
+            volc,
         )
 
     def test_any_other_lab_is_not_first_party(self):
-        volc = listing("volcengine", "acme/model", {"input": 0.14, "output": 0.55})
-        self.assertIsNone(sm.pick_price_listing([volc], "acme"))
+        volc = listing("volcengine", "model", {"input": 0.14, "output": 0.55})
+        self.assertIsNone(sm.pick_price_listing([volc], "acme", "acme/model"))
+
+    def test_exact_canonical_id_beats_a_cheaper_variant(self):
+        contributor = listing(
+            "meta", "muse-spark-1.2-contributor", {"input": 0.1, "output": 0.2},
+            "Muse Spark 1.2 Contributor",
+        )
+        standard = listing(
+            "meta", "muse-spark-1.2", {"input": 1.25, "output": 4.25},
+            "Muse Spark 1.2",
+        )
+        self.assertIs(
+            sm.pick_price_listing(
+                [contributor, standard], "meta", "meta/muse-spark-1.2"
+            ),
+            standard,
+        )
+
+    def test_canonical_name_match_beats_a_cheaper_variant(self):
+        dated = listing(
+            "deepseek", "deepseek-flash", {"input": 0.15, "output": 0.6},
+            "DeepSeek V4.1 Flash 1017",
+        )
+        cheap = listing(
+            "deepseek", "deepseek-flash-cheap", {"input": 0.01, "output": 0.05},
+            "DeepSeek V4.1 Flash 1017 Contributor",
+        )
+        self.assertIs(
+            sm.pick_price_listing(
+                [cheap, dated], "deepseek", "deepseek/deepseek-v4.1-flash-1017"
+            ),
+            dated,
+        )
+
+    def test_falls_back_to_first_paid_listing_without_a_canonical_match(self):
+        first = listing("acme", "acme-a", {"input": 0.2, "output": 0.8}, "Acme A")
+        second = listing("acme", "acme-b", {"input": 0.1, "output": 0.4}, "Acme B")
+        self.assertIs(
+            sm.pick_price_listing([first, second], "acme", "acme/acme-x"), first
+        )
 
 
 if __name__ == "__main__":
