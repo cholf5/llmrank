@@ -33,6 +33,9 @@ coverage, see `README.md`, `src/data/benchmarks.json` and the adapter code.
 | D16 | Price ladders rank the highest price first | Accepted | 2026-12-08 |
 | D17 | Free-tier listings never set a model's price | Superseded by D18 | 2026-12-08 |
 | D18 | Price is the vendor's own list price; value uses the Agent Arena index | Accepted | 2026-12-08 |
+| D19 | Breakdown provenance: keep old rows without advancing the date | Accepted | 2026-12-08 |
+| D20 | LiveBench overall is a renormalized mean of available suites | Accepted | 2026-12-08 |
+| D21 | Duplicate source rows for one effort resolve to the highest score | Accepted | 2026-12-08 |
 
 ## D1 — Brand and repository naming
 
@@ -445,6 +448,77 @@ misread.
 alias, a lab starts publishing list prices that differ by region, or Arena Agent coverage
 grows enough to rank most of the model universe.
 
+## D19 — Breakdown provenance: keep old rows without advancing the date (2026-12-08)
+
+Status: Accepted
+
+**Context:** An adapter can parse model-level scores while failing to parse the
+per-category breakdown (a changed table, a missing suite, a partial response). The
+snapshot merge keeps the previous breakdown rows in that case, and `--force` lets the
+refresh write the rest of the result anyway. Previously the benchmark's `updated` date
+advanced with the new scores, so old category rows appeared freshly refreshed.
+
+**Decision:** A refresh that parses no breakdown rows while old rows exist is refused by
+the refresh guard. With `--force`, the old breakdown rows are kept and the benchmark's
+`updated` date is **not** advanced; model scores and coverage still update normally. A
+warning names the kept row count. Per-table provenance fields (for example a separate
+`breakdownUpdated`) are a documented follow-up option, not part of the snapshot today.
+
+**Why:** The date is the only provenance signal the UI shows for a benchmark. Advancing
+it over retained rows claims a freshness the data does not have; leaving it unchanged
+makes the stale categories visible and keeps the review honest.
+
+**Alternatives considered:** Advance `updated` and warn — rejected because the warning is
+not visible on the site. Drop the old breakdown rows — loses evidence the source may
+still stand behind. Add `breakdownUpdated` now — deferred to avoid a schema change until
+a source actually needs independent dates.
+
+**Revisit when:** a source regularly updates scores and categories on different
+schedules, or the UI gains room to show per-table provenance.
+
+## D20 — LiveBench overall is a renormalized mean of available suites (2026-12-08)
+
+Status: Accepted
+
+**Context:** LiveBench publishes per-suite scores and release-specific weights, and some
+models are missing one or more suites at a given release.
+
+**Decision:** The overall score is the weighted mean of the suites that both the model
+and the release provide, using the release's own weights and renormalizing over the
+available weight. Missing suites are not imputed, zero-filled or borrowed from an older
+release.
+
+**Why:** Renormalizing uses only measured facts and lets a partially covered model keep a
+comparable score on the suites it was tested on. Zero-filling would punish missing data
+as if it were a failed score; requiring every suite would drop most models.
+
+**Alternatives considered:** Treat missing suites as zero — misleading rank penalty.
+Require a complete suite set — loses coverage. Freeze a historical suite list — the
+release weights and suite set change upstream.
+
+**Revisit when:** LiveBench changes its suite set or weights, or missing suites become
+common enough that the renormalized score stops being comparable across models.
+
+## D21 — Duplicate source rows for one effort resolve to the highest score (2026-12-08)
+
+Status: Accepted
+
+**Context:** A leaderboard can list the same model and reasoning effort more than once,
+for example after a retest or under a slightly different display name.
+
+**Decision:** Rows are grouped by canonical model and effort label, and one row wins:
+alias-resolved rows first, then preferred variant, then the highest score, then the
+newest date. The highest score therefore wins before the date tie-break.
+
+**Why:** A lower duplicate is usually a stale or mislabeled retest, and taking the maximum
+keeps the ranking independent of row order in the source file.
+
+**Alternatives considered:** Newest row only — chases one-off noisy retests. Average the
+duplicates — invents a score the source never published. First row — order-dependent.
+
+**Revisit when:** duplicate rows at the source become systematic enough to bias a model,
+or the source starts publishing an explicit dedupe key.
+
 ## Revisit triggers
 
 Open a new decision entry when any of these become true:
@@ -457,6 +531,8 @@ Open a new decision entry when any of these become true:
 - The models.dev payload or benchmark snapshots outgrow the build artifact limits.
 - A custom domain is purchased (update D1, README, CNAME and metadata).
 - A source’s terms change, or a benchmark provider objects to redistribution.
+- Dependabot, an audit or repository policy requires pinned GitHub Action SHAs; the
+  workflows currently track major version tags.
 
 ## Alternatives not chosen (summary)
 
