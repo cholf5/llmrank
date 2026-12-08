@@ -37,4 +37,11 @@ describe('format helpers', () => {
     expect(fmtDateFull('2026-05-18')).toBe('2026-05-18');
     expect(fmtDateFull(null)).toBe('—');
   });
+
+  it('rejects impossible months and days instead of rolling them over', () => {
+    expect(fmtDateFull('2026-13')).toBe('—');
+    expect(fmtDateFull('2026-09-31')).toBe('—');
+    expect(fmtDateFull('2026-09')).toBe('2026-09');
+    expect(fmtDateFull('2026-09-30')).toBe('2026-09-30');
+  });
 });

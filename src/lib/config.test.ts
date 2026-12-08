@@ -193,6 +193,12 @@ describe('release window', () => {
     expect(window.end).toBe(window.start + DAY_MS);
   });
 
+  it('treats an impossible release date as missing', () => {
+    const model = releaseModel('2026-13');
+    expect(METRICS.release.get(model)).toBeNull();
+    expect(METRICS.release.bar(model)).toBe(0);
+  });
+
   it('scales the current snapshot from its oldest to newest release', () => {
     const sorted = [...DATA.models].sort((a, b) =>
       (a.release ?? '').localeCompare(b.release ?? ''),

@@ -43,12 +43,24 @@ export function fmtX(value: number | null | undefined): string {
  * instead of relying on engine-specific lenient parsing of `YYYY-MMT00:00:00`.
  */
 export function parseIsoDate(iso: string): Date {
-  const text = /^\d{4}$/.test(iso)
-    ? `${iso}-01-01`
-    : /^\d{4}-\d{2}$/.test(iso)
-      ? `${iso}-01`
-      : iso;
-  return new Date(`${text}T00:00:00`);
+  const yearOnly = /^\d{4}$/.test(iso);
+  const monthOnly = /^\d{4}-\d{2}$/.test(iso);
+  const fullDate = /^\d{4}-\d{2}-\d{2}$/.test(iso);
+  if (!yearOnly && !monthOnly && !fullDate) return new Date(NaN);
+  const text = yearOnly ? `${iso}-01-01` : monthOnly ? `${iso}-01` : iso;
+  const date = new Date(`${text}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return date;
+  // Round-trip the parts: engines roll 2026-09-31 over to 2026-10-01 and
+  // 2026-13 to the next year instead of failing.
+  const [year, month, day] = text.split('-').map(Number);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() + 1 !== month ||
+    (!yearOnly && !monthOnly && date.getDate() !== day)
+  ) {
+    return new Date(NaN);
+  }
+  return date;
 }
 
 export function fmtDate(iso: string | null | undefined, locale: Locale = 'zh'): string {
@@ -63,10 +75,10 @@ export function fmtDate(iso: string | null | undefined, locale: Locale = 'zh'): 
 
 export function fmtDateFull(iso: string | null | undefined): string {
   if (!iso) return '—';
-  // A month-precision source keeps its precision; never invent a day.
-  if (/^\d{4}-\d{2}$/.test(iso)) return iso;
   const date = parseIsoDate(iso);
   if (Number.isNaN(date.getTime())) return '—';
+  // A month-precision source keeps its precision; never invent a day.
+  if (/^\d{4}-\d{2}$/.test(iso)) return iso;
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
     date.getDate(),
   ).padStart(2, '0')}`;
