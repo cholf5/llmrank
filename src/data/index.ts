@@ -192,19 +192,30 @@ export function arenaEntryFor(model: Model, benchmarkId: string): VariantEntry |
 
 export const BENCHMARK_COUNT = BENCHMARKS.benchmarks.length;
 
+/** Canonical models that have an unlabelled (`default`) arena configuration. */
+const DEFAULT_CONFIG_MODELS = new Set<string>();
+for (const benchmarkId of ARENA_BENCHMARKS) {
+  for (const entry of Object.values(BENCHMARKS.entries?.[benchmarkId] ?? {})) {
+    if (entry.variant == null || entry.variant === '') {
+      DEFAULT_CONFIG_MODELS.add(entry.modelId);
+    }
+  }
+}
+
 /**
- * Effort label a model occupies in the comparison list. A canonical model
- * stands for the configuration its model-level score matches, so adding it
- * from a spec/price ladder and adding that effort row are one entry. Other
- * efforts of the same model stay separate entries. A labelled entry keeps its
- * own effort; an unlabelled entry never borrows the other arena's label.
+ * Effort label a model occupies in the comparison list. A labelled entry
+ * keeps its own effort. An unlabelled entry is the `default` configuration and
+ * stays unlabelled. A canonical model joins the default configuration when one
+ * exists in either arena; otherwise it stands for the configuration its
+ * model-level score matches, so adding it from a spec/price ladder and adding
+ * that effort row are one entry.
  */
 export function compareVariant(model: Model): string {
   if (model.variant != null) return model.variant;
-  // An arena entry with no effort label (the text arena's `default` row) keeps
-  // an empty label. Falling back to the other arena would borrow its `High`
-  // row, and two different configurations would share one compare slot.
-  if (model.canonical != null && model.canonical !== model.id) return '';
+  const canonicalId = model.canonical ?? model.id;
+  const isCanonical = model.canonical == null || model.canonical === model.id;
+  if (!isCanonical) return '';
+  if (DEFAULT_CONFIG_MODELS.has(canonicalId)) return '';
   const agent = arenaEntryFor(model, AGENT_BENCHMARK);
   if (agent) return agent.variant ?? '';
   return arenaEntryFor(model, TEXT_BENCHMARK)?.variant ?? '';

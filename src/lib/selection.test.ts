@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODEL_BY_ID } from '../data';
+import { BENCHMARKS, MODEL_BY_ID } from '../data';
 import type { Model } from './types';
 import {
   compareKey,
@@ -87,13 +87,41 @@ describe('compare selection', () => {
     expect(compareKey(canonicalFable)).toBe(compareKey(maxFable));
   });
 
-  it('keeps an unlabelled text-arena row out of the agent effort slot', () => {
-    const textDefault = MODEL_BY_ID.get('deepseek/deepseek-v4-pro-0813::default')!;
-    const agentHigh = MODEL_BY_ID.get('deepseek/deepseek-v4-pro-0813::high')!;
-    expect(textDefault.canonical).toBe('deepseek/deepseek-v4-pro-0813');
-    expect(compareKey(textDefault)).toBe('deepseek/deepseek-v4-pro-0813|');
-    expect(compareKey(agentHigh)).toBe('deepseek/deepseek-v4-pro-0813|High');
-    expect(compareKey(textDefault)).not.toBe(compareKey(agentHigh));
+  it('joins a canonical row to the shared default configuration', () => {
+    const canonical = MODEL_BY_ID.get('openai/gpt-5.4')!;
+    const textDefault = MODEL_BY_ID.get('openai/gpt-5.4::default')!;
+    expect(compareKey(canonical)).toBe('openai/gpt-5.4|');
+    expect(compareKey(canonical)).toBe(compareKey(textDefault));
+  });
+
+  it('keeps the default and high configurations in separate slots', () => {
+    const textDefault = MODEL_BY_ID.get('openai/gpt-5.4::default')!;
+    const textHigh = MODEL_BY_ID.get('openai/gpt-5.4::high')!;
+    const agentHigh = MODEL_BY_ID.get('openai/gpt-5.4::high')!;
+    expect(compareKey(textDefault)).not.toBe(compareKey(textHigh));
+    expect(compareKey(textHigh)).toBe('openai/gpt-5.4|High');
+    expect(compareKey(textHigh)).toBe(compareKey(agentHigh));
+  });
+
+  it('gives every default entry the same slot as its canonical model', () => {
+    const pairs: Array<[string, string]> = [];
+    for (const benchmarkId of ['lmarena-agent', 'lmarena-elo']) {
+      for (const [entryId, entry] of Object.entries(
+        BENCHMARKS.entries?.[benchmarkId] ?? {},
+      )) {
+        if (entry.variant == null || entry.variant === '') {
+          pairs.push([entry.modelId, entryId]);
+        }
+      }
+    }
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const [modelId, entryId] of pairs) {
+      const canonical = MODEL_BY_ID.get(modelId);
+      const entry = MODEL_BY_ID.get(entryId);
+      expect(canonical, modelId).toBeDefined();
+      expect(entry, entryId).toBeDefined();
+      expect(compareKey(canonical!), modelId).toBe(compareKey(entry!));
+    }
   });
 
   it('keeps one row per model and effort when loading a selection', () => {
