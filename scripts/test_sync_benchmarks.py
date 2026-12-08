@@ -898,10 +898,14 @@ class CacheFallbackTests(unittest.TestCase):
         self.assertEqual(len(results), 1)
         self.assertIn("::warning:: livebench: cache_fallback:2026-12-01", output)
         self.assertIn("livebench: cache_fallback:2026-12-01", errors)
+        # One annotated warning only; no separate "  warning:" duplicate.
+        self.assertEqual(output.count("cache_fallback"), 1)
+        self.assertNotIn("  warning:", output)
 
     def test_non_strict_only_warns(self):
         _, errors, output = self.run_refresh(strict=False)
         self.assertIn("cache_fallback:2026-12-01", output)
+        self.assertEqual(output.count("cache_fallback"), 1)
         self.assertEqual(errors, [])
 
     def test_missing_cache_date_is_still_reported(self):

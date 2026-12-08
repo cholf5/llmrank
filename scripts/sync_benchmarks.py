@@ -1293,10 +1293,10 @@ def load_payload(adapter, offline):
 
     try:
         payload = adapter.fetch()
-    except AdapterError as exc:
+    except AdapterError:
         if cached is None:
             raise
-        print("  warning: %s; using cache from %s" % (exc, cached_at or "unknown date"))
+        # run_refresh reports the cache_fallback annotation exactly once.
         return (
             cached,
             cached_at,
