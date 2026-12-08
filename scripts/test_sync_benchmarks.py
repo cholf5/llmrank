@@ -618,6 +618,19 @@ class RefreshGuardTests(unittest.TestCase):
             [],
         )
 
+    def test_retired_entries_without_metadata_do_not_count(self):
+        scores = {"model-0::v%d" % i: {"lmarena-agent": 100.0} for i in range(5)}
+        for i in range(20):
+            scores["retired/%d::default" % i] = {"lmarena-agent": 900.0}
+        result = sb.AdapterResult(
+            "lmarena-agent",
+            entry_scores={"model-0::v%d" % i: 100.0 for i in range(5)},
+        )
+        self.assertEqual(
+            sb.refresh_guard_errors({"scores": scores}, [result], model_ids(1)),
+            [],
+        )
+
     def guard_breakdowns(self, old, new, models=1):
         benchmark_id = "livebench"
         scores = {"model-%d" % i: {benchmark_id: 1.0} for i in range(models)}

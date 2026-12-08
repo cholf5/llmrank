@@ -1390,8 +1390,10 @@ def refresh_guard_errors(benchmarks, results, model_ids):
                 continue
             meta = entry_meta.get(key)
             if meta is None or not isinstance(meta, dict):
-                # A scored entry without metadata still belongs to the snapshot.
-                old_entries += 1
+                # Without metadata the entry key still names its model, so a
+                # retired entry does not look like a live row.
+                if key.split("::", 1)[0] in model_ids:
+                    old_entries += 1
             elif meta.get("modelId") in model_ids:
                 old_entries += 1
         new_models = len(result.scores)
