@@ -78,7 +78,8 @@ export function Toolbar({
             id="searchInput"
             type="search"
             value={query}
-            onChange={(event) => onQuery(event.target.value)}
+            onChange={(event) => onQuery(event.target.value.slice(0, 120))}
+            maxLength={120}
             placeholder={t('toolbar.searchPlaceholder')}
             aria-label={t('toolbar.searchAria')}
             autoComplete="off"

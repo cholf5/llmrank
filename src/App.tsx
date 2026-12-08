@@ -224,7 +224,7 @@ export default function App() {
     if (metric !== 'agent') params.set('m', metric);
     if (metric === 'agent' && agentView !== 'overall') params.set('a', agentView);
     if (lab !== 'all') params.set('lab', lab);
-    if (query) params.set('q', query);
+    if (query) params.set('q', query.slice(0, 120));
     if (price !== 'all') params.set('p', price);
     if (caps.size) params.set('caps', Array.from(caps).join(','));
     if (measuredOnly) params.set('meas', '1');
