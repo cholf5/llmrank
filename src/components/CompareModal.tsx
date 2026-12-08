@@ -371,7 +371,12 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
             </div>
           </div>
 
-          <div className="compare-table-wrap">
+          <div
+            className="compare-table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label={t('compare.title')}
+          >
             <div
               className="compare-table"
               role="table"
