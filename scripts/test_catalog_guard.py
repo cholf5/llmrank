@@ -239,6 +239,46 @@ class EnsureDataTests(unittest.TestCase):
         self.assertEqual(code, 0, stderr)
 
 
+class NumericMainTests(unittest.TestCase):
+    def run_main(self, overrides):
+        model = {
+            "name": "M",
+            "canonical_model_id": "p/m",
+            "modalities": {"input": ["text"], "output": ["text"]},
+            "limit": {"context": 1000, "output": 100},
+        }
+        model.update(overrides)
+        catalog = {"p": {"models": {"m": model}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "models.json")
+            with mock.patch.object(sm, "load_source", return_value=catalog), mock.patch.object(
+                sm, "OUT", out
+            ), mock.patch.object(sm, "MIN_RAW_MODELS", 1), mock.patch.object(
+                sm, "MIN_PROVIDERS", 1
+            ), mock.patch.object(sm, "MIN_MODELS_HARD", 1), mock.patch.object(
+                sm, "MIN_MODELS_EXPECTED", 1
+            ), mock.patch.object(
+                sm, "previous_model_count", return_value=None
+            ):
+                code = sm.main([])
+            return code, os.path.exists(out)
+
+    def test_bad_limit_numbers_fail_without_writing(self):
+        for limit in (
+            {"context": float("nan"), "output": 100},
+            {"context": float("inf"), "output": 100},
+            {"context": "x", "output": 100},
+        ):
+            code, exists = self.run_main({"limit": limit})
+            self.assertEqual(code, 1, limit)
+            self.assertFalse(exists, limit)
+
+    def test_string_cost_fails_without_writing(self):
+        code, exists = self.run_main({"cost": {"input": "0.1", "output": 1}})
+        self.assertEqual(code, 1)
+        self.assertFalse(exists)
+
+
 class MainProcessTests(unittest.TestCase):
     """The process exit code must follow main()'s return value."""
 

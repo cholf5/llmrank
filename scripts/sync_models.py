@@ -521,6 +521,18 @@ def finite_number(value, field, minimum=0, maximum=None, allow_none=True):
     return value
 
 
+def validate_source_numbers(model):
+    """Reject bad raw cost/limit values before any arithmetic touches them."""
+    cost = model.get("cost")
+    if isinstance(cost, dict):
+        for key in ("input", "output", "cache_read"):
+            finite_number(cost.get(key), "cost.%s" % key, 0, 1e6)
+    limit = model.get("limit")
+    if isinstance(limit, dict):
+        for key in ("context", "output"):
+            finite_number(limit.get(key), "limit.%s" % key, 0, 1e9)
+
+
 def validate_record_numbers(records):
     """Reject non-finite or out-of-range numbers before serialising."""
     for record in records:
@@ -721,6 +733,15 @@ def main(argv=None):
         name = model["_clean"]
         if BAD_NAME.search(name) or name.lower() in {"auto", "restyler 1"}:
             continue
+
+        # Validate raw numbers before rep selection arithmetic or pricing.
+        for _pid, _mid, item_model in items:
+            try:
+                validate_source_numbers(item_model)
+            except ValueError as exc:
+                print("Numeric validation failed; models.json was not written:")
+                print("  - %s: %s" % (_mid, exc))
+                return 1
 
         # Specs come from the representative listing above. The price comes from
         # the vendor's own listing only; without one the model has no price and
