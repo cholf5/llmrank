@@ -76,6 +76,7 @@ const zh = {
   'cap.stateOff': '不支持',
 
   'ladder.tierCount': '{count} 个模型',
+  'ladder.rankTitle': '总榜名次，不随筛选变化',
   'ladder.openTag': '开源',
   'ladder.providerCount': '{n} 个渠道',
   'ladder.deepsweTitle': 'DeepSWE v1.1：长链路调试基准',
@@ -424,6 +425,7 @@ const en: Record<MessageKey, string> = {
   'cap.stateOff': 'not supported',
 
   'ladder.tierCount': '{count} models',
+  'ladder.rankTitle': 'Overall rank; unchanged by filters',
   'ladder.openTag': 'Open',
   'ladder.providerCount': '{n} providers',
   'ladder.deepsweTitle': 'DeepSWE v1.1: long-horizon debugging benchmark',

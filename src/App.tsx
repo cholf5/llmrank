@@ -181,13 +181,29 @@ export default function App() {
     [selected],
   );
 
-  const rows = useMemo(() => {
-    const filtered = universe.filter(
+  // The full ladder for the current metric, before any filter. Ranks are
+  // assigned here so filtering only hides rows; it never renumbers them.
+  const ranked = useMemo(() => {
+    const eligible = universe.filter(
       (model) =>
         // Free and unpriced models have no value percentile; the value ladder
         // ranks paid models only.
         (metric !== 'value' || model.value != null) &&
         (metric !== 'agent' || definition.get(model) != null) &&
+        (!activeBenchmark || scoreFor(model, activeBenchmark) != null),
+    );
+    return sortRows(eligible, definition.get, currentDir, compareLocale(locale));
+  }, [activeBenchmark, currentDir, definition, locale, metric, universe]);
+
+  const ranks = useMemo(() => {
+    const map = new Map<string, number>();
+    ranked.forEach((model, index) => map.set(model.id, index + 1));
+    return map;
+  }, [ranked]);
+
+  const rows = useMemo(
+    () =>
+      ranked.filter((model) =>
         matchesFilters(model, {
           metric,
           benchmarkId: activeBenchmark,
@@ -197,9 +213,9 @@ export default function App() {
           query,
           measuredOnly,
         }),
-    );
-    return sortRows(filtered, definition.get, currentDir, compareLocale(locale));
-  }, [activeBenchmark, caps, currentDir, definition, lab, locale, measuredOnly, metric, price, query, universe]);
+      ),
+    [activeBenchmark, caps, lab, measuredOnly, metric, price, query, ranked],
+  );
 
   const measuredCount = useMemo(
     () =>
@@ -431,6 +447,7 @@ export default function App() {
 
           <Ladder
             rows={rows}
+            ranks={ranks}
             metric={metric}
             definition={definition}
             dir={currentDir}

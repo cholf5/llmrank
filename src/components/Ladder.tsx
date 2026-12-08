@@ -16,6 +16,7 @@ import { Icon } from './Icon';
 
 interface LadderProps {
   rows: Model[];
+  ranks: Map<string, number>;
   metric: MetricKey;
   definition: MetricDefinition;
   dir: 1 | -1;
@@ -105,7 +106,9 @@ function ModelRow({
       style={{ '--bar': barColor } as CSSProperties}
       onClick={() => onOpenDetail(model.id)}
     >
-      <div className="rank">{String(rank).padStart(2, '0')}</div>
+      <div className="rank" title={t('ladder.rankTitle')}>
+        {String(rank).padStart(2, '0')}
+      </div>
 
       <div className="row-ladder">
         <span className="ladder-fill" style={{ width: `${pct.toFixed(1)}%` }} aria-hidden="true" />
@@ -203,6 +206,7 @@ function ModelRow({
 
 export function Ladder({
   rows,
+  ranks,
   metric,
   definition,
   dir,
@@ -238,7 +242,7 @@ export function Ladder({
           <ModelRow
             key={model.id}
             model={model}
-            rank={index + 1}
+            rank={ranks.get(model.id) ?? index + 1}
             tier={null}
             metric={metric}
             definition={definition}
@@ -272,7 +276,7 @@ export function Ladder({
             <ModelRow
               key={model.id}
               model={model}
-              rank={starts[groupIndex] + modelIndex + 1}
+              rank={ranks.get(model.id) ?? starts[groupIndex] + modelIndex + 1}
               tier={group.tier}
               metric={metric}
               definition={definition}
