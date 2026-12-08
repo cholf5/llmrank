@@ -66,6 +66,14 @@ export function DetailDrawer({
       : measured != null && activeBenchmark
         ? activeBenchmark.name
         : t('detail.specIndex');
+  // Match the ladder tags so beta/alpha are translated, not leaked as raw
+  // upstream status strings.
+  const statusLabel =
+    model.status === 'beta'
+      ? t('ladder.beta')
+      : model.status === 'alpha'
+        ? t('ladder.alpha')
+        : model.status || t('detail.ga');
   const path = String(model.path || model.canonical || model.id)
     .split('/')
     .map((segment) => encodeURIComponent(segment))
@@ -103,7 +111,7 @@ export function DetailDrawer({
             {lab.code}
           </span>
           <span>
-            <b>{lab.name}</b> · {model.status || t('detail.ga')} ·{' '}
+            <b>{lab.name}</b> · {statusLabel} ·{' '}
             {model.family || t('common.general')}
             {model.variant ? ` · ${t('detail.variant')}: ${model.variant}` : ''}
           </span>
