@@ -15,20 +15,19 @@ on:
         type: boolean
         default: true
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  refresh:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -42,7 +41,11 @@ jobs:
         run: python scripts/sync_models.py
       - name: Refresh benchmark adapters
         if: github.event_name == 'workflow_dispatch' && inputs.refresh_benchmarks
-        run: python scripts/sync_benchmarks.py --refresh
+        env:
+          STRICT_FLAG: ${{ inputs.strict_adapters && '--strict' || '' }}
+        run: |
+          # shellcheck disable=SC2086 # intentional: expands to "--strict" or nothing
+          python scripts/sync_benchmarks.py --refresh $STRICT_FLAG
       - name: Validate benchmark layer and data
         run: |
           python scripts/sync_benchmarks.py --prune
@@ -69,4 +72,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
-      - uses: actions/deploy-pages@v4
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
