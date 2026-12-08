@@ -199,10 +199,11 @@ export default function App() {
   // The full ladder for the current metric, before any filter. Ranks are
   // assigned here so filtering only hides rows; it never renumbers them.
   const ranked = useMemo(() => {
+    const isPriceMetric = metric === 'blend' || metric === 'priceIn' || metric === 'priceOut';
     const eligible = universe.filter(
       (model) =>
-        // Free and unpriced models have no value percentile; the value ladder
-        // ranks paid models only.
+        // A model without a vendor price has nothing to show on a price ladder.
+        (!isPriceMetric || model.blend != null) &&
         (metric !== 'value' || model.value != null) &&
         (metric !== 'agent' || definition.get(model) != null) &&
         (!activeBenchmark || scoreFor(model, activeBenchmark) != null),

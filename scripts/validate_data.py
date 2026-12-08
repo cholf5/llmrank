@@ -36,15 +36,17 @@ def main():
         for key in ("ctx", "out", "score", "providers"):
             if not isinstance(model.get(key), (int, float)):
                 errors.append(f"model {model.get('id')} has invalid {key}")
-        # Free (or unpriced) models are deliberately unranked; every paid model
-        # must carry a percentile.
+        # Price is the vendor's own list price. Models without a first-party
+        # paid listing carry no blend. Value ranks are derived in the frontend
+        # from models.json + benchmarks.json, so they are not stored here.
         blend = model.get("blend")
-        value = model.get("value")
-        ranked = isinstance(blend, (int, float)) and blend > 0
-        if ranked and not isinstance(value, (int, float)):
-            errors.append(f"model {model.get('id')} is paid but has no value rank")
-        if not ranked and value is not None:
-            errors.append(f"model {model.get('id')} is free/unpriced but has a value rank")
+        if blend is not None and not isinstance(blend, (int, float)):
+            errors.append(f"model {model.get('id')} has invalid blend")
+        if isinstance(blend, (int, float)) and blend > 0:
+            if model.get("costIn") is None and model.get("costOut") is None:
+                errors.append(f"model {model.get('id')} has a paid blend without a price")
+            if model.get("repProvider") is None:
+                errors.append(f"model {model.get('id')} has a paid blend without a source")
 
     benchmark_ids = [b.get("id") for b in benchmarks.get("benchmarks", [])]
     if len(benchmark_ids) != len(set(benchmark_ids)):

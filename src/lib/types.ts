@@ -41,14 +41,15 @@ export interface Model {
   providers: number;
   score: number;
   parts: ModelParts;
-  /** Percentile rank on capability per dollar; null when free or unpriced. */
+  /** Agent Arena index per first-party dollar; null when either input is missing. */
   value: number | null;
   valueX: number | null;
   canonical: string | null;
   variant?: string | null;
   path: string;
-  repProvider: string;
-  repProviderName: string;
+  /** Provider that supplies the vendor's own list price; null when unpriced. */
+  repProvider: string | null;
+  repProviderName: string | null;
 }
 
 export interface Counts {

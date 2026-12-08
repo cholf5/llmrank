@@ -185,7 +185,9 @@ Rules:
 
 ## D8 — Scoring and value methodology
 
-Status: the free-model treatment is superseded by D17 (2026-12-08).
+Status: the free-model treatment is superseded by D17 (2026-12-08); the value formula
+(spec index ÷ blended price) and the price source are superseded by D18 (2026-12-08).
+The spec index itself remains as its own ladder.
 
 **Decision:** The spec index uses fixed weights. Price is excluded (see D12):
 
@@ -390,6 +392,39 @@ the top and hides that they are not on the same scale.
 
 **Revisit when:** models.dev publishes enough pricing detail to separate free trials from
 free list prices, or the value view gains a separate free-tier section.
+
+## D18 — Price is the vendor's own list price; value uses the Agent Arena index (2026-12-08)
+
+**Decision:** A model's price comes only from the vendor's own listing in models.dev: the
+provider whose id matches the lab, or one of the mapped first-party platforms in
+`FIRST_PARTY_ALIASES` (volcengine/byteplus for ByteDance, tencent-tokenhub for Tencent,
+azure for Microsoft, amazon-bedrock for Amazon, watsonx for IBM, huawei-maas for Huawei,
+and a few small labs). Third-party resellers never set the price, so a model whose vendor
+publishes no price has `blend: null` and does not appear on the price ladders.
+Value = LMArena Agent Arena overall index ÷ that first-party blended price. The spec
+reference index no longer enters the value formula; it stays as its own ladder and as
+detail-page evidence. The value percentile is computed in `src/data/index.ts` from
+`models.json` + `benchmarks.json`, so it is not stored in the generated snapshot.
+
+**Why:** The previous price picker took the first paid listing by provider priority, which
+compared different marketplaces model to model. A dated DeepSeek model was priced from
+OpenRouter at $0.06/$0.18 while its newer replacement was priced from DeepSeek's own
+listing at $0.15/$0.60, so the newer, stronger model ranked 88th and the older one 7th —
+a 4× difference in denominator, not in value. First-party prices are the vendor's stated
+list price, are comparable across models, and do not depend on which reseller happens to
+be listed first. Arena Agent also replaces the spec index as the numerator because the
+spec index barely rewards a newer model: context and output saturate, and four months of
+recency is worth about one point out of 100.
+
+**Alternatives considered:** Cheapest paid listing across all providers — sensitive to
+promotional reseller pricing and to whichever marketplace is listed first. Median across
+providers — more representative but still mixes channels. Keeping the spec index as the
+numerator — the ranking then measures spec-per-dollar, which is what caused the original
+misread.
+
+**Revisit when:** models.dev adds direct API entries for the labs currently behind an
+alias, a lab starts publishing list prices that differ by region, or Arena Agent coverage
+grows enough to rank most of the model universe.
 
 ## Revisit triggers
 

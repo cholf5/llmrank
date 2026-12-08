@@ -129,7 +129,7 @@ const zh = {
   'compare.row.agentChat': 'Agent · 对话',
   'compare.row.text': '文本竞技场 Elo',
   'compare.row.deepswe': 'DeepSWE v1.1',
-  'compare.row.value': '规格性价比',
+  'compare.row.value': 'Arena 性价比',
   'compare.row.ctx': '上下文',
   'compare.row.out': '最大输出',
   'compare.row.priceIn': '输入价 /M',
@@ -153,7 +153,7 @@ const zh = {
   'detail.specIndex': '规格指数（参考）',
   'detail.variant': '推理档位',
   'detail.costPerTask': '每任务成本',
-  'detail.value': '规格性价比',
+  'detail.value': 'Arena 性价比',
   'value.unranked': '不参与',
   'detail.sectionParts': '规格参考构成',
   'detail.sectionSpecs': '规格',
@@ -166,7 +166,9 @@ const zh = {
     'Benchmark 数据来自对应榜单的公开结果，按来源与日期标注；不同 scaffold 的分数不可直接比较。',
   'detail.sectionCaps': '能力与模态',
   'detail.repNote':
-    '报价样本来自 {provider}；不同渠道价格可能不同。规格指数由公开规格推导，不是基准测试成绩。',
+    '官方报价来自 {provider}；规格指数由公开规格推导，不是基准测试成绩。',
+  'detail.repNoteUnpriced':
+    '该模型没有厂商官方报价，价格与性价比不参与排名。规格指数由公开规格推导，不是基准测试成绩。',
 
   'part.ctx': '上下文',
   'part.out': '输出上限',
@@ -205,9 +207,9 @@ const zh = {
     '首页按 LMArena Agent Arena 的能力指数（agent_capability, overall）排序。它测的是模型在真实智能体任务中的表现，官方把每个推理档位（Max / xHigh / High / …）单独排名，本页同样一个档位一行，并附上每任务成本。文本竞技场（text arena）是另一条独立的榜：它测的是开放对话中的人类盲测偏好，适合看“聊天/写作”好不好，不代表智能体任务能力，因此单独保留为一个标签页。DeepSWE、SWE-bench、LiveBench、BFCL 仍出现在模型详情中作为补充证据；没有对应分数的模型不上榜，缺失的分数绝不补零。',
   'about.benchFine':
     '实测分数来自对应榜单的公开结果，按来源与日期标注；不同 scaffold、采样设置与题集版本不可直接比较。原则是正确性优先于完整性：没有数据就没有排名。模型库只包含 models.dev 当前收录的模型，旧模型即使仍有榜上分数也不会被补入；官方榜里找不到 models.dev 对应条目的行会被排除。',
-  'about.valueTitle': '性价比（规格参考）',
+  'about.valueTitle': '性价比（Arena Agent）',
   'about.valueBody':
-    '性价比 = 规格指数（参考分）÷ 混合价，其中混合价 =（输入价 × 3 + 输出价）÷ 4，按 3:1 的输入/输出用量估算。它基于规格参考分，不是实测能力性价比。性价比分是数据集内的百分位排名，最高为 100；×N 表示相对中位模型的倍数。免费或没有报价的模型没有可比较的每百万 tokens 价格，不参与性价比排名。',
+    '性价比 = LMArena Agent Arena 综合分 ÷ 厂商第一方混合价，其中混合价 =（输入价 × 3 + 输出价）÷ 4，按 3:1 的输入/输出用量估算。价格只取厂商自己的官方报价，第三方转售的价格不参与。只有同时具备 Arena 综合分和官方付费报价的模型才进入排名；免费、没有官方报价或未上 Arena 的模型不上榜。性价比分是数据集内的百分位排名，×N 表示相对中位模型的倍数。',
   'about.updateTitle': '数据更新',
   'about.updateBefore':
     'GitHub Pages 是纯静态托管，数据更新通过 GitHub Actions 完成：定时或手动触发数据同步脚本，重新生成 ',
@@ -218,8 +220,8 @@ const zh = {
   'about.read.1.body': '首页按 LMArena Agent Arena 能力指数排序，一个推理档位一行；文本竞技场在单独的标签页里，它是开放对话的人类偏好分，不是智能体任务分。',
   'about.read.2.title': '规格参考',
   'about.read.2.body': '没有实测数据时，用规格指数做粗略参考；它不是能力分。',
-  'about.read.3.title': '性价比（规格参考）',
-  'about.read.3.body': '预算敏感、批量调用场景；分子是规格参考分，不是实测能力。',
+  'about.read.3.title': '性价比（Arena Agent）',
+  'about.read.3.body': 'Arena Agent 综合分 ÷ 厂商官方混合价；预算敏感、批量调用时看这一列。未上 Arena 或没有官方报价的模型不参与。',
   'about.read.4.title': '价格天梯',
   'about.read.4.body': '只按混合价排序，价格越高越靠前；与能力排名完全分开。',
   'about.read.5.title': '比较',
@@ -242,7 +244,7 @@ const zh = {
   'radar.score': '规格',
   'radar.ctx': '上下文',
   'radar.out': '输出',
-  'radar.value': '规格性价比',
+  'radar.value': 'Arena 性价比',
   'radar.caps': '能力',
   'radar.eco': '生态',
 
@@ -288,8 +290,9 @@ const zh = {
   'metric.deepswe.title': 'DeepSWE 能力榜',
   'metric.deepswe.sub': 'DeepSWE v1.1 长链路调试基准；当前为 top-10 快照，仅显示有分数的模型。',
   'metric.value.tab': '性价比',
-  'metric.value.title': '性价比（规格参考）',
-  'metric.value.sub': '规格参考分 ÷ 混合价，按数据集内百分位排名；免费或无报价模型不参与，不是实测能力性价比。',
+  'metric.value.title': '性价比（Arena Agent）',
+  'metric.value.sub':
+    'Arena Agent 综合分 ÷ 厂商第一方混合价，按数据集内百分位排名；免费、没有官方报价或未上 Arena 的模型不参与。',
   'metric.blend.tab': '价格',
   'metric.blend.title': '价格天梯',
   'metric.blend.sub':
@@ -478,7 +481,7 @@ const en: Record<MessageKey, string> = {
   'compare.row.agentChat': 'Agent · chat',
   'compare.row.text': 'Text arena Elo',
   'compare.row.deepswe': 'DeepSWE v1.1',
-  'compare.row.value': 'Spec value',
+  'compare.row.value': 'Arena value',
   'compare.row.ctx': 'Context',
   'compare.row.out': 'Max output',
   'compare.row.priceIn': 'Input price /M',
@@ -502,7 +505,7 @@ const en: Record<MessageKey, string> = {
   'detail.specIndex': 'Spec index (ref)',
   'detail.variant': 'Reasoning effort',
   'detail.costPerTask': 'Cost per task',
-  'detail.value': 'Spec value',
+  'detail.value': 'Arena value',
   'value.unranked': 'Not ranked',
   'detail.sectionParts': 'Spec reference composition',
   'detail.sectionSpecs': 'Specs',
@@ -515,7 +518,9 @@ const en: Record<MessageKey, string> = {
     'Benchmark scores are public results from the listed leaderboards, labelled with source and date. Scores from different scaffolds are not directly comparable.',
   'detail.sectionCaps': 'Capabilities and modalities',
   'detail.repNote':
-    'Prices are sampled from {provider}; other providers may differ. The spec index is derived from public specs, not a benchmark result.',
+    'The official price comes from {provider}; the spec index is derived from public specs, not a benchmark result.',
+  'detail.repNoteUnpriced':
+    'The vendor publishes no official price for this model, so it is not ranked on price or value. The spec index is derived from public specs, not a benchmark result.',
 
   'part.ctx': 'Context',
   'part.out': 'Max output',
@@ -555,9 +560,9 @@ const en: Record<MessageKey, string> = {
     'The home ladder ranks by the LMArena Agent Arena capability index (agent_capability, overall), which measures models on real agentic tasks. The official leaderboard ranks every reasoning effort separately (Max, xHigh, High, …), and this site does the same: one row per configuration, with its median cost per task. The text arena is a separate ladder: it measures blind human preference on open chat, which is useful for conversational and writing quality but not agentic task capability, so it keeps its own tab. DeepSWE, SWE-bench, LiveBench and BFCL still appear in model details as supporting evidence; models without a score are not listed, and missing scores are never filled with zero.',
   'about.benchFine':
     'Scores are public results from each leaderboard, labelled with source and date; different scaffolds, sampling settings and dataset versions are not directly comparable. Correctness comes before completeness: no data means no ranking. The model universe is exactly the current models.dev snapshot; a model that models.dev no longer lists is never re-added, even if a leaderboard still scores it. Rows whose official name has no models.dev counterpart are excluded.',
-  'about.valueTitle': 'Value (spec reference)',
+  'about.valueTitle': 'Value (Arena Agent)',
   'about.valueBody':
-    'Value = spec index (reference) ÷ blended price, where blended price = (input × 3 + output) ÷ 4, assuming a 3:1 input/output usage mix. It is based on the spec reference, not measured capability. The value score is a percentile rank within the dataset, 100 at the top; ×N is the multiple over the median model. Free and unpriced models have no comparable per-token price, so they are left out of the value ranking.',
+    'Value = LMArena Agent Arena overall index ÷ the vendor\'s own blended price, where blended price = (input × 3 + output) ÷ 4, assuming a 3:1 input/output usage mix. Only the vendor\'s official list price counts; third-party resale prices are ignored. A model needs both an arena score and a paid official price to be ranked — free, unpriced or unranked models are left out. The value score is a percentile rank within that pool; ×N is the multiple over the median model.',
   'about.updateTitle': 'Data updates',
   'about.updateBefore':
     'GitHub Pages is static hosting, so data updates run in GitHub Actions: a scheduled or manual sync regenerates ',
@@ -571,9 +576,9 @@ const en: Record<MessageKey, string> = {
   'about.read.2.title': 'Spec reference',
   'about.read.2.body':
     'When there is no measured data, use the spec index as a rough reference; it is not a capability score.',
-  'about.read.3.title': 'Value (spec reference)',
+  'about.read.3.title': 'Value (Arena Agent)',
   'about.read.3.body':
-    'For budget-sensitive, high-volume workloads; the numerator is the spec reference, not measured capability.',
+    'Agent Arena index ÷ the vendor\'s official blended price; read this column for budget-sensitive, high-volume workloads. Models without an arena score or an official price are not ranked.',
   'about.read.4.title': 'Price ladder',
   'about.read.4.body':
     'Ranked by blended price, highest first. Kept fully separate from the capability ranking.',
@@ -598,7 +603,7 @@ const en: Record<MessageKey, string> = {
   'radar.score': 'Spec',
   'radar.ctx': 'Context',
   'radar.out': 'Output',
-  'radar.value': 'Spec value',
+  'radar.value': 'Arena value',
   'radar.caps': 'Capability',
   'radar.eco': 'Ecosystem',
 
@@ -646,9 +651,9 @@ const en: Record<MessageKey, string> = {
   'metric.deepswe.sub':
     'DeepSWE v1.1 long-horizon debugging benchmark; currently a top-10 snapshot, only scored models are shown.',
   'metric.value.tab': 'Value',
-  'metric.value.title': 'Value (spec reference)',
+  'metric.value.title': 'Value (Arena Agent)',
   'metric.value.sub':
-    'Spec reference ÷ blended price, ranked by percentile within the dataset; free and unpriced models are not ranked. Not measured capability per dollar.',
+    'Agent Arena overall index ÷ the vendor\'s own blended price, ranked by percentile within that pool; free, unpriced and unranked models are not included.',
   'metric.blend.tab': 'Price',
   'metric.blend.title': 'Price ladder',
   'metric.blend.sub':

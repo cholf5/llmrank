@@ -112,27 +112,38 @@ describe('price ladders', () => {
     expect(METRICS.priceIn.bar({ ...base, costIn: 0 })).toBe(0);
   });
 
-  it('uses a paid listing when a free SKU also exists', () => {
-    const ids = [
-      'particle-ai/particle-1',
-      'reflection/beam-1.0-501b-a23b',
-      'google/gemma-4-31b-it',
-    ];
-    for (const id of ids) {
-      const model = MODELS.find((item) => item.id === id);
-      expect(model, id).toBeDefined();
-      expect(model!.blend, id).toBeGreaterThan(0);
-    }
+  it('prices a model from its vendor, never from a reseller', () => {
+    // Anthropic sells Opus directly, so it has a first-party price.
+    const own = MODELS.find((item) => item.id === 'anthropic/claude-opus-4-8');
+    expect(own).toBeDefined();
+    expect(own!.blend).toBeGreaterThan(0);
+    expect(own!.repProvider).toBe('anthropic');
+
+    // Particle-1 is only listed by third parties here, so it has no price.
+    const resold = MODELS.find((item) => item.id === 'particle-ai/particle-1');
+    expect(resold).toBeDefined();
+    expect(resold!.blend).toBeNull();
+    expect(resold!.repProvider).toBeNull();
+  });
+
+  it('keeps an official free tier at zero', () => {
+    const free = MODELS.find((item) => item.id === 'google/gemma-4-31b-it');
+    expect(free).toBeDefined();
+    expect(free!.blend).toBe(0);
+    expect(free!.repProvider).toBe('google');
   });
 });
 
 describe('value ladder', () => {
-  it('leaves free and unpriced models unranked', () => {
+  it('ranks only models with both an arena score and a first-party price', () => {
     for (const model of MODELS) {
-      if (model.blend == null || model.blend <= 0) {
-        expect(model.value, model.id).toBeNull();
-      } else {
+      const arena = BENCHMARKS.scores?.[model.id]?.['lmarena-agent'];
+      const qualifies =
+        typeof arena === 'number' && model.blend != null && model.blend > 0;
+      if (qualifies) {
         expect(typeof model.value, model.id).toBe('number');
+      } else {
+        expect(model.value, model.id).toBeNull();
       }
     }
   });

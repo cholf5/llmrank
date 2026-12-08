@@ -12,6 +12,41 @@ export const AGENT_BENCHMARK = 'lmarena-agent';
 export const TEXT_BENCHMARK = 'lmarena-elo';
 export const ARENA_BENCHMARKS = [AGENT_BENCHMARK, TEXT_BENCHMARK] as const;
 
+/**
+ * Value = LMArena Agent Arena index ÷ the vendor's own blended price.
+ *
+ * Both inputs are facts from separate snapshots (models.json holds the
+ * first-party price, benchmarks.json holds the arena score), so the rank is
+ * derived here instead of being frozen into models.json. Only models with both
+ * an arena score and a paid first-party listing qualify; everything else keeps
+ * `value: null` and stays off the value ladder.
+ */
+const VALUE_POOL: { model: Model; raw: number }[] = [];
+for (const model of MODELS) {
+  const arena = BENCHMARKS.scores?.[model.id]?.[AGENT_BENCHMARK];
+  const blend = model.blend;
+  if (typeof arena !== 'number' || blend == null || blend <= 0) {
+    model.value = null;
+    model.valueX = null;
+    continue;
+  }
+  VALUE_POOL.push({ model, raw: arena / blend });
+}
+
+const VALUE_RAWS = VALUE_POOL.map((entry) => entry.raw).sort((a, b) => a - b);
+const VALUE_MEDIAN = VALUE_RAWS.length ? VALUE_RAWS[Math.floor(VALUE_RAWS.length / 2)] : 0;
+
+for (const { model, raw } of VALUE_POOL) {
+  // Percentile rank with ties sharing the midpoint, matching the other ladders.
+  const lo = VALUE_RAWS.indexOf(raw);
+  const hi = VALUE_RAWS.lastIndexOf(raw) + 1;
+  model.value = Math.round((1000 * ((lo + hi) / 2)) / VALUE_RAWS.length) / 10;
+  model.valueX = VALUE_MEDIAN ? Math.round((raw / VALUE_MEDIAN) * 100) / 100 : null;
+}
+
+/** How many models have both an arena score and a first-party price. */
+export const VALUE_POOL_SIZE = VALUE_POOL.length;
+
 const CANONICAL_BY_ID = new Map(MODELS.map((model) => [model.id, model]));
 
 /**

@@ -174,11 +174,11 @@ The remaining components are normalised to 0–100 and weighted:
 | Provider ecosystem | 5.1% |
 
 Price has its own ladder, ranked by blended price with the highest price first. Each
-model's price comes from one paid provider listing; free-tier SKUs (`:free`, "(free)",
-trial endpoints) never define the price while a paid listing exists. Value =
-spec reference index ÷ blended price, where blended price = (input × 3 + output) ÷ 4.
-Value is a percentile rank inside the dataset for paid models; free and unpriced models
-are left out. It is a reference view, not measured capability per dollar.
+model's price is the vendor's own list price; third-party resellers are ignored, so a
+model whose vendor publishes no price has no price at all. Value = LMArena Agent Arena
+overall index ÷ blended price, where blended price = (input × 3 + output) ÷ 4. Value is
+a percentile rank among the models that have both an arena score and an official price;
+free, unpriced and unranked models are left out.
 
 ## Data updates on GitHub Pages
 

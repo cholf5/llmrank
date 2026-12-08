@@ -19,7 +19,6 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from bisect import bisect_left, bisect_right
 from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -116,6 +115,26 @@ PROVIDER_PRIORITY = [
     "kilo", "poe", "aimlapi", "fireworks-ai", "togetherai", "deepinfra",
     "groq", "azure", "amazon-bedrock", "google-vertex", "huggingface",
 ]
+
+# models.dev catalogs a few vendors under their cloud platform id instead of
+# the lab id. Those platforms are the vendor's own API, so their per-token
+# price is the official list price and counts as first-party.
+FIRST_PARTY_ALIASES = {
+    "bytedance-seed": {"volcengine", "byteplus"},
+    "tencent": {"tencent-tokenhub"},
+    "microsoft": {"azure", "azure-cognitive-services"},
+    "amazon": {"amazon-bedrock"},
+    "ibm": {"watsonx"},
+    "huawei": {"huawei-maas"},
+    "arcee-ai": {"arcee"},
+    "fireworks": {"fireworks-ai"},
+    "zhipuai": {"zai"},
+}
+
+
+def first_party_providers(lab):
+    """Provider ids that publish a vendor's own list price."""
+    return {lab} | FIRST_PARTY_ALIASES.get(lab, set())
 
 # These labs publish stylised/roleplay merges or narrow tool models rather than
 # foundation models, which would add noise to a general capability ladder.
@@ -231,17 +250,25 @@ def listing_priced(model):
     return (inp or 0) > 0 or (out or 0) > 0
 
 
-def pick_price_listing(items):
-    """Pick the listing that supplies a model's price.
+def pick_price_listing(items, lab):
+    """Pick the listing that supplies a model's official price.
 
-    `items` is already sorted by provider preference. Use the first paid
-    listing; fall back to the representative listing when every listing is
-    free, so genuinely free models keep their $0 price.
+    Only the vendor's own listings set a price: the lab's provider entry, or a
+    mapped first-party platform such as volcengine for ByteDance. Third-party
+    resellers are ignored, so a model with no first-party listing has no price
+    at all rather than a price from whichever marketplace happened to rank
+    first. `items` is already sorted by provider preference, so the first paid
+    first-party listing wins; when every first-party listing is free, the first
+    one still supplies the $0 so genuinely free models keep their price.
     """
-    for item in items:
+    providers = first_party_providers(lab)
+    own = [item for item in items if item[0] in providers]
+    if not own:
+        return None
+    for item in own:
         if listing_priced(item[2]):
             return item
-    return items[0]
+    return own[0]
 
 
 def parse_date(value, fallback):
@@ -418,11 +445,13 @@ def main():
             continue
 
         # Pick a representative listing.
+        own_providers = first_party_providers(lab)
+
         def rep_key(item):
             pid, mid, model = item
             cost = model.get("cost") or {}
             limits = model.get("limit") or {}
-            own = 1 if pid == lab else 0
+            own = 1 if pid in own_providers else 0
             complete = (
                 (1 if cost.get("input") is not None else 0)
                 + (1 if cost.get("output") is not None else 0)
@@ -437,19 +466,24 @@ def main():
         if BAD_NAME.search(name) or name.lower() in {"auto", "restyler 1"}:
             continue
 
-        # Specs come from the representative listing above, but the price comes
-        # from the best paid listing in the same order. Otherwise a free SKU or
-        # a first-party trial endpoint could label a paid model as $0.
-        price_pid, price_mid, price_model = pick_price_listing(items)
-
-        limits = model.get("limit") or {}
-        ctx = int(limits.get("context") or 0)
-        out = int(limits.get("output") or 0)
-        cost = price_model.get("cost") or {}
+        # Specs come from the representative listing above. The price comes from
+        # the vendor's own listing only; without one the model has no price and
+        # stays off the price and value ladders.
+        price = pick_price_listing(items, lab)
+        if price is None:
+            price_pid = price_mid = None
+            cost = {}
+        else:
+            price_pid, price_mid, price_model = price
+            cost = price_model.get("cost") or {}
         cost_in = cost.get("input")
         cost_out = cost.get("output")
         cost_cache = cost.get("cache_read")
         blend = blended_price(cost)
+
+        limits = model.get("limit") or {}
+        ctx = int(limits.get("context") or 0)
+        out = int(limits.get("output") or 0)
 
         if ctx <= 0 and out <= 0:
             continue
@@ -515,7 +549,7 @@ def main():
             "canonical": canon,
             "path": canon or (pid + "/" + mid),
             "repProvider": price_pid,
-            "repProviderName": data[price_pid].get("name") or price_pid,
+            "repProviderName": (data.get(price_pid) or {}).get("name") or price_pid,
         }
         records.append(record)
 
@@ -550,37 +584,9 @@ def main():
             by_id[record["id"]] = record
     records = list(by_id.values())
 
-    # ---- value score (capability per dollar) --------------------------------
-    # The same price-free capability score is the numerator, so two models with
-    # equal capability rank by price alone: the cheaper one wins.
-    #
-    # Free models are left unranked. Dividing by the $0.05 floor turns every
-    # free tier into a ~20× outlier, and those ties saturate the top of the
-    # percentile ladder, pushing paid models out of the top ranks. A per-dollar
-    # ratio is also not comparable to a rate-limited free tier.
-    perf_values = []
-    for record in records:
-        if record["blend"] is not None and record["blend"] > 0:
-            value_raw = record["score"] / max(record["blend"], 0.05)
-            record["_valueRaw"] = value_raw
-            perf_values.append(value_raw)
-
-    perf_values.sort()
-    median = perf_values[len(perf_values) // 2] if perf_values else 1.0
-
-    for record in records:
-        raw = record.pop("_valueRaw", None)
-        if raw is None:
-            record["value"] = None
-            record["valueX"] = None
-        else:
-            # Percentile rank on capability-per-dollar (ties share a midpoint).
-            lo = bisect_left(perf_values, raw)
-            hi = bisect_right(perf_values, raw)
-            record["value"] = round(
-                100.0 * ((lo + hi) / 2.0) / max(1, len(perf_values)), 1
-            )
-            record["valueX"] = round(raw / median, 2) if median else None
+    # Value (Arena Agent index per dollar) is derived in the frontend from
+    # models.json + benchmarks.json, so the two snapshots can refresh in either
+    # order without leaving a stale rank behind.
 
     records.sort(key=lambda r: (-r["score"], r["name"].lower()))
 

@@ -275,7 +275,11 @@ export function DetailDrawer({
             models.dev
           </a>
         </div>
-        <p className="detail-note">{t('detail.repNote', { provider: model.repProviderName })}</p>
+        <p className="detail-note">
+          {model.repProviderName
+            ? t('detail.repNote', { provider: model.repProviderName })
+            : t('detail.repNoteUnpriced')}
+        </p>
       </div>
     </div>
   );
