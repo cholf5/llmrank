@@ -192,8 +192,16 @@ function ModelRow({
         className="add-btn"
         type="button"
         aria-pressed={selected}
-        aria-label={selected ? t('ladder.remove') : t('ladder.add')}
-        title={selected ? t('ladder.remove') : t('ladder.add')}
+        aria-label={
+          selected
+            ? t('ladder.removeNamed', { name: model.name })
+            : t('ladder.addNamed', { name: model.name })
+        }
+        title={
+          selected
+            ? t('ladder.removeNamed', { name: model.name })
+            : t('ladder.addNamed', { name: model.name })
+        }
         onClick={(event) => {
           event.stopPropagation();
           onToggleSelect(model.id);
