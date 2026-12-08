@@ -3,6 +3,7 @@ import type { Model } from '../lib/types';
 import type { MessageKey, Locale, Translator } from '../lib/i18n';
 import { breakdownFor, LABS, MODEL_BY_ID, scoreFor } from '../data';
 import { COMPARE_COLORS } from '../lib/config';
+import { compareKey } from '../lib/selection';
 import { fmtBenchmark, fmtDateFull, fmtKnowledge, fmtPrice, fmtTokens } from '../lib/format';
 import { useI18n } from '../lib/locale-context';
 import { Icon } from './Icon';
@@ -238,9 +239,16 @@ function deltaCell(row: Row, value: unknown, refValue: unknown, isRef: boolean) 
 export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: CompareModalProps) {
   const { locale, t } = useI18n();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const seenKeys = new Set<string>();
   const models = selectedIds
     .map((id) => MODEL_BY_ID.get(id))
-    .filter((model): model is Model => Boolean(model));
+    .filter((model): model is Model => Boolean(model))
+    .filter((model) => {
+      const key = compareKey(model);
+      if (seenKeys.has(key)) return false;
+      seenKeys.add(key);
+      return true;
+    });
 
   useEffect(() => {
     closeRef.current?.focus();

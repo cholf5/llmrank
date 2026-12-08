@@ -23,6 +23,13 @@ import {
   type MetricKey,
 } from './lib/config';
 import { browserLocale, compareLocale, localeLang } from './lib/i18n';
+import {
+  compareKey,
+  dedupeSelection,
+  removeSelection,
+  selectionRef,
+  toggleSelection,
+} from './lib/selection';
 import { useI18n } from './lib/locale-context';
 import { Header } from './components/Header';
 import { Masthead } from './components/Masthead';
@@ -34,6 +41,8 @@ import { AboutModal } from './components/AboutModal';
 import { Icon } from './components/Icon';
 
 const CAP_KEYS = ['reasoning', 'tool', 'vision', 'open'];
+
+const modelById = (id: string) => MODEL_BY_ID.get(id);
 
 function readHashState() {
   const params = new URLSearchParams(location.hash.replace(/^#/, ''));
@@ -51,14 +60,16 @@ function readHashState() {
     rawAgentView && (AGENT_VIEWS as string[]).includes(rawAgentView)
       ? (rawAgentView as AgentView)
       : 'overall';
-  const selected = (params.get('sel') || '')
-    .split(',')
-    .map((value) => value.trim())
-    .filter((id) => MODEL_BY_ID.has(id));
+  const selected = dedupeSelection(
+    (params.get('sel') || '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean),
+    modelById,
+  );
   const caps = (params.get('caps') || '')
     .split(',')
     .filter((key) => CAP_KEYS.includes(key));
-  const ref = params.get('ref');
 
   return {
     metric,
@@ -67,9 +78,9 @@ function readHashState() {
     price: price && PRICE_BANDS[price] ? price : 'all',
     query: (params.get('q') || '').slice(0, 120),
     caps: new Set(caps),
-    selected: Array.from(new Set(selected)).slice(0, 4),
+    selected,
     measured: params.get('meas') === '1',
-    refId: ref && selected.includes(ref) ? ref : selected[0] ?? null,
+    refId: selectionRef(selected, params.get('ref'), modelById),
     compare: params.get('cmp') === '1',
   };
 }
@@ -180,6 +191,10 @@ export default function App() {
     () => selected.map((id) => MODEL_BY_ID.get(id)).filter((model): model is Model => Boolean(model)),
     [selected],
   );
+
+  // Effort variants share a canonical model, so selection UI matches on that
+  // identity instead of the row id.
+  const selectedKeys = useMemo(() => new Set(selectedModels.map(compareKey)), [selectedModels]);
 
   // The full ladder for the current metric, before any filter. Ranks are
   // assigned here so filtering only hides rows; it never renumbers them.
@@ -318,25 +333,22 @@ export default function App() {
   };
 
   const toggleSelect = (id: string) => {
-    if (selected.includes(id)) {
-      const next = selected.filter((item) => item !== id);
-      setSelected(next);
-      if (refId === id) setRefId(next[0] ?? null);
-      if (next.length < 2) setCompareOpen(false);
-      return;
-    }
-    if (selected.length >= 4) {
+    const result = toggleSelection(selected, id, modelById);
+    if (result.status === 'unknown') return;
+    if (result.status === 'full') {
       showToast(t('app.toastMax'));
       return;
     }
-    setSelected([...selected, id]);
-    if (!refId) setRefId(id);
+    setSelected(result.ids);
+    if (refId && !result.ids.includes(refId)) setRefId(result.ids[0] ?? null);
+    if (result.status === 'added' && !refId) setRefId(id);
+    if (result.ids.length < 2) setCompareOpen(false);
   };
 
   const removeFromCompare = (id: string) => {
-    const next = selected.filter((item) => item !== id);
+    const next = removeSelection(selected, id, modelById);
     setSelected(next);
-    if (refId === id) setRefId(next[0] ?? null);
+    if (refId && !next.includes(refId)) setRefId(next[0] ?? null);
     if (next.length < 2) setCompareOpen(false);
   };
 
@@ -451,7 +463,7 @@ export default function App() {
             metric={metric}
             definition={definition}
             dir={currentDir}
-            selected={selected}
+            selectedKeys={selectedKeys}
             labs={LABS}
             onToggleSelect={toggleSelect}
             onOpenDetail={setDetailId}
@@ -536,7 +548,7 @@ export default function App() {
           model={detailModel}
           benchmarkId={activeBenchmark ?? undefined}
           agentView={metric === 'agent' ? agentView : undefined}
-          selected={selected.includes(detailModel.id)}
+          selected={selectedKeys.has(compareKey(detailModel))}
           onToggleSelect={toggleSelect}
           onClose={() => setDetailId(null)}
         />

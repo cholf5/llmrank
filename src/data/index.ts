@@ -63,7 +63,7 @@ export function scoreFor(model: Model, benchmarkId: string): number | null {
   // Arena scores are variant-scoped: never borrow another configuration's score.
   if (isArenaBenchmark(benchmarkId)) return null;
   const parent = model.canonical ?? model.id;
-  return parent === model.id ? null : BENCHMARKS.scores[parent]?.[benchmarkId] ?? null;
+  return parent === model.id ? null : (BENCHMARKS.scores[parent]?.[benchmarkId] ?? null);
 }
 
 export function arenaEntry(model: Model, benchmarkId: string): VariantEntry | null {
@@ -100,6 +100,19 @@ export function arenaEntryFor(model: Model, benchmarkId: string): VariantEntry |
 
 export const BENCHMARK_COUNT = BENCHMARKS.benchmarks.length;
 
+/**
+ * Effort label a model occupies in the comparison list. A canonical model
+ * stands for the configuration its model-level score matches, so adding it
+ * from a spec/price ladder and adding that effort row are one entry. Other
+ * efforts of the same model stay separate entries.
+ */
+export function compareVariant(model: Model): string {
+  if (model.variant != null) return model.variant;
+  const agent = arenaEntryFor(model, AGENT_BENCHMARK);
+  if (agent) return agent.variant ?? '';
+  return arenaEntryFor(model, TEXT_BENCHMARK)?.variant ?? '';
+}
+
 export function coverageFor(model: Model): number {
   return BENCHMARKS.benchmarks.reduce(
     (count, benchmark) => count + (scoreFor(model, benchmark.id) != null ? 1 : 0),
@@ -112,7 +125,7 @@ export function breakdownFor(model: Model, benchmarkId: string): Record<string, 
   if (own) return own;
   if (isArenaBenchmark(benchmarkId)) return null;
   const parent = model.canonical ?? model.id;
-  return parent === model.id ? null : BENCHMARKS.breakdowns?.[benchmarkId]?.[parent] ?? null;
+  return parent === model.id ? null : (BENCHMARKS.breakdowns?.[benchmarkId]?.[parent] ?? null);
 }
 
 export function benchmarkById(id: string) {

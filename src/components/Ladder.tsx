@@ -10,6 +10,7 @@ import {
   type TierDefinition,
 } from '../lib/config';
 import { fmtPrice, fmtTokens, pricePair } from '../lib/format';
+import { compareKey } from '../lib/selection';
 import { useI18n } from '../lib/locale-context';
 import { BENCHMARK_COUNT, coverageFor, scoreFor } from '../data';
 import { Icon } from './Icon';
@@ -20,7 +21,7 @@ interface LadderProps {
   metric: MetricKey;
   definition: MetricDefinition;
   dir: 1 | -1;
-  selected: string[];
+  selectedKeys: ReadonlySet<string>;
   labs: Record<string, LabMeta>;
   onToggleSelect: (id: string) => void;
   onOpenDetail: (id: string) => void;
@@ -210,7 +211,7 @@ export function Ladder({
   metric,
   definition,
   dir,
-  selected,
+  selectedKeys,
   labs,
   onToggleSelect,
   onOpenDetail,
@@ -247,7 +248,7 @@ export function Ladder({
             metric={metric}
             definition={definition}
             labs={labs}
-            selected={selected.includes(model.id)}
+            selected={selectedKeys.has(compareKey(model))}
             onToggleSelect={onToggleSelect}
             onOpenDetail={onOpenDetail}
           />
@@ -281,7 +282,7 @@ export function Ladder({
               metric={metric}
               definition={definition}
               labs={labs}
-              selected={selected.includes(model.id)}
+              selected={selectedKeys.has(compareKey(model))}
               onToggleSelect={onToggleSelect}
               onOpenDetail={onOpenDetail}
             />
