@@ -31,7 +31,7 @@ jobs:
         id: previous-run
         env:
           GH_TOKEN: ${{ github.token }}
-          WORKFLOW: deploy.yml
+          WORKFLOW: update-data.yml
         run: |
           run_id=$(gh run list --workflow "$WORKFLOW" --status success --limit 5 \
             --json databaseId --jq '.[0].databaseId // empty')

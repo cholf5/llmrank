@@ -2,8 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function selectThreeModels(page: Page): Promise<void> {
   const addButtons = page.getByRole('button', { name: /^Add .+ to comparison$/ });
+  const trayRemove = page
+    .locator('.compare-tray')
+    .getByRole('button', { name: /^Remove / });
   for (let index = 0; index < 3; index += 1) {
     await addButtons.first().click();
+    // Wait for React to flip the clicked row to "Remove" before clicking the
+    // next first() match, otherwise the same row can be toggled twice.
+    await expect(trayRemove).toHaveCount(index + 1);
   }
 }
 
