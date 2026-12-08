@@ -4,7 +4,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { DATA, LABS, MODEL_BY_ID, benchmarkById, coverageFor } from './data';
 import type { Model } from './lib/types';
@@ -34,7 +33,6 @@ import { DetailDrawer } from './components/DetailDrawer';
 import { AboutModal } from './components/AboutModal';
 import { Icon } from './components/Icon';
 import { LEGEND_KEYS } from './lib/legend';
-import { nextTabIndex } from './lib/tablist';
 
 /** Labs that have at least one eligible row for a metric and agent view. */
 function eligibleLabCounts(metric: MetricKey, agentView: AgentView): Map<string, number> {
@@ -319,18 +317,6 @@ export default function App() {
 
   const benchmarkMeta = definition.benchmarkId ? benchmarkById(definition.benchmarkId) : undefined;
 
-  const onAgentViewKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const next = nextTabIndex(AGENT_VIEWS.indexOf(agentView), event.key, AGENT_VIEWS.length);
-    if (next == null) return;
-    event.preventDefault();
-    const view = AGENT_VIEWS[next];
-    setAgentView(view);
-    setDirOverride(null);
-    if (lab !== 'all' && !eligibleLabCounts(metric, view).has(lab)) setLab('all');
-    const tabs = event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-    tabs[next]?.focus();
-  };
-
   const legend =
     metric === 'agent'
       ? t('app.legendAgent', { view: t(AGENT_VIEW_TITLE_KEYS[agentView]) })
@@ -406,19 +392,15 @@ export default function App() {
               {metric === 'agent' && (
                 <div
                   className="agent-views"
-                  role="tablist"
+                  role="group"
                   aria-label={t('agent.viewsAria')}
-                  onKeyDown={onAgentViewKeyDown}
                 >
                   {AGENT_VIEWS.map((view) => (
                     <button
                       key={view}
                       className={`agent-view ${agentView === view ? 'active' : ''}`}
                       type="button"
-                      role="tab"
-                      aria-selected={agentView === view}
-                      aria-controls="board"
-                      tabIndex={agentView === view ? 0 : -1}
+                      aria-pressed={agentView === view}
                       onClick={() => {
                         setAgentView(view);
                         setDirOverride(null);
