@@ -124,6 +124,17 @@ describe('compare selection', () => {
     }
   });
 
+  it('puts an empty-string variant in the default slot', () => {
+    const high = MODEL_BY_ID.get('deepseek/deepseek-v4-pro-0813::high')!;
+    const blank = {
+      ...high,
+      id: 'deepseek/deepseek-v4-pro-0813::blank',
+      variant: '',
+    };
+    expect(compareKey(blank)).toBe('deepseek/deepseek-v4-pro-0813|');
+    expect(compareKey(blank)).not.toBe(compareKey(high));
+  });
+
   it('keeps one row per model and effort when loading a selection', () => {
     expect(dedupeSelection([max.id, high.id, max.id, other.id], byId)).toEqual([
       max.id,
