@@ -1,24 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import {
-  ARENA_MODELS_BY_BENCHMARK,
-  DATA,
-  LABS,
-  MODELS,
-  MODEL_BY_ID,
-  benchmarkById,
-  coverageFor,
-  isArenaBenchmark,
-  scoreFor,
-} from './data';
+import { DATA, LABS, MODEL_BY_ID, benchmarkById, coverageFor } from './data';
 import type { Model } from './lib/types';
 import {
-  AGENT_BENCHMARK_ID,
   AGENT_VIEWS,
   AGENT_VIEW_LABEL_KEYS,
-  AGENT_VIEW_METRICS,
   AGENT_VIEW_TITLE_KEYS,
-  CAPABILITY_BENCHMARK,
-  METRICS,
+  definitionForMetric,
+  universeForMetric,
   type AgentView,
   type MetricDefinition,
   type MetricKey,
@@ -27,6 +15,7 @@ import { browserLocale, compareLocale, localeLang } from './lib/i18n';
 import { compareKey, removeSelection, toggleSelection } from './lib/selection';
 import { readHashState, stateToParams } from './lib/hash-state';
 import { matchesFilters } from './lib/filters';
+import { isMetricEligible } from './lib/eligibility';
 import { countLabs } from './lib/labs';
 import { useI18n } from './lib/locale-context';
 import { Header } from './components/Header';
@@ -39,11 +28,15 @@ import { AboutModal } from './components/AboutModal';
 import { Icon } from './components/Icon';
 import { LEGEND_KEYS } from './lib/legend';
 
-/** Rows the current metric can show, used to validate the lab filter. */
-function labUniverse(metric: MetricKey): Model[] {
-  if (metric === 'agent') return ARENA_MODELS_BY_BENCHMARK[AGENT_BENCHMARK_ID] ?? [];
-  if (metric === 'capability') return ARENA_MODELS_BY_BENCHMARK[CAPABILITY_BENCHMARK] ?? [];
-  return MODELS;
+/** Labs that have at least one eligible row for a metric and agent view. */
+function eligibleLabCounts(metric: MetricKey, agentView: AgentView): Map<string, number> {
+  const definition = definitionForMetric(metric, agentView);
+  const benchmarkId = definition.benchmarkId ?? null;
+  return countLabs(
+    universeForMetric(metric, agentView).filter((model) =>
+      isMetricEligible(model, { metric, benchmarkId, definition }),
+    ),
+  );
 }
 
 const modelById = (id: string) => MODEL_BY_ID.get(id);
@@ -87,7 +80,8 @@ export default function App() {
   const [dirOverride, setDirOverride] = useState<1 | -1 | null>(null);
   const [query, setQuery] = useState(initial.query);
   const [lab, setLab] = useState(() =>
-    initial.lab === 'all' || countLabs(labUniverse(initial.metric)).has(initial.lab)
+    initial.lab === 'all' ||
+    eligibleLabCounts(initial.metric, initial.agentView).has(initial.lab)
       ? initial.lab
       : 'all',
   );
@@ -104,19 +98,13 @@ export default function App() {
   const searchRef = useRef<HTMLInputElement>(null);
   const toastTimer = useRef<number | undefined>(undefined);
 
-  const definition: MetricDefinition =
-    metric === 'agent' ? AGENT_VIEW_METRICS[agentView] : METRICS[metric];
+  const definition: MetricDefinition = definitionForMetric(metric, agentView);
   const currentDir = dirOverride ?? definition.dir;
   const activeBenchmark = definition.benchmarkId ?? null;
   const universe = useMemo(
-    () =>
-      activeBenchmark && isArenaBenchmark(activeBenchmark)
-        ? ARENA_MODELS_BY_BENCHMARK[activeBenchmark] ?? []
-        : MODELS,
-    [activeBenchmark],
+    () => universeForMetric(metric, agentView),
+    [agentView, metric],
   );
-
-  const labCounts = useMemo(() => countLabs(universe), [universe]);
 
   const selectedModels = useMemo(
     () => selected.map((id) => MODEL_BY_ID.get(id)).filter((model): model is Model => Boolean(model)),
@@ -127,20 +115,23 @@ export default function App() {
   // identity instead of the row id.
   const selectedKeys = useMemo(() => new Set(selectedModels.map(compareKey)), [selectedModels]);
 
+  // The rows the metric can rank; lab counts use the same eligibility.
+  const eligible = useMemo(
+    () =>
+      universe.filter((model) =>
+        isMetricEligible(model, { metric, benchmarkId: activeBenchmark, definition }),
+      ),
+    [activeBenchmark, definition, metric, universe],
+  );
+
   // The full ladder for the current metric, before any filter. Ranks are
   // assigned here so filtering only hides rows; it never renumbers them.
-  const ranked = useMemo(() => {
-    const isPriceMetric = metric === 'blend' || metric === 'priceIn' || metric === 'priceOut';
-    const eligible = universe.filter(
-      (model) =>
-        // A model without a vendor price has nothing to show on a price ladder.
-        (!isPriceMetric || model.blend != null) &&
-        (metric !== 'value' || model.value != null) &&
-        (metric !== 'agent' || definition.get(model) != null) &&
-        (!activeBenchmark || scoreFor(model, activeBenchmark) != null),
-    );
-    return sortRows(eligible, definition.get, currentDir, compareLocale(locale));
-  }, [activeBenchmark, currentDir, definition, locale, metric, universe]);
+  const ranked = useMemo(
+    () => sortRows([...eligible], definition.get, currentDir, compareLocale(locale)),
+    [currentDir, definition, eligible, locale],
+  );
+
+  const labCounts = useMemo(() => countLabs(eligible), [eligible]);
 
   const ranks = useMemo(() => {
     const map = new Map<string, number>();
@@ -325,7 +316,7 @@ export default function App() {
             setDirOverride(null);
             // The new ladder may have no rows for the current lab; fall back
             // to "all" instead of leaving a value with no option.
-            if (lab !== 'all' && !countLabs(labUniverse(next)).has(lab)) setLab('all');
+            if (lab !== 'all' && !eligibleLabCounts(next, agentView).has(lab)) setLab('all');
           }}
           dir={currentDir}
           onToggleDir={() => setDirOverride(currentDir === 1 ? -1 : 1)}
@@ -368,6 +359,11 @@ export default function App() {
                       onClick={() => {
                         setAgentView(view);
                         setDirOverride(null);
+                        // Effort views change eligibility, so the lab may no
+                        // longer have rows.
+                        if (lab !== 'all' && !eligibleLabCounts(metric, view).has(lab)) {
+                          setLab('all');
+                        }
                       }}
                     >
                       {t(AGENT_VIEW_LABEL_KEYS[view])}

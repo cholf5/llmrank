@@ -1,6 +1,16 @@
 import type { Model } from './types';
 import { translate, type Locale, type MessageKey, type Translator } from './i18n';
-import { AGENT_BENCHMARK, DATA, arenaEntry, benchmarkById, breakdownFor, scoreFor } from '../data';
+import {
+  AGENT_BENCHMARK,
+  ARENA_MODELS_BY_BENCHMARK,
+  DATA,
+  MODELS,
+  arenaEntry,
+  benchmarkById,
+  breakdownFor,
+  isArenaBenchmark,
+  scoreFor,
+} from '../data';
 import { clamp01, fmtBenchmark, fmtPrice, fmtTokens, fmtX, logNorm, parseIsoDate } from './format';
 
 export type MetricKey =
@@ -260,6 +270,22 @@ export const METRICS: Record<MetricKey, MetricDefinition> = {
     dir: -1,
   },
 };
+
+export function definitionForMetric(
+  metric: MetricKey,
+  agentView: AgentView,
+): MetricDefinition {
+  return metric === 'agent' ? AGENT_VIEW_METRICS[agentView] : METRICS[metric];
+}
+
+/** Rows a metric can show before filtering; arena ladders use their entries. */
+export function universeForMetric(metric: MetricKey, agentView: AgentView): Model[] {
+  const benchmarkId = definitionForMetric(metric, agentView).benchmarkId ?? null;
+  if (benchmarkId && isArenaBenchmark(benchmarkId)) {
+    return ARENA_MODELS_BY_BENCHMARK[benchmarkId] ?? [];
+  }
+  return MODELS;
+}
 
 export const METRIC_ORDER: MetricKey[] = [
   'agent',
