@@ -25,7 +25,7 @@ import {
 } from './lib/config';
 import { browserLocale, compareLocale, localeLang } from './lib/i18n';
 import { compareKey, removeSelection, toggleSelection } from './lib/selection';
-import { readHashState } from './lib/hash-state';
+import { readHashState, stateToParams } from './lib/hash-state';
 import { matchesFilters } from './lib/filters';
 import { countLabs } from './lib/labs';
 import { useI18n } from './lib/locale-context';
@@ -197,18 +197,20 @@ export default function App() {
   const detailModel = detailId ? MODEL_BY_ID.get(detailId) : undefined;
 
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (metric !== 'agent') params.set('m', metric);
-    if (metric === 'agent' && agentView !== 'overall') params.set('a', agentView);
-    if (lab !== 'all') params.set('lab', lab);
-    if (query) params.set('q', query.slice(0, 120));
-    if (price !== 'all') params.set('p', price);
-    if (caps.size) params.set('caps', Array.from(caps).join(','));
-    if (measuredOnly) params.set('meas', '1');
-    if (selected.length) params.set('sel', selected.join(','));
-    if (refId) params.set('ref', refId);
-    if (compareOpen) params.set('cmp', '1');
-    if (locale !== browserLocale()) params.set('lang', locale);
+    const params = stateToParams({
+      metric,
+      agentView,
+      lab,
+      price,
+      query,
+      caps,
+      selected,
+      measured: measuredOnly,
+      refId,
+      compare: compareOpen,
+      locale,
+      browserLocale: browserLocale(),
+    });
     const hash = params.toString();
     try {
       history.replaceState(null, '', hash ? `#${hash}` : `${location.pathname}${location.search}`);

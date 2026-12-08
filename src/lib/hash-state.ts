@@ -1,4 +1,5 @@
 import { LABS, MODEL_BY_ID } from '../data';
+import type { Locale } from './i18n';
 import {
   AGENT_VIEWS,
   CAPS,
@@ -25,6 +26,33 @@ export interface HashState {
   measured: boolean;
   refId: string | null;
   compare: boolean;
+}
+
+/** View state plus the locale fields needed to decide whether to pin `lang`. */
+export interface HashInput extends Omit<HashState, 'caps' | 'selected'> {
+  caps: ReadonlySet<string>;
+  selected: readonly string[];
+  locale?: Locale;
+  browserLocale?: Locale;
+}
+
+/** Serialize the shareable view state into URL hash parameters. */
+export function stateToParams(state: HashInput): URLSearchParams {
+  const params = new URLSearchParams();
+  if (state.metric !== 'agent') params.set('m', state.metric);
+  if (state.metric === 'agent' && state.agentView !== 'overall') params.set('a', state.agentView);
+  if (state.lab !== 'all') params.set('lab', state.lab);
+  if (state.query) params.set('q', state.query.slice(0, 120));
+  if (state.price !== 'all') params.set('p', state.price);
+  if (state.caps.size) params.set('caps', Array.from(state.caps).join(','));
+  if (state.measured) params.set('meas', '1');
+  if (state.selected.length) params.set('sel', state.selected.join(','));
+  if (state.refId) params.set('ref', state.refId);
+  if (state.compare) params.set('cmp', '1');
+  if (state.locale && state.browserLocale && state.locale !== state.browserLocale) {
+    params.set('lang', state.locale);
+  }
+  return params;
 }
 
 /**
