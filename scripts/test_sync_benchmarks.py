@@ -628,6 +628,74 @@ class RefreshGuardTests(unittest.TestCase):
         self.assertEqual(save.call_count, 0)  # --dry-run still writes nothing
 
 
+class PruneWriteOrderTests(unittest.TestCase):
+    def run_prune(self, gone_scores=3, gone_aliases=2, validate_errors=None, argv=None):
+        models_file = {"models": [{"id": "keep/model"}]}
+        scores = {"keep/model": {"lmarena-agent": 1000.0}}
+        entries = {"lmarena-agent": {}}
+        aliases_map = {"Keep": "keep/model"}
+        for i in range(gone_scores):
+            scores["gone/%d" % i] = {"lmarena-agent": 900.0}
+            entries["lmarena-agent"]["gone/%d::default" % i] = {
+                "modelId": "gone/%d" % i,
+                "name": "Gone %d" % i,
+            }
+        for i in range(gone_aliases):
+            aliases_map["Gone %d" % i] = "gone/%d" % i
+        benchmarks = {
+            "asOf": "2026-12-07",
+            "notes": "note",
+            "benchmarks": [benchmark_definition("lmarena-agent")],
+            "scores": scores,
+            "entries": entries,
+        }
+        aliases = {"lmarena-agent": aliases_map}
+        errors = list(validate_errors or [])
+
+        def fake_load(path):
+            return {
+                sb.MODELS: models_file,
+                sb.BENCHMARKS: benchmarks,
+                sb.ALIASES: aliases,
+            }[path]
+
+        with mock.patch.object(sb, "load", side_effect=fake_load), mock.patch.object(
+            sb, "validate", return_value=errors
+        ), mock.patch.object(sb, "save") as save:
+            code = sb.main(argv if argv is not None else ["--prune"])
+        return code, save
+
+    def saved_paths(self, save):
+        return [call.args[0] for call in save.call_args_list]
+
+    def test_validation_failure_writes_nothing(self):
+        code, save = self.run_prune(validate_errors=["benchmark snapshot is broken"])
+        self.assertEqual(code, 1)
+        self.assertEqual(save.call_count, 0)
+
+    def test_valid_prune_saves_benchmarks_then_aliases_once(self):
+        code, save = self.run_prune()
+        self.assertEqual(code, 0)
+        self.assertEqual(self.saved_paths(save), [sb.BENCHMARKS, sb.ALIASES])
+
+    def test_dry_run_writes_nothing(self):
+        code, save = self.run_prune(argv=["--prune", "--dry-run"])
+        self.assertEqual(code, 0)
+        self.assertEqual(save.call_count, 0)
+
+    def test_large_prune_is_refused(self):
+        code, save = self.run_prune(gone_scores=15, gone_aliases=6)
+        self.assertEqual(code, 1)
+        self.assertEqual(save.call_count, 0)
+
+    def test_force_allows_a_large_prune(self):
+        code, save = self.run_prune(
+            gone_scores=15, gone_aliases=6, argv=["--prune", "--force"]
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(self.saved_paths(save), [sb.BENCHMARKS, sb.ALIASES])
+
+
 class HttpHelperTests(unittest.TestCase):
     def test_version_helpers(self):
         self.assertEqual(sb._version_major("2.0.0"), 2)

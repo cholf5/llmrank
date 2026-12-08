@@ -22,6 +22,7 @@ Only the standard library is used. Raw payloads are cached in .cache/benchmarks/
 """
 
 import argparse
+import copy
 import csv
 import datetime
 import io
@@ -1747,6 +1748,29 @@ def prune_missing_models(models_file, benchmarks, aliases):
     return removed
 
 
+def prune_guard_errors(removed, old_scores, old_aliases):
+    """Refuse a prune that would delete a large part of the snapshot.
+
+    ``--prune`` follows models.dev, so a few removals are expected. Deleting
+    more than 10 score rows (or 10% of them, whichever is larger) usually means
+    models.json itself is broken or truncated, not that models were retired.
+    """
+    errors = []
+    score_limit = max(10, old_scores * 0.10)
+    alias_limit = max(5, old_aliases * 0.10)
+    if removed.get("scores", 0) > score_limit:
+        errors.append(
+            "prune would remove %d score row(s), more than the %.0f allowed"
+            % (removed["scores"], score_limit)
+        )
+    if removed.get("aliases", 0) > alias_limit:
+        errors.append(
+            "prune would remove %d alias row(s), more than the %.0f allowed"
+            % (removed["aliases"], alias_limit)
+        )
+    return errors
+
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
@@ -1813,11 +1837,21 @@ def main(argv=None):
     aliases = load(ALIASES)
 
     if args.prune:
-        removed = prune_missing_models(models_file, benchmarks, aliases)
+        # Work on copies so a failed guard or validation never leaves the
+        # in-memory snapshot half-pruned, and nothing is written before the
+        # result validates.
+        old_scores = (
+            len(benchmarks.get("scores") or {}) if isinstance(benchmarks, dict) else 0
+        )
+        old_aliases = (
+            sum(len(mapping or {}) for mapping in aliases.values())
+            if isinstance(aliases, dict)
+            else 0
+        )
+        pruned_benchmarks = copy.deepcopy(benchmarks)
+        pruned_aliases = copy.deepcopy(aliases)
+        removed = prune_missing_models(models_file, pruned_benchmarks, pruned_aliases)
         changed = any(removed.values())
-        if changed and not args.dry_run:
-            save(BENCHMARKS, benchmarks)
-            save(ALIASES, aliases)
         print(
             "Prune: %d score row(s), %d entry row(s), %d breakdown row(s), "
             "%d alias row(s) removed%s."
@@ -1829,6 +1863,29 @@ def main(argv=None):
                 " (dry run)" if args.dry_run and changed else "",
             )
         )
+
+        guard_errors = prune_guard_errors(removed, old_scores, old_aliases)
+        if guard_errors:
+            if args.force:
+                for error in guard_errors:
+                    print("OVERRIDE:", error)
+            else:
+                print("Prune guard failed; benchmarks.json was not written:")
+                for error in guard_errors:
+                    print("  -", error)
+                return 1
+
+        errors = validate(models_file, pruned_benchmarks, pruned_aliases)
+        if errors:
+            print("Pruned snapshot failed validation; benchmarks.json was not written:")
+            for error in errors:
+                print("  -", error)
+            return 1
+
+        if changed and not args.dry_run:
+            save(BENCHMARKS, pruned_benchmarks)
+            save(ALIASES, pruned_aliases)
+        benchmarks, aliases = pruned_benchmarks, pruned_aliases
 
     if args.refresh is None:
         errors = validate(models_file, benchmarks, aliases)
