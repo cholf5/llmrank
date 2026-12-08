@@ -240,6 +240,7 @@ function deltaCell(row: Row, value: unknown, refValue: unknown, isRef: boolean) 
 export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: CompareModalProps) {
   const { locale, t } = useI18n();
   const panelRef = useRef<HTMLDivElement>(null);
+  const removeRefs = useRef(new Map<string, HTMLButtonElement>());
   useFocusTrap(panelRef);
   const seenKeys = new Set<string>();
   const models = selectedIds
@@ -301,9 +302,27 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
                     <span>{lab?.name ?? model.lab}</span>
                   </div>
                   <button
+                    ref={(node) => {
+                      if (node) removeRefs.current.set(model.id, node);
+                      else removeRefs.current.delete(model.id);
+                    }}
                     className="cc-remove"
                     type="button"
-                    onClick={() => onRemove(model.id)}
+                    onClick={() => {
+                      const remaining = models.filter((item) => item.id !== model.id);
+                      onRemove(model.id);
+                      if (remaining.length < 2) return;
+                      // The clicked button unmounts with its card and focus
+                      // falls to <body>. After React commits, move it to the
+                      // card that took this slot (or the last one).
+                      requestAnimationFrame(() => {
+                        const neighbour =
+                          remaining[Math.min(index, remaining.length - 1)];
+                        const target =
+                          removeRefs.current.get(neighbour.id) ?? panelRef.current;
+                        target?.focus();
+                      });
+                    }}
                     aria-label={t('common.remove', { name: model.name })}
                   >
                     <Icon name="x" size={12} />
