@@ -23,4 +23,13 @@ describe('nextTabIndex', () => {
     expect(nextTabIndex(0, 'ArrowRight', 1)).toBe(0);
     expect(nextTabIndex(0, 'ArrowLeft', 1)).toBe(0);
   });
+
+  it('restarts from an end when the current index is out of range', () => {
+    expect(nextTabIndex(-1, 'ArrowRight', 3)).toBe(0);
+    expect(nextTabIndex(3, 'ArrowRight', 3)).toBe(0);
+    expect(nextTabIndex(-1, 'ArrowLeft', 3)).toBe(2);
+    expect(nextTabIndex(3, 'ArrowLeft', 3)).toBe(2);
+    expect(nextTabIndex(3, 'Home', 3)).toBe(0);
+    expect(nextTabIndex(-1, 'End', 3)).toBe(2);
+  });
 });
