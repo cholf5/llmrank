@@ -191,10 +191,15 @@ export const BENCHMARK_COUNT = BENCHMARKS.benchmarks.length;
  * Effort label a model occupies in the comparison list. A canonical model
  * stands for the configuration its model-level score matches, so adding it
  * from a spec/price ladder and adding that effort row are one entry. Other
- * efforts of the same model stay separate entries.
+ * efforts of the same model stay separate entries. A labelled entry keeps its
+ * own effort; an unlabelled entry never borrows the other arena's label.
  */
 export function compareVariant(model: Model): string {
   if (model.variant != null) return model.variant;
+  // An arena entry with no effort label (the text arena's `default` row) keeps
+  // an empty label. Falling back to the other arena would borrow its `High`
+  // row, and two different configurations would share one compare slot.
+  if (model.canonical != null && model.canonical !== model.id) return '';
   const agent = arenaEntryFor(model, AGENT_BENCHMARK);
   if (agent) return agent.variant ?? '';
   return arenaEntryFor(model, TEXT_BENCHMARK)?.variant ?? '';

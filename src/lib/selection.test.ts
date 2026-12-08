@@ -87,6 +87,15 @@ describe('compare selection', () => {
     expect(compareKey(canonicalFable)).toBe(compareKey(maxFable));
   });
 
+  it('keeps an unlabelled text-arena row out of the agent effort slot', () => {
+    const textDefault = MODEL_BY_ID.get('deepseek/deepseek-v4-pro-0813::default')!;
+    const agentHigh = MODEL_BY_ID.get('deepseek/deepseek-v4-pro-0813::high')!;
+    expect(textDefault.canonical).toBe('deepseek/deepseek-v4-pro-0813');
+    expect(compareKey(textDefault)).toBe('deepseek/deepseek-v4-pro-0813|');
+    expect(compareKey(agentHigh)).toBe('deepseek/deepseek-v4-pro-0813|High');
+    expect(compareKey(textDefault)).not.toBe(compareKey(agentHigh));
+  });
+
   it('keeps one row per model and effort when loading a selection', () => {
     expect(dedupeSelection([max.id, high.id, max.id, other.id], byId)).toEqual([
       max.id,
