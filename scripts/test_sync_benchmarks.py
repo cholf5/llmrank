@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -522,6 +523,109 @@ class PruneMissingModelsTests(unittest.TestCase):
         self.assertEqual(
             removed, {"scores": 2, "entries": 1, "breakdowns": 1, "aliases": 1}
         )
+
+
+def benchmark_definition(benchmark_id):
+    return {
+        "id": benchmark_id,
+        "name": benchmark_id,
+        "category": "reasoning",
+        "unit": "%",
+        "higherIsBetter": True,
+        "source": "fixture",
+        "sourceUrl": "https://example.com",
+        "updated": "2026-12-07",
+        "description": "fixture",
+        "coverage": "partial",
+    }
+
+
+def model_scores(count, benchmark_id):
+    return {"model-%d" % i: {benchmark_id: 1000.0 + i} for i in range(count)}
+
+
+def model_ids(count):
+    return {"model-%d" % i for i in range(count)}
+
+
+def adapter_result(count, benchmark_id):
+    return sb.AdapterResult(
+        benchmark_id,
+        scores={"model-%d" % i: 1000.0 + i for i in range(count)},
+    )
+
+
+class RefreshGuardTests(unittest.TestCase):
+    def guard(self, old, new, benchmark_id="lmarena-agent"):
+        benchmarks = {"scores": model_scores(old, benchmark_id)}
+        return sb.refresh_guard_errors(
+            benchmarks, [adapter_result(new, benchmark_id)], model_ids(old)
+        )
+
+    def test_small_drop_passes(self):
+        self.assertEqual(self.guard(100, 95), [])
+
+    def test_large_drop_fails(self):
+        self.assertTrue(self.guard(100, 89))
+
+    def test_tiny_previous_snapshot_is_not_guarded(self):
+        self.assertEqual(self.guard(5, 1), [])
+
+    def test_livebench_floor_allows_a_larger_drop(self):
+        self.assertEqual(self.guard(40, 29, "livebench"), [])
+
+    def test_agent_floor_blocks_a_fifteen_percent_drop(self):
+        self.assertTrue(self.guard(100, 85, "lmarena-agent"))
+
+    def test_retired_models_do_not_count_as_a_drop(self):
+        old_scores = model_scores(95, "lmarena-agent")
+        for i in range(20):
+            old_scores["retired/%d" % i] = {"lmarena-agent": 900.0}
+        benchmarks = {"scores": old_scores}
+        result = adapter_result(95, "lmarena-agent")
+        self.assertEqual(
+            sb.refresh_guard_errors(benchmarks, [result], model_ids(95)), []
+        )
+
+    def run_main(self, force):
+        benchmark_id = "lmarena-agent"
+        models_file = {
+            "models": [{"id": model_id} for model_id in sorted(model_ids(100))]
+        }
+        benchmarks = {
+            "asOf": "2026-12-07",
+            "notes": "note",
+            "benchmarks": [benchmark_definition(benchmark_id)],
+            "scores": model_scores(100, benchmark_id),
+        }
+        argv = ["--refresh", benchmark_id, "--dry-run"]
+        if force:
+            argv.append("--force")
+
+        def fake_load(path):
+            return {sb.MODELS: models_file, sb.BENCHMARKS: benchmarks, sb.ALIASES: {}}[path]
+
+        with mock.patch.object(sb, "load", side_effect=fake_load), mock.patch.object(
+            sb, "load_unmapped", return_value={}
+        ), mock.patch.object(
+            sb, "run_refresh", return_value=([adapter_result(85, benchmark_id)], [])
+        ), mock.patch.object(
+            sb, "validate", return_value=[]
+        ), mock.patch.object(
+            sb, "save"
+        ) as save:
+            code = sb.main(argv)
+        return code, save
+
+    def test_main_refuses_a_guarded_refresh_without_writing(self):
+        code, save = self.run_main(force=False)
+        self.assertEqual(code, 1)
+        self.assertEqual(save.call_count, 0)
+
+    def test_force_allows_the_guarded_refresh(self):
+        code, save = self.run_main(force=True)
+        self.assertEqual(code, 0)
+        self.assertEqual(save.call_count, 0)  # --dry-run still writes nothing
 
 
 class HttpHelperTests(unittest.TestCase):

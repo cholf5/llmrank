@@ -58,6 +58,19 @@ NOTES = (
     "Scores are facts cited from the listed source and date, not re-run by this project."
 )
 
+# A refresh may legitimately drop a few rows, but a large drop usually means the
+# source changed its shape or the alias map broke. The floor is the share of the
+# previous rows a refresh must keep before it is allowed to overwrite them.
+REFRESH_FLOORS = {
+    "lmarena-agent": 0.90,
+    "lmarena-elo": 0.90,
+    "livebench": 0.70,
+    "bfcl": 0.70,
+    "swe-bench-verified": 0.70,
+}
+DEFAULT_REFRESH_FLOOR = 0.80
+REFRESH_MIN_PREV = 10
+
 
 class AdapterError(RuntimeError):
     """The source responded, but its data could not be used."""
@@ -1285,6 +1298,49 @@ def run_refresh(ids, aliases, index, offline=False, no_auto=False, strict=False,
     return results, strict_errors
 
 
+def refresh_guard_errors(benchmarks, results, model_ids):
+    """Refuse a refresh that drops too many of the previous rows.
+
+    Only rows that still belong to the current models.dev universe count toward
+    the previous total, so pruning a retired model never looks like a
+    regression. Both the model-level keys and the entry-level keys are checked.
+    """
+    scores = benchmarks.get("scores") or {}
+    entries = benchmarks.get("entries") or {}
+    errors = []
+    for result in results:
+        if result.skipped:
+            continue
+        benchmark_id = result.benchmark_id
+        old_models = sum(
+            1
+            for model_id, model_scores in scores.items()
+            if model_id in model_ids and benchmark_id in (model_scores or {})
+        )
+        old_entries = sum(
+            1
+            for meta in (entries.get(benchmark_id) or {}).values()
+            if isinstance(meta, dict) and meta.get("modelId") in model_ids
+        )
+        new_models = len(result.scores)
+        new_entries = len(result.entry_scores)
+        floor = REFRESH_FLOORS.get(benchmark_id, DEFAULT_REFRESH_FLOOR)
+        print(
+            "%s: model %d→%d, entry %d→%d, floor=%d%%"
+            % (benchmark_id, old_models, new_models, old_entries, new_entries, floor * 100)
+        )
+        for label, old, new in (
+            ("model", old_models, new_models),
+            ("entry", old_entries, new_entries),
+        ):
+            if old >= REFRESH_MIN_PREV and new < math.ceil(old * floor):
+                errors.append(
+                    "%s: %s rows fell from %d to %d (floor %d%%)"
+                    % (benchmark_id, label, old, new, floor * 100)
+                )
+    return errors
+
+
 def apply_results(benchmarks, results, date, model_count=None):
     merged = json.loads(json.dumps(benchmarks))
     definitions = {bench["id"]: bench for bench in merged.get("benchmarks", [])}
@@ -1732,6 +1788,11 @@ def build_parser():
         help="drop benchmark and alias rows for models absent from models.json",
     )
     parser.add_argument(
+        "--force",
+        action="store_true",
+        help="write even when a refresh or prune guard reports a large drop",
+    )
+    parser.add_argument(
         "--list",
         action="store_true",
         help="list registered adapters and exit",
@@ -1809,6 +1870,18 @@ def main(argv=None):
                 print("  -", error)
             return 1
         return 0
+
+    model_ids = {model.get("id") for model in models_file.get("models") or []}
+    guard_errors = refresh_guard_errors(benchmarks, results, model_ids)
+    if guard_errors:
+        if args.force:
+            for error in guard_errors:
+                print("OVERRIDE:", error)
+        else:
+            print("Refresh guard failed; benchmarks.json was not written:")
+            for error in guard_errors:
+                print("  -", error)
+            return 1
 
     merged = apply_results(
         benchmarks,
