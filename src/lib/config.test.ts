@@ -212,6 +212,20 @@ describe('release window', () => {
     expect(releaseRatio(null, window)).toBe(0);
   });
 
+  it('returns zero for a degenerate or non-finite window', () => {
+    const release = '2025-01-01';
+    expect(releaseRatio(release, { start: 100, end: 100 })).toBe(0);
+    expect(releaseRatio(release, { start: 200, end: 100 })).toBe(0);
+    expect(releaseRatio(release, { start: Number.NaN, end: 100 })).toBe(0);
+    expect(releaseRatio(release, { start: 100, end: Number.NaN })).toBe(0);
+    expect(
+      releaseRatio(release, { start: Number.NEGATIVE_INFINITY, end: 100 }),
+    ).toBe(0);
+    expect(
+      releaseRatio(release, { start: 100, end: Number.POSITIVE_INFINITY }),
+    ).toBe(0);
+  });
+
   it('formats release labels through the shared date helper', () => {
     expect(METRICS.release.format(null, releaseModel('2026-13'), 'en')).toBe('—');
     expect(METRICS.release.format(null, releaseModel('2026-09'), 'en')).toBe('2026.09');

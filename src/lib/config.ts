@@ -190,7 +190,14 @@ export function releaseRatio(
   window: { start: number; end: number },
 ): number {
   const timestamp = releaseTime(release);
-  if (timestamp == null || window.end <= window.start) return 0;
+  if (
+    timestamp == null ||
+    !Number.isFinite(window.start) ||
+    !Number.isFinite(window.end) ||
+    window.end <= window.start
+  ) {
+    return 0;
+  }
   return clamp01((timestamp - window.start) / (window.end - window.start));
 }
 
