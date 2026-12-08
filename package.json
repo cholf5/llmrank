@@ -1,7 +1,7 @@
 {
   "name": "llm-rank",
   "private": false,
-  "version": "0.2.2",
+  "version": "0.2.3",
   "type": "module",
   "description": "Open-source LLM leaderboard and comparison, built on models.dev specs and independent benchmark data.",
   "license": "MIT",
