@@ -1,11 +1,14 @@
 # -*- coding: utf-8 -*-
 """Numeric and atomic-write guards for the model snapshot pipeline."""
 
+import contextlib
+import io
 import json
 import math
 import os
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -103,6 +106,29 @@ class LoadSourceTests(unittest.TestCase):
         with mock.patch.object(sm, "download") as download:
             self.assertEqual(self.load_text('{"a": 1}'), {"a": 1})
             download.assert_not_called()
+
+    def test_old_cache_prints_a_warning(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "api.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write('{"a": 1}')
+            old = time.time() - 90 * 3600
+            os.utime(path, (old, old))
+            buffer = io.StringIO()
+            with contextlib.redirect_stdout(buffer):
+                self.assertEqual(sm.load_source([path]), {"a": 1})
+            self.assertIn("WARNING: using cached catalogue", buffer.getvalue())
+            self.assertIn("--refresh", buffer.getvalue())
+
+    def test_fresh_cache_does_not_warn(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "api.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write('{"a": 1}')
+            buffer = io.StringIO()
+            with contextlib.redirect_stdout(buffer):
+                sm.load_source([path])
+            self.assertNotIn("WARNING", buffer.getvalue())
 
     def test_bad_download_does_not_poison_the_cache(self):
         with tempfile.TemporaryDirectory() as tmp:

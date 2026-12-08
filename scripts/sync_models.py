@@ -610,6 +610,18 @@ def load_source(args):
         index += 1
     path = path or CACHE
     if "--refresh" not in args and os.path.exists(path):
+        age = time.time() - os.path.getmtime(path)
+        if age > 24 * 60 * 60:
+            print(
+                "WARNING: using cached catalogue from %s (age %.0fh); "
+                "pass --refresh to re-download."
+                % (
+                    datetime.datetime.fromtimestamp(
+                        os.path.getmtime(path)
+                    ).strftime("%Y-%m-%d %H:%M"),
+                    age / 3600,
+                )
+            )
         with open(path, encoding="utf-8") as fh:
             return json.load(fh, parse_constant=reject_json_constant)
     print("Downloading", API_URL, "...")
