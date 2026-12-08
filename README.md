@@ -142,10 +142,12 @@ deploy. Committed data should still be pruned and reviewed when models are dropp
 prune that would delete an implausibly large share of rows is refused; confirm a
 deliberate cleanup with `--force`.
 
-CI restores the previous successful run's `data-snapshot` artifact into
-`src/data/models.json` before syncing, so the relative shrink guard has a baseline
-(`benchmarks.json` is never replaced by that artifact). When no artifact exists the run
-continues with the absolute floor only.
+Before syncing, CI looks for the newest usable `data-snapshot` artifact:
+`update-data.yml` uses its own previous successful run, while `deploy.yml` uses the
+latest successful **update-data** run. Only `models.json` is copied into
+`src/data/models.json`, and only as the baseline for the relative shrink guard; the
+artifact never becomes deployment data and `benchmarks.json` is never restored. When no
+artifact is available the run continues with the absolute floor only.
 
 DeepSWE scores are still a manually reviewed snapshot. To refresh them, update
 `src/data/benchmarks.json` directly; the scheduled workflow deliberately does not scrape

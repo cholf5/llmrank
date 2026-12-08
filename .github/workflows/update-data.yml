@@ -37,41 +37,40 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Find the previous successful run
-        id: previous-run
+      - name: Restore the previous data snapshot
         env:
           GH_TOKEN: ${{ github.token }}
           WORKFLOW: update-data.yml
         run: |
-          run_id=$(gh run list --workflow "$WORKFLOW" --status success --limit 5 \
-            --json databaseId --jq '.[0].databaseId // empty')
-          if [ -n "$run_id" ]; then
-            echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
-            echo "Previous successful run: $run_id"
+          runs=()
+          if gh run list --workflow "$WORKFLOW" --status success --limit 5 \
+              --json databaseId --jq '.[].databaseId' > "$RUNNER_TEMP/previous-runs.txt"; then
+            mapfile -t runs < "$RUNNER_TEMP/previous-runs.txt"
           else
-            echo "No previous successful run; the relative shrink guard stays inactive."
+            echo "::warning::Could not list previous $WORKFLOW runs; the relative shrink guard is skipped."
+            exit 0
           fi
-      - name: Download the previous data snapshot
-        if: steps.previous-run.outputs.run-id != ''
-        id: previous-data
-        continue-on-error: true
-        uses: actions/download-artifact@v4
-        with:
-          name: data-snapshot
-          path: ${{ runner.temp }}/previous-data
-          run-id: ${{ steps.previous-run.outputs.run-id }}
-          github-token: ${{ github.token }}
-      - name: Reuse the previous models.json
-        if: steps.previous-run.outputs.run-id != ''
-        continue-on-error: true
-        run: |
-          previous="$RUNNER_TEMP/previous-data/models.json"
-          if [ -f "$previous" ]; then
-            cp "$previous" src/data/models.json
-            python -c "import json; d=json.load(open('src/data/models.json', encoding='utf-8')); print('restored models:', d.get('counts', {}).get('models'))"
-          else
-            echo "Previous artifact has no models.json; continuing without it."
-          fi
+          mkdir -p "$RUNNER_TEMP/previous-data"
+          for run_id in "${runs[@]}"; do
+            [ -z "$run_id" ] && continue
+            echo "Trying the data snapshot from $WORKFLOW run $run_id."
+            if ! gh run download "$run_id" --name data-snapshot --dir "$RUNNER_TEMP/previous-data"; then
+              echo "Run $run_id has no downloadable data-snapshot; trying the next one."
+              continue
+            fi
+            if [ ! -f "$RUNNER_TEMP/previous-data/models.json" ]; then
+              echo "Run $run_id has no models.json; trying the next one."
+              continue
+            fi
+            if cp "$RUNNER_TEMP/previous-data/models.json" src/data/models.json; then
+              python -c "import json; d=json.load(open('src/data/models.json', encoding='utf-8')); print('restored models:', d.get('counts', {}).get('models'))" \
+                || echo "::warning::Could not read the restored models.json; continuing."
+            else
+              echo "::warning::Could not copy the previous models.json; continuing."
+            fi
+            exit 0
+          done
+          echo "::warning::No usable data-snapshot; the relative shrink guard is skipped."
 
       - run: npm ci
       - name: Sync models.dev snapshot

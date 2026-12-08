@@ -11,6 +11,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,12 +36,18 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - name: Typecheck e2e tests
         run: npm run typecheck:e2e
       - name: Browser interaction tests
         run: npx playwright test
+      # Traces and screenshots only; they capture page state, not secrets.
       - name: Upload Playwright results
         if: failure()
         uses: actions/upload-artifact@v4
@@ -48,3 +55,4 @@ jobs:
           name: playwright-results
           path: test-results/
           retention-days: 7
+          if-no-files-found: warn
