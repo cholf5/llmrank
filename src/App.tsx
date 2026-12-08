@@ -33,6 +33,7 @@ import { DetailDrawer } from './components/DetailDrawer';
 import { AboutModal } from './components/AboutModal';
 import { Icon } from './components/Icon';
 import { LEGEND_KEYS } from './lib/legend';
+import { resultCount } from './lib/result-count';
 
 /** Labs that have at least one eligible row for a metric and agent view. */
 function eligibleLabCounts(metric: MetricKey, agentView: AgentView): Map<string, number> {
@@ -323,6 +324,7 @@ export default function App() {
     metric === 'agent'
       ? t('app.legendAgent', { view: t(AGENT_VIEW_TITLE_KEYS[agentView]) })
       : t(LEGEND_KEYS[metric]);
+  const result = resultCount(rows, ranked);
 
   return (
     <>
@@ -421,7 +423,7 @@ export default function App() {
             </div>
             <div className="board-meta">
               <span className="result-pill" aria-live="polite">
-                {rows.length} / {ranked.length}
+                {result.shown} / {result.total}
               </span>
               <span className="mini-legend">
                 <span>

@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 /**
  * Index Tab should move to inside a focus list. Wraps at both ends; invalid
@@ -14,10 +14,27 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
   'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** An opener can take focus back only while it is still visible and usable. */
-function canRestoreFocus(element: HTMLElement | null): element is HTMLElement {
+/** The parts of an element that decide whether focus can return to it. */
+export interface FocusRestoreTarget {
+  isConnected: boolean;
+  matches(selectors: string): boolean;
+  closest(selectors: string): Element | null;
+  getClientRects(): { length: number };
+}
+
+/**
+ * An opener can take focus back only while it is still visible and usable.
+ * Body/html is rejected because a mouse click may leave activeElement there,
+ * and focusing it would skip the board fallback. An element with no client
+ * rects is display:none, visibility:hidden or hidden.
+ */
+export function canRestoreFocus(
+  element: FocusRestoreTarget | null,
+): element is FocusRestoreTarget & HTMLElement {
   if (!element || !element.isConnected) return false;
+  if (element.matches('body, html')) return false;
   if (element.matches(':disabled')) return false;
+  if (element.getClientRects().length === 0) return false;
   return element.closest('[inert], [aria-hidden="true"]') === null;
 }
 
@@ -26,7 +43,14 @@ function canRestoreFocus(element: HTMLElement | null): element is HTMLElement {
  * it. The panel should also carry tabIndex={-1} as a fallback target.
  */
 export function useFocusTrap(ref: RefObject<HTMLElement | null>): void {
+  const restoreFrame = useRef<number | null>(null);
   useEffect(() => {
+    // StrictMode runs effect → cleanup → effect again. Drop the pending
+    // restore from the discarded run so it cannot move focus afterwards.
+    if (restoreFrame.current !== null) {
+      cancelAnimationFrame(restoreFrame.current);
+      restoreFrame.current = null;
+    }
     const container = ref.current;
     if (!container) return undefined;
     const previous =
@@ -74,8 +98,12 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>): void {
       // separate effect. Passive cleanups run before it, so calling focus()
       // here would hit an inert ancestor and leave focus on <body>. Wait one
       // frame, then restore only when the opener is still connected, enabled
-      // and outside any inert/subtree; otherwise fall back to the board.
-      requestAnimationFrame(() => {
+      // and outside any inert subtree; otherwise fall back to the board. If a
+      // new dialog opened in the same frame, the old opener is inside that
+      // page's inert subtree, so this falls back to #board and the new panel's
+      // focusin guard takes over.
+      restoreFrame.current = requestAnimationFrame(() => {
+        restoreFrame.current = null;
         if (canRestoreFocus(previous)) {
           previous.focus();
           return;
