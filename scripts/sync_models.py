@@ -457,8 +457,9 @@ def validate_catalog(data):
     return errors
 
 
-def previous_model_count(path=OUT):
+def previous_model_count(path=None):
     """Model count of the last written snapshot, or None when unavailable."""
+    path = path or OUT
     try:
         with open(path, encoding="utf-8") as fh:
             payload = json.load(fh)
@@ -897,6 +898,10 @@ def main(argv=None):
     # Output guards run after dedupe and before anything is written. --force
     # overrides every size check; --allow-shrink only the soft floors.
     previous = previous_model_count()
+    if previous is None and os.path.exists(OUT):
+        print(
+            "WARNING: previous models.json could not be read; the shrink guard is skipped."
+        )
     if force or allow_shrink:
         flag = "--force" if force else "--allow-shrink"
         print(
@@ -942,6 +947,7 @@ def main(argv=None):
             f"  {r['score']:5.1f}  {labs[r['lab']]['name']:<18} {r['name']:<36}"
             f" ctx={r['ctx']:<8} ${r['costIn']}/${r['costOut']}"
         )
+    return 0
 
 
 def score_model(ctx, out, release, reasoning, tool, structured, vision,

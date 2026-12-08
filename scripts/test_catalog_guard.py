@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Guardrails for the generated model snapshot (catalogue + output size)."""
 
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -277,6 +279,63 @@ class NumericMainTests(unittest.TestCase):
         code, exists = self.run_main({"cost": {"input": "0.1", "output": 1}})
         self.assertEqual(code, 1)
         self.assertFalse(exists)
+
+
+class SnapshotGuardMainTests(unittest.TestCase):
+    catalogue = {
+        "p": {
+            "models": {
+                "m": {
+                    "name": "Model M",
+                    "canonical_model_id": "p/m",
+                    "modalities": {"input": ["text"], "output": ["text"]},
+                    "limit": {"context": 1000, "output": 100},
+                }
+            }
+        }
+    }
+
+    def patch_floors(self):
+        return [
+            mock.patch.object(sm, "MIN_RAW_MODELS", 1),
+            mock.patch.object(sm, "MIN_PROVIDERS", 1),
+            mock.patch.object(sm, "MIN_MODELS_HARD", 1),
+            mock.patch.object(sm, "MIN_MODELS_EXPECTED", 1),
+        ]
+
+    def test_main_really_enforces_the_snapshot_guard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "models.json")
+            with mock.patch.object(sm, "load_source", return_value=self.catalogue), mock.patch.object(
+                sm, "OUT", out
+            ), mock.patch.object(
+                sm, "previous_model_count", return_value=1000
+            ), mock.patch.object(
+                sm, "MIN_RAW_MODELS", 1
+            ), mock.patch.object(
+                sm, "MIN_PROVIDERS", 1
+            ):
+                code = sm.main([])
+            self.assertEqual(code, 1)
+            self.assertFalse(os.path.exists(out))
+
+    def test_unreadable_previous_snapshot_prints_a_warning(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "models.json")
+            with open(out, "w", encoding="utf-8") as fh:
+                fh.write("{not json")
+            with contextlib.ExitStack() as stack:
+                stack.enter_context(
+                    mock.patch.object(sm, "load_source", return_value=self.catalogue)
+                )
+                stack.enter_context(mock.patch.object(sm, "OUT", out))
+                for patcher in self.patch_floors():
+                    stack.enter_context(patcher)
+                buffer = io.StringIO()
+                with contextlib.redirect_stdout(buffer):
+                    code = sm.main([])
+            self.assertEqual(code, 0)
+            self.assertIn("WARNING: previous models.json", buffer.getvalue())
 
 
 class MainProcessTests(unittest.TestCase):
