@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties, type RefObject } from 'react';
-import { LABS, MODELS } from '../data';
+import { LABS } from '../data';
 import { CAPS, METRICS, METRIC_ORDER, PRICE_BANDS, type MetricKey } from '../lib/config';
 import { useI18n } from '../lib/locale-context';
 import { Icon } from './Icon';
@@ -13,6 +13,7 @@ interface ToolbarProps {
   onToggleDir: () => void;
   lab: string;
   onLab: (value: string) => void;
+  labCounts: ReadonlyMap<string, number>;
   price: string;
   onPrice: (value: string) => void;
   caps: Set<string>;
@@ -33,6 +34,7 @@ export function Toolbar({
   onToggleDir,
   lab,
   onLab,
+  labCounts,
   price,
   onPrice,
   caps,
@@ -44,17 +46,19 @@ export function Toolbar({
   searchRef,
 }: ToolbarProps) {
   const { t } = useI18n();
-  const { topLabs, sortedLabs } = useMemo(() => {
-    const counts = new Map<string, number>();
-    MODELS.forEach((model) => counts.set(model.lab, (counts.get(model.lab) ?? 0) + 1));
-    const sorted = Array.from(counts.entries()).sort(
-      (a, b) => b[1] - a[1] || (LABS[a[0]]?.name ?? a[0]).localeCompare(LABS[b[0]]?.name ?? b[0]),
-    );
+  const { topLabs, sortedLabs, universeCount } = useMemo(() => {
+    const sorted = Array.from(labCounts.entries())
+      .filter(([, count]) => count > 0)
+      .sort(
+        (a, b) =>
+          b[1] - a[1] || (LABS[a[0]]?.name ?? a[0]).localeCompare(LABS[b[0]]?.name ?? b[0]),
+      );
     return {
       topLabs: sorted.slice(0, 10),
       sortedLabs: sorted,
+      universeCount: sorted.reduce((total, [, count]) => total + count, 0),
     };
-  }, []);
+  }, [labCounts]);
 
   const activeBits: string[] = [];
   if (query) activeBits.push(t('toolbar.queryBit', { q: query }));
@@ -138,7 +142,7 @@ export function Toolbar({
           <label className="select-wrap">
             <span className="sr-only">{t('toolbar.labSr')}</span>
             <select value={lab} onChange={(event) => onLab(event.target.value)}>
-              <option value="all">{t('toolbar.allLabs', { n: MODELS.length })}</option>
+              <option value="all">{t('toolbar.allLabs', { n: universeCount })}</option>
               {sortedLabs.map(([labId, count]) => (
                 <option key={labId} value={labId}>
                   {LABS[labId]?.name ?? labId} · {count}

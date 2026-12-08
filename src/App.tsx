@@ -12,10 +12,12 @@ import {
 } from './data';
 import type { Model } from './lib/types';
 import {
+  AGENT_BENCHMARK_ID,
   AGENT_VIEWS,
   AGENT_VIEW_LABEL_KEYS,
   AGENT_VIEW_METRICS,
   AGENT_VIEW_TITLE_KEYS,
+  CAPABILITY_BENCHMARK,
   METRICS,
   type AgentView,
   type MetricDefinition,
@@ -25,6 +27,7 @@ import { browserLocale, compareLocale, localeLang } from './lib/i18n';
 import { compareKey, removeSelection, toggleSelection } from './lib/selection';
 import { readHashState } from './lib/hash-state';
 import { matchesFilters } from './lib/filters';
+import { countLabs } from './lib/labs';
 import { useI18n } from './lib/locale-context';
 import { Header } from './components/Header';
 import { Masthead } from './components/Masthead';
@@ -47,6 +50,13 @@ const LEGEND_KEYS = {
   priceIn: 'app.legendPrice',
   priceOut: 'app.legendPrice',
 } as const;
+
+/** Rows the current metric can show, used to validate the lab filter. */
+function labUniverse(metric: MetricKey): Model[] {
+  if (metric === 'agent') return ARENA_MODELS_BY_BENCHMARK[AGENT_BENCHMARK_ID] ?? [];
+  if (metric === 'capability') return ARENA_MODELS_BY_BENCHMARK[CAPABILITY_BENCHMARK] ?? [];
+  return MODELS;
+}
 
 const modelById = (id: string) => MODEL_BY_ID.get(id);
 
@@ -88,7 +98,11 @@ export default function App() {
   const [agentView, setAgentView] = useState<AgentView>(initial.agentView);
   const [dirOverride, setDirOverride] = useState<1 | -1 | null>(null);
   const [query, setQuery] = useState(initial.query);
-  const [lab, setLab] = useState(initial.lab);
+  const [lab, setLab] = useState(() =>
+    initial.lab === 'all' || countLabs(labUniverse(initial.metric)).has(initial.lab)
+      ? initial.lab
+      : 'all',
+  );
   const [price, setPrice] = useState(initial.price);
   const [caps, setCaps] = useState<Set<string>>(initial.caps);
   const [measuredOnly, setMeasuredOnly] = useState(initial.measured);
@@ -113,6 +127,8 @@ export default function App() {
         : MODELS,
     [activeBenchmark],
   );
+
+  const labCounts = useMemo(() => countLabs(universe), [universe]);
 
   const selectedModels = useMemo(
     () => selected.map((id) => MODEL_BY_ID.get(id)).filter((model): model is Model => Boolean(model)),
@@ -317,11 +333,15 @@ export default function App() {
           onMetric={(next) => {
             setMetric(next);
             setDirOverride(null);
+            // The new ladder may have no rows for the current lab; fall back
+            // to "all" instead of leaving a value with no option.
+            if (lab !== 'all' && !countLabs(labUniverse(next)).has(lab)) setLab('all');
           }}
           dir={currentDir}
           onToggleDir={() => setDirOverride(currentDir === 1 ? -1 : 1)}
           lab={lab}
           onLab={setLab}
+          labCounts={labCounts}
           price={price}
           onPrice={setPrice}
           caps={caps}
