@@ -37,9 +37,19 @@ export function fmtX(value: number | null | undefined): string {
   return trimDecimal(value.toFixed(2));
 }
 
+/**
+ * Parse a `YYYY-MM-DD` or `YYYY-MM` date at local midnight. models.dev stores
+ * some dates at month precision, so pad the day explicitly instead of relying
+ * on engine-specific lenient parsing of `YYYY-MMT00:00:00`.
+ */
+export function parseIsoDate(iso: string): Date {
+  const text = /^\d{4}-\d{2}$/.test(iso) ? `${iso}-01` : iso;
+  return new Date(`${text}T00:00:00`);
+}
+
 export function fmtDate(iso: string | null | undefined, locale: Locale = 'zh'): string {
   if (!iso) return '—';
-  const date = new Date(`${iso}T00:00:00`);
+  const date = parseIsoDate(iso);
   if (Number.isNaN(date.getTime())) return '—';
   if (locale === 'en') {
     return new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short' }).format(date);
@@ -49,7 +59,9 @@ export function fmtDate(iso: string | null | undefined, locale: Locale = 'zh'): 
 
 export function fmtDateFull(iso: string | null | undefined): string {
   if (!iso) return '—';
-  const date = new Date(`${iso}T00:00:00`);
+  // A month-precision source keeps its precision; never invent a day.
+  if (/^\d{4}-\d{2}$/.test(iso)) return iso;
+  const date = parseIsoDate(iso);
   if (Number.isNaN(date.getTime())) return '—';
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
     date.getDate(),
@@ -57,7 +69,7 @@ export function fmtDateFull(iso: string | null | undefined): string {
 }
 
 export function fmtKnowledge(value: string | null | undefined): string {
-  return value ? String(value).replace('-', '.') : '—';
+  return value ? String(value).replace(/-/g, '.') : '—';
 }
 
 export function pricePair(model: Model, locale: Locale = 'zh'): string {

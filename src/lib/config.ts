@@ -1,7 +1,7 @@
 import type { Model } from './types';
 import { translate, type Locale, type MessageKey, type Translator } from './i18n';
 import { AGENT_BENCHMARK, arenaEntry, benchmarkById, breakdownFor, scoreFor } from '../data';
-import { clamp01, fmtBenchmark, fmtPrice, fmtTokens, fmtX, logNorm } from './format';
+import { clamp01, fmtBenchmark, fmtPrice, fmtTokens, fmtX, logNorm, parseIsoDate } from './format';
 
 export type MetricKey =
   | 'agent'
@@ -136,6 +136,13 @@ export function capabilityDefinition(): MetricDefinition {
   });
 }
 
+/** Release dates may come at day or month precision. */
+function releaseTime(release: string | null | undefined): number | null {
+  if (!release) return null;
+  const time = parseIsoDate(release).getTime();
+  return Number.isFinite(time) ? time : null;
+}
+
 export const METRICS: Record<MetricKey, MetricDefinition> = {
   agent: AGENT_VIEW_METRICS.overall,
   capability: capabilityDefinition(),
@@ -209,13 +216,14 @@ export const METRICS: Record<MetricKey, MetricDefinition> = {
     tabKey: 'metric.release.tab',
     titleKey: 'metric.release.title',
     subKey: 'metric.release.sub',
-    get: (model) => (model.release ? Date.parse(`${model.release}T00:00:00`) : null),
+    get: (model) => releaseTime(model.release),
     format: (_value, model) => (model.release ? model.release.slice(0, 7).replace('-', '.') : '—'),
     bar: (model) => {
-      const timestamp = model.release ? Date.parse(`${model.release}T00:00:00`) : NaN;
+      const timestamp = releaseTime(model.release);
+      if (timestamp == null) return 0;
       const start = Date.parse('2024-06-01T00:00:00');
       const end = Date.parse('2026-12-06T00:00:00');
-      return Number.isNaN(timestamp) ? 0 : clamp01((timestamp - start) / (end - start));
+      return clamp01((timestamp - start) / (end - start));
     },
     dir: -1,
   },

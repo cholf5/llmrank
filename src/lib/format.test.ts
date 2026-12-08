@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fmtDate, fmtPrice, fmtTokens, fmtX } from './format';
+import { fmtDate, fmtDateFull, fmtKnowledge, fmtPrice, fmtTokens, fmtX } from './format';
 
 describe('format helpers', () => {
   it('formats token counts compactly', () => {
@@ -22,5 +22,18 @@ describe('format helpers', () => {
     expect(fmtX(2.34)).toBe('2.3');
     expect(fmtDate('2026-11-09')).toBe('2026.11');
     expect(fmtDate(null)).toBe('—');
+  });
+
+  it('formats knowledge cutoffs at full and month precision', () => {
+    expect(fmtKnowledge('2026-05-18')).toBe('2026.05.18');
+    expect(fmtKnowledge('2026-05')).toBe('2026.05');
+    expect(fmtKnowledge(null)).toBe('—');
+  });
+
+  it('keeps month-precision dates without inventing a day', () => {
+    expect(fmtDate('2025-09')).toBe('2025.09');
+    expect(fmtDateFull('2025-09')).toBe('2025-09');
+    expect(fmtDateFull('2026-05-18')).toBe('2026-05-18');
+    expect(fmtDateFull(null)).toBe('—');
   });
 });
