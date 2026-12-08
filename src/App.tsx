@@ -334,8 +334,16 @@ export default function App() {
         onClick={(event) => {
           // Keep the filter state in the hash; move focus to the board instead.
           event.preventDefault();
-          ladderRef.current?.scrollIntoView({ block: 'start' });
-          ladderRef.current?.focus();
+          const board = ladderRef.current;
+          if (!board) return;
+          // The sticky toolbar's height changes across breakpoints, so derive
+          // the scroll offset from the live layout instead of a fixed guess.
+          const toolbar = document.querySelector<HTMLElement>('.toolbar');
+          const offset = (toolbar?.getBoundingClientRect().height ?? 0) + 12;
+          window.scrollTo({
+            top: board.getBoundingClientRect().top + window.scrollY - offset,
+          });
+          board.focus({ preventScroll: true });
         }}
       >
         {t('app.skip')}

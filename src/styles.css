@@ -657,8 +657,8 @@ button {
 
 .board {
   min-height: 320px;
-  /* Keep the board title and focus ring clear of the sticky control deck. */
-  scroll-margin-top: 190px;
+  /* No-JS anchor fallback; the skip handler measures the toolbar live. */
+  scroll-margin-top: 230px;
 }
 
 .board-head {

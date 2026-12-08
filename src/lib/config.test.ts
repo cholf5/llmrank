@@ -239,6 +239,7 @@ describe('release window', () => {
   });
 
   it('anchors the release bar to the real snapshot window', () => {
+    const window = releaseWindow(DATA.models);
     const dated = DATA.models.filter((model) => METRICS.release.get(model) != null);
     expect(dated.length).toBeGreaterThan(0);
     const newest = dated.reduce((best, model) =>
@@ -247,9 +248,14 @@ describe('release window', () => {
     const oldest = dated.reduce((best, model) =>
       METRICS.release.get(model)! < METRICS.release.get(best)! ? model : best,
     );
+    const middle = dated[Math.floor(dated.length / 2)];
     expect(METRICS.release.bar(newest)).toBe(1);
     if (METRICS.release.get(oldest)! < Date.parse('2024-06-01T00:00:00')) {
       expect(METRICS.release.bar(oldest)).toBe(0);
+    }
+    // Compare against the live window so a hard-coded start or end is red.
+    for (const model of [newest, middle, oldest]) {
+      expect(METRICS.release.bar(model)).toBe(releaseRatio(model.release, window));
     }
   });
 });

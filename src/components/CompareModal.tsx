@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { Model } from '../lib/types';
 import type { MessageKey, Locale, Translator } from '../lib/i18n';
 import { breakdownFor, LABS, MODEL_BY_ID, scoreFor } from '../data';
@@ -241,7 +241,14 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
   const { locale, t } = useI18n();
   const panelRef = useRef<HTMLDivElement>(null);
   const removeRefs = useRef(new Map<string, HTMLButtonElement>());
+  const removeFrame = useRef<number | null>(null);
   useFocusTrap(panelRef);
+  useEffect(
+    () => () => {
+      if (removeFrame.current !== null) cancelAnimationFrame(removeFrame.current);
+    },
+    [],
+  );
   const seenKeys = new Set<string>();
   const models = selectedIds
     .map((id) => MODEL_BY_ID.get(id))
@@ -314,8 +321,19 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
                       if (remaining.length < 2) return;
                       // The clicked button unmounts with its card and focus
                       // falls to <body>. After React commits, move it to the
-                      // card that took this slot (or the last one).
-                      requestAnimationFrame(() => {
+                      // card that took this slot (or the last one) — unless
+                      // the user already moved focus elsewhere in the frame.
+                      if (removeFrame.current !== null) {
+                        cancelAnimationFrame(removeFrame.current);
+                      }
+                      removeFrame.current = requestAnimationFrame(() => {
+                        removeFrame.current = null;
+                        const active = document.activeElement;
+                        const lost =
+                          active === null ||
+                          active === document.body ||
+                          !active.isConnected;
+                        if (!lost) return;
                         const neighbour =
                           remaining[Math.min(index, remaining.length - 1)];
                         const target =

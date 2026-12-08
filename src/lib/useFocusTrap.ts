@@ -89,11 +89,30 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>): void {
       focusFirst();
     };
 
+    // Without `inert`, pointer activation of page content behind the overlay
+    // still fires click. Block anything outside the overlay root; the backdrop
+    // is a sibling of the panel, so click-to-close keeps working.
+    const outsideOverlay = (target: EventTarget | null): boolean => {
+      if (!(target instanceof Node)) return false;
+      const layer = container.parentElement;
+      return layer ? !layer.contains(target) : !container.contains(target);
+    };
+    const handleOutsideActivation = (event: globalThis.Event) => {
+      if (!outsideOverlay(event.target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      focusFirst();
+    };
+
     document.addEventListener('keydown', handleKeyDown, true);
     document.addEventListener('focusin', handleFocusIn, true);
+    document.addEventListener('pointerdown', handleOutsideActivation, true);
+    document.addEventListener('click', handleOutsideActivation, true);
     return () => {
       document.removeEventListener('keydown', handleKeyDown, true);
       document.removeEventListener('focusin', handleFocusIn, true);
+      document.removeEventListener('pointerdown', handleOutsideActivation, true);
+      document.removeEventListener('click', handleOutsideActivation, true);
       // App marks the page inert while a dialog is open and removes that in a
       // separate effect. Passive cleanups run before it, so calling focus()
       // here would hit an inert ancestor and leave focus on <body>. Wait one
