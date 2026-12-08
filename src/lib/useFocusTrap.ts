@@ -14,6 +14,13 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
   'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** An opener can take focus back only while it is still visible and usable. */
+function canRestoreFocus(element: HTMLElement | null): element is HTMLElement {
+  if (!element || !element.isConnected) return false;
+  if (element.matches(':disabled')) return false;
+  return element.closest('[inert], [aria-hidden="true"]') === null;
+}
+
 /**
  * Keep Tab inside an open dialog, then restore focus to the element that opened
  * it. The panel should also carry tabIndex={-1} as a fallback target.
@@ -49,7 +56,18 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>): void {
     document.addEventListener('keydown', handleKeyDown, true);
     return () => {
       document.removeEventListener('keydown', handleKeyDown, true);
-      previous?.focus();
+      // App marks the page inert while a dialog is open and removes that in a
+      // separate effect. Passive cleanups run before it, so calling focus()
+      // here would hit an inert ancestor and leave focus on <body>. Wait one
+      // frame, then restore only when the opener is still connected, enabled
+      // and outside any inert/subtree; otherwise fall back to the board.
+      requestAnimationFrame(() => {
+        if (canRestoreFocus(previous)) {
+          previous.focus();
+          return;
+        }
+        document.getElementById('board')?.focus();
+      });
     };
   }, [ref]);
 }
