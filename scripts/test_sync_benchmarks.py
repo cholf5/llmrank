@@ -587,6 +587,35 @@ class RefreshGuardTests(unittest.TestCase):
             sb.refresh_guard_errors(benchmarks, [result], model_ids(95)), []
         )
 
+    def test_scored_entries_without_metadata_still_count(self):
+        scores = {
+            "model-0::v%d" % i: {"lmarena-agent": 100.0} for i in range(10)
+        }
+        result = sb.AdapterResult(
+            "lmarena-agent",
+            entry_scores={"model-0::v%d" % i: 100.0 for i in range(5)},
+        )
+        errors = sb.refresh_guard_errors({"scores": scores}, [result], model_ids(1))
+        self.assertTrue(errors)
+
+    def test_metadata_without_scores_does_not_count(self):
+        scores = {"model-0::s%d" % i: {"lmarena-agent": 100.0} for i in range(5)}
+        entries = {
+            "lmarena-agent": {
+                "model-0::s%d" % i: {"modelId": "model-0"} for i in range(10)
+            }
+        }
+        result = sb.AdapterResult(
+            "lmarena-agent",
+            entry_scores={"model-0::s%d" % i: 100.0 for i in range(5)},
+        )
+        self.assertEqual(
+            sb.refresh_guard_errors(
+                {"scores": scores, "entries": entries}, [result], model_ids(1)
+            ),
+            [],
+        )
+
     def guard_breakdowns(self, old, new, models=1):
         benchmark_id = "livebench"
         scores = {"model-%d" % i: {benchmark_id: 1.0} for i in range(models)}

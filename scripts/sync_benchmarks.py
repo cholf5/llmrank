@@ -1318,11 +1318,17 @@ def refresh_guard_errors(benchmarks, results, model_ids):
             for model_id, model_scores in scores.items()
             if model_id in model_ids and benchmark_id in (model_scores or {})
         )
-        old_entries = sum(
-            1
-            for meta in (entries.get(benchmark_id) or {}).values()
-            if isinstance(meta, dict) and meta.get("modelId") in model_ids
-        )
+        entry_meta = entries.get(benchmark_id) or {}
+        old_entries = 0
+        for key, model_scores in scores.items():
+            if "::" not in key or benchmark_id not in (model_scores or {}):
+                continue
+            meta = entry_meta.get(key)
+            if meta is None or not isinstance(meta, dict):
+                # A scored entry without metadata still belongs to the snapshot.
+                old_entries += 1
+            elif meta.get("modelId") in model_ids:
+                old_entries += 1
         new_models = len(result.scores)
         new_entries = len(result.entry_scores)
         floor = REFRESH_FLOORS.get(benchmark_id, DEFAULT_REFRESH_FLOOR)
