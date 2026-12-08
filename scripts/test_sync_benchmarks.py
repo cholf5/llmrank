@@ -780,6 +780,11 @@ class PruneWriteOrderTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(self.saved_paths(save), [sb.BENCHMARKS, sb.ALIASES])
 
+    def test_guard_message_reports_the_real_limit(self):
+        errors = sb.prune_guard_errors({"scores": 49, "aliases": 6}, 486, 55)
+        self.assertTrue(any("more than the 48 allowed" in error for error in errors))
+        self.assertTrue(any("more than the 5 allowed" in error for error in errors))
+
     def run_prune_refresh(self, results, extra=()):
         model_ids = ["keep/model"] + ["model-%d" % i for i in range(100)]
         models_file = {"models": [{"id": model_id} for model_id in model_ids]}

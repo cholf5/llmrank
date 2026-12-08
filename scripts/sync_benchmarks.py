@@ -1830,13 +1830,13 @@ def prune_guard_errors(removed, old_scores, old_aliases):
     alias_limit = max(5, old_aliases * 0.10)
     if removed.get("scores", 0) > score_limit:
         errors.append(
-            "prune would remove %d score row(s), more than the %.0f allowed"
-            % (removed["scores"], score_limit)
+            "prune would remove %d score row(s), more than the %d allowed"
+            % (removed["scores"], math.floor(score_limit))
         )
     if removed.get("aliases", 0) > alias_limit:
         errors.append(
-            "prune would remove %d alias row(s), more than the %.0f allowed"
-            % (removed["aliases"], alias_limit)
+            "prune would remove %d alias row(s), more than the %d allowed"
+            % (removed["aliases"], math.floor(alias_limit))
         )
     return errors
 
