@@ -46,7 +46,7 @@ export function Toolbar({
   searchRef,
 }: ToolbarProps) {
   const { t } = useI18n();
-  const { topLabs, sortedLabs, universeCount } = useMemo(() => {
+  const { topLabs, sortedLabs } = useMemo(() => {
     const sorted = Array.from(labCounts.entries())
       .filter(([, count]) => count > 0)
       .sort(
@@ -56,7 +56,6 @@ export function Toolbar({
     return {
       topLabs: sorted.slice(0, 10),
       sortedLabs: sorted,
-      universeCount: sorted.reduce((total, [, count]) => total + count, 0),
     };
   }, [labCounts]);
 
@@ -142,7 +141,7 @@ export function Toolbar({
           <label className="select-wrap">
             <span className="sr-only">{t('toolbar.labSr')}</span>
             <select value={lab} onChange={(event) => onLab(event.target.value)}>
-              <option value="all">{t('toolbar.allLabs', { n: universeCount })}</option>
+              <option value="all">{t('toolbar.allLabs', { n: sortedLabs.length })}</option>
               {sortedLabs.map(([labId, count]) => (
                 <option key={labId} value={labId}>
                   {LABS[labId]?.name ?? labId} · {count}
