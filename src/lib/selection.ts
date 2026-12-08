@@ -6,10 +6,10 @@ const MAX_COMPARE = 4;
 type Lookup = (id: string) => Model | undefined;
 
 /**
- * One comparison slot per model and reasoning effort. The canonical row from
- * the spec/price ladders stands for the effort its model-level score matches,
- * so it shares a slot with that configuration row, while Max and High of the
- * same model can still be compared side by side.
+ * One comparison slot per model and reasoning effort. A canonical row joins the
+ * unlabelled `default` configuration when the model has one in either arena;
+ * otherwise it stands for the effort its model-level score matches. Labeled
+ * efforts (Max, High, …) of the same model stay separate slots.
  */
 export const compareKey = (model: Model): string =>
   `${model.canonical ?? model.id}|${compareVariant(model)}`;
