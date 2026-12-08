@@ -497,7 +497,10 @@ def validate_record_numbers(records):
             finite_number(record.get("costCache"), "costCache", 0, 1e6)
             finite_number(record.get("ctx"), "ctx", 0, 1e9)
             finite_number(record.get("out"), "out", 0, 1e9)
-            finite_number(record.get("temperature"), "temperature", 0, 10)
+            # models.dev stores temperature as an ability flag, not a value.
+            temperature = record.get("temperature")
+            if temperature is not None and not isinstance(temperature, bool):
+                raise ValueError("temperature must be a boolean")
         except ValueError as exc:
             raise ValueError("%s: %s" % (model_id, exc)) from exc
 

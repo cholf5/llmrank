@@ -37,7 +37,7 @@ export interface Model {
   modalities: string[];
   outModalities: string[];
   reasoningOptions: string[];
-  temperature: number | null;
+  temperature: boolean | null;
   providers: number;
   score: number;
   parts: ModelParts;

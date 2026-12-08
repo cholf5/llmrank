@@ -49,7 +49,7 @@ class RecordNumberTests(unittest.TestCase):
             "costCache": None,
             "ctx": 1000,
             "out": 100,
-            "temperature": 0.7,
+            "temperature": True,
         }
         base.update(overrides)
         return base
@@ -57,13 +57,18 @@ class RecordNumberTests(unittest.TestCase):
     def test_valid_record_passes(self):
         sm.validate_record_numbers([self.record()])
 
+    def test_temperature_is_a_boolean(self):
+        sm.validate_record_numbers([self.record(temperature=True)])
+        sm.validate_record_numbers([self.record(temperature=False)])
+        sm.validate_record_numbers([self.record(temperature=None)])
+        with self.assertRaises(ValueError):
+            sm.validate_record_numbers([self.record(temperature=0.7)])
+
     def test_nan_and_out_of_range_fields_fail(self):
         with self.assertRaises(ValueError):
             sm.validate_record_numbers([self.record(costIn=float("nan"))])
         with self.assertRaises(ValueError):
             sm.validate_record_numbers([self.record(ctx=float("inf"))])
-        with self.assertRaises(ValueError):
-            sm.validate_record_numbers([self.record(temperature=11)])
 
 
 class LoadSourceTests(unittest.TestCase):
