@@ -17,19 +17,13 @@ import {
   AGENT_VIEW_METRICS,
   AGENT_VIEW_TITLE_KEYS,
   METRICS,
-  PRICE_BANDS,
   type AgentView,
   type MetricDefinition,
   type MetricKey,
 } from './lib/config';
 import { browserLocale, compareLocale, localeLang } from './lib/i18n';
-import {
-  compareKey,
-  dedupeSelection,
-  removeSelection,
-  selectionRef,
-  toggleSelection,
-} from './lib/selection';
+import { compareKey, removeSelection, toggleSelection } from './lib/selection';
+import { readHashState } from './lib/hash-state';
 import { useI18n } from './lib/locale-context';
 import { Header } from './components/Header';
 import { Masthead } from './components/Masthead';
@@ -40,50 +34,7 @@ import { DetailDrawer } from './components/DetailDrawer';
 import { AboutModal } from './components/AboutModal';
 import { Icon } from './components/Icon';
 
-const CAP_KEYS = ['reasoning', 'tool', 'vision', 'open'];
-
 const modelById = (id: string) => MODEL_BY_ID.get(id);
-
-function readHashState() {
-  const params = new URLSearchParams(location.hash.replace(/^#/, ''));
-  const rawMetric = params.get('m');
-  const metric: MetricKey =
-    rawMetric === 'deepswe'
-      ? 'agent'
-      : rawMetric && rawMetric in METRICS
-        ? (rawMetric as MetricKey)
-        : 'agent';
-  const lab = params.get('lab');
-  const price = params.get('p');
-  const rawAgentView = params.get('a');
-  const agentView: AgentView =
-    rawAgentView && (AGENT_VIEWS as string[]).includes(rawAgentView)
-      ? (rawAgentView as AgentView)
-      : 'overall';
-  const selected = dedupeSelection(
-    (params.get('sel') || '')
-      .split(',')
-      .map((value) => value.trim())
-      .filter(Boolean),
-    modelById,
-  );
-  const caps = (params.get('caps') || '')
-    .split(',')
-    .filter((key) => CAP_KEYS.includes(key));
-
-  return {
-    metric,
-    agentView,
-    lab: lab && LABS[lab] ? lab : 'all',
-    price: price && PRICE_BANDS[price] ? price : 'all',
-    query: (params.get('q') || '').slice(0, 120),
-    caps: new Set(caps),
-    selected,
-    measured: params.get('meas') === '1',
-    refId: selectionRef(selected, params.get('ref'), modelById),
-    compare: params.get('cmp') === '1',
-  };
-}
 
 function isTyping(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
@@ -156,7 +107,9 @@ function matchesFilters(model: Model, filters: FilterInput): boolean {
 
 export default function App() {
   const { locale, t } = useI18n();
-  const [initial] = useState(readHashState);
+  const [initial] = useState(() =>
+    readHashState(new URLSearchParams(location.hash.replace(/^#/, ''))),
+  );
   const [metric, setMetric] = useState<MetricKey>(initial.metric);
   const [agentView, setAgentView] = useState<AgentView>(initial.agentView);
   const [dirOverride, setDirOverride] = useState<1 | -1 | null>(null);
