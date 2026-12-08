@@ -1537,7 +1537,22 @@ def apply_results(benchmarks, results, date, model_count=None):
                     for model_id, values in sorted(by_model.items())
                 }
 
-        definition["updated"] = result.updated or date
+        new_breakdown_rows = sum(
+            len(category_scores)
+            for category_scores in (result.breakdowns or {}).values()
+        )
+        kept_breakdowns = (merged.get("breakdowns") or {}).get(result.benchmark_id) or {}
+        if not new_breakdown_rows and kept_breakdowns:
+            # --force can retain the previous category rows; advancing the
+            # date would present old scores as freshly refreshed.
+            kept_rows = sum(len(values) for values in kept_breakdowns.values())
+            print(
+                "  warning: %s kept %d old breakdown row(s); its updated date "
+                "stays %s. Review provenance."
+                % (result.benchmark_id, kept_rows, definition.get("updated") or "unknown")
+            )
+        else:
+            definition["updated"] = result.updated or date
         definition["coverage"] = (
             "complete"
             if model_count and len(result.scores) >= model_count
@@ -1962,7 +1977,9 @@ def build_parser():
         help=(
             "write even when a refresh or prune guard reports a large drop; a "
             "legitimate category removal or a sparser suite can trip the "
-            "breakdown guard, so review the diff and confirm before forcing"
+            "breakdown guard, so review the diff and confirm before forcing. "
+            "When old breakdown rows are kept, that benchmark's updated date "
+            "stays unchanged"
         ),
     )
     parser.add_argument(

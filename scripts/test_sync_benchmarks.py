@@ -404,6 +404,35 @@ class MergeTests(unittest.TestCase):
             merged["breakdowns"]["swe-bench-verified"]["openai/gpt-5.2"]["coding"], 88.0
         )
 
+    def test_kept_breakdowns_keep_the_previous_updated_date(self):
+        benchmarks = self.benchmarks()
+        benchmarks["breakdowns"] = {
+            "swe-bench-verified": {"openai/gpt-5.2": {"coding": 88.0}}
+        }
+        result = sb.AdapterResult(
+            benchmark_id="swe-bench-verified",
+            scores={"openai/gpt-5.2": 72.8},
+            updated="2026-02-17",
+        )
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            merged = sb.apply_results(benchmarks, [result], "2026-12-07")
+        self.assertEqual(merged["benchmarks"][1]["updated"], "")
+        self.assertEqual(
+            merged["breakdowns"]["swe-bench-verified"]["openai/gpt-5.2"]["coding"], 88.0
+        )
+        self.assertIn("kept 1 old breakdown row", buffer.getvalue())
+
+    def test_new_breakdowns_advance_the_updated_date(self):
+        result = sb.AdapterResult(
+            benchmark_id="swe-bench-verified",
+            scores={"openai/gpt-5.2": 72.8},
+            breakdowns={"coding": {"openai/gpt-5.2": 90.0}},
+            updated="2026-02-17",
+        )
+        merged = sb.apply_results(self.benchmarks(), [result], "2026-12-07")
+        self.assertEqual(merged["benchmarks"][1]["updated"], "2026-02-17")
+
     def test_merging_does_not_mutate_input(self):
         original = self.benchmarks()
         snapshot = copy.deepcopy(original)

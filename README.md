@@ -131,7 +131,9 @@ alias file (with an exact-token fallback), and replaces scores for that benchmar
 A failed fetch or an empty mapping leaves the previous scores untouched. Raw payloads are
 cached in `.cache/benchmarks/` (gitignored) so `--offline` can replay a reviewed refresh.
 A refresh that drops most of a benchmark's rows is refused; when the source legitimately
-removed a category or became sparser, review the diff and re-run with `--force`.
+removed a category or became sparser, review the diff and re-run with `--force`. Forcing
+past the breakdown guard keeps the old category rows under their previous `updated`
+date, so the snapshot never claims a fresh date for stale rows.
 
 models.dev removes models over time. `--prune` drops benchmark scores, entries,
 breakdowns and alias rows that point at a model no longer in `models.json`; the CI and
