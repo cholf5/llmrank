@@ -52,6 +52,9 @@ describe('value pool', () => {
     // A variant can score below or above every canonical value.
     expect(rankFor(50, raws, 200).value).toBe(0);
     expect(rankFor(400, raws, 200).value).toBe(100);
+    // A value inside the range but not a member still lands between its
+    // neighbours (50 here: (lo+hi)/2 = 1 of n = 2), never at 0.
+    expect(rankFor(150, [100, 200], 100).value).toBe(50);
   });
 
   it('skips models without an arena score or a paid price', () => {
@@ -109,5 +112,12 @@ describe('value data', () => {
       expect(variant.value, variant.id).toBeGreaterThanOrEqual(0);
       expect(variant.value, variant.id).toBeLessThanOrEqual(100);
     }
+  });
+
+  it('pins the percentile of two real effort variants', () => {
+    const variants = ARENA_MODELS_BY_BENCHMARK['lmarena-agent'] ?? [];
+    const valueOf = (id: string) => variants.find((model) => model.id === id)?.value;
+    expect(valueOf('openai/gpt-6-luna::low')).toBe(90);
+    expect(valueOf('anthropic/claude-opus-5-5::max')).toBe(20);
   });
 });
