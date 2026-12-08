@@ -37,19 +37,7 @@ import { CompareModal } from './components/CompareModal';
 import { DetailDrawer } from './components/DetailDrawer';
 import { AboutModal } from './components/AboutModal';
 import { Icon } from './components/Icon';
-
-const LEGEND_KEYS = {
-  capability: 'app.legendCapability',
-  value: 'app.legendValue',
-  score: 'app.legendScore',
-  ctx: 'app.legendContext',
-  out: 'app.legendOutput',
-  release: 'app.legendRelease',
-  providers: 'app.legendProviders',
-  blend: 'app.legendPrice',
-  priceIn: 'app.legendPrice',
-  priceOut: 'app.legendPrice',
-} as const;
+import { LEGEND_KEYS } from './lib/legend';
 
 /** Rows the current metric can show, used to validate the lab filter. */
 function labUniverse(metric: MetricKey): Model[] {
