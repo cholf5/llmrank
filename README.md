@@ -209,7 +209,9 @@ GitHub Pages is static, so data updates are build-time updates:
    never depends on a committed data file.
 
 `.github/workflows/deploy.yml` handles normal pushes to `main`. `.github/workflows/ci.yml`
-runs lint, tests and build on pull requests.
+runs lint, tests and build on pull requests. Browser interaction tests run with
+`npm run test:e2e` (Playwright, Chromium); CI installs the browser and runs the same
+command after the build.
 
 To avoid runtime CORS, rate limits and 6+ MB payloads, the browser never fetches the raw
 models.dev API. The generated JSON is bundled at build time.
