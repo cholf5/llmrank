@@ -437,7 +437,7 @@ export default function App() {
             </div>
             <div className="board-meta">
               <span className="result-pill" aria-live="polite">
-                {rows.length} / {universe.length}
+                {rows.length} / {ranked.length}
               </span>
               <span className="mini-legend">
                 <span>
