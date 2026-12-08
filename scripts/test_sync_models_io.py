@@ -282,6 +282,9 @@ class CacheValidationTests(unittest.TestCase):
                 buffer = io.StringIO()
                 stack.enter_context(contextlib.redirect_stdout(buffer))
                 payload = sm.load_source(["--refresh", path])
+                # The download is held until the run succeeds.
+                self.assertFalse(os.path.exists(cache))
+                self.assertTrue(sm.commit_source_cache())
             self.assertEqual(payload, self.VALID_CACHE)
             # An explicit --refresh path is never overwritten; the download
             # lands in the shared .cache file instead.
@@ -289,7 +292,7 @@ class CacheValidationTests(unittest.TestCase):
                 self.assertIn('"Old"', fh.read())
             with open(cache, "rb") as fh:
                 self.assertEqual(fh.read(), self.VALID_RAW)
-            self.assertIn("updates the shared cache", buffer.getvalue())
+            self.assertIn("shared cache", buffer.getvalue())
             self.assertEqual(
                 sorted(os.listdir(tmp)), ["api.json", "cache"]
             )
@@ -297,6 +300,79 @@ class CacheValidationTests(unittest.TestCase):
 
     VALID_CACHE = LoadSourceTests.VALID_CACHE
     VALID_RAW = LoadSourceTests.VALID_RAW
+
+
+class CacheCommitTests(unittest.TestCase):
+    """A bad numeric field must fail the run without replacing the cache."""
+
+    def run_main(self, model_overrides=None):
+        model = {
+            "name": "M",
+            "canonical_model_id": "acme/model",
+            "modalities": {"input": ["text"], "output": ["text"]},
+            "limit": {"context": 1000, "output": 100},
+            "cost": {"input": 0.1, "output": 0.4},
+        }
+        model.update(model_overrides or {})
+        catalog = {"acme": {"models": {"model": model}}}
+        raw = json.dumps(catalog).encode("utf-8")
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = os.path.join(tmp, ".cache", "api.json")
+            os.makedirs(os.path.dirname(cache))
+            old = b'{"old": true}'
+            with open(cache, "wb") as fh:
+                fh.write(old)
+            out = os.path.join(tmp, "models.json")
+            with contextlib.ExitStack() as stack:
+                stack.enter_context(mock.patch.object(sm, "CACHE", cache))
+                stack.enter_context(mock.patch.object(sm, "OUT", out))
+                stack.enter_context(
+                    mock.patch.object(sm, "download", return_value=raw)
+                )
+                for name, value in (
+                    ("MIN_PROVIDERS", 1),
+                    ("MIN_RAW_MODELS", 1),
+                    ("MIN_MODELS_HARD", 1),
+                    ("MIN_MODELS_EXPECTED", 1),
+                ):
+                    stack.enter_context(mock.patch.object(sm, name, value))
+                stack.enter_context(
+                    mock.patch.object(sm, "previous_model_count", return_value=None)
+                )
+                code = sm.main(["--refresh"])
+            sm._PENDING_CACHE = None
+            with open(cache, "rb") as fh:
+                cache_bytes = fh.read()
+            return (
+                code,
+                cache_bytes,
+                old,
+                os.path.exists(out),
+                os.path.exists(cache + ".tmp"),
+            )
+
+    def test_bad_numeric_field_keeps_the_old_cache(self):
+        for overrides in (
+            {"cost": {"input": "x", "output": 1}},
+            {"limit": {"context": 10**400, "output": 100}},
+        ):
+            with self.subTest(overrides=overrides):
+                code, cache_bytes, old, out_exists, tmp_exists = self.run_main(
+                    overrides
+                )
+                self.assertEqual(code, 1)
+                self.assertEqual(cache_bytes, old)
+                self.assertFalse(out_exists)
+                self.assertFalse(tmp_exists)
+
+    def test_successful_sync_commits_the_download(self):
+        code, cache_bytes, old, out_exists, _ = self.run_main()
+        self.assertEqual(code, 0)
+        self.assertTrue(out_exists)
+        self.assertNotEqual(cache_bytes, old)
+        self.assertEqual(
+            json.loads(cache_bytes)["acme"]["models"]["model"]["name"], "M"
+        )
 
 
 class FakeResponse:

@@ -613,7 +613,36 @@ def write_json_atomic(path, payload):
             os.remove(tmp)
 
 
+# Raw bytes of a catalogue downloaded by load_source(). They are held until
+# main() proves the whole snapshot usable, so a payload with a bad numeric
+# field can fail the run without evicting the previous good cache.
+_PENDING_CACHE = None
+
+
+def commit_source_cache():
+    """Atomically store the last downloaded catalogue; returns True if written."""
+    global _PENDING_CACHE
+    raw = _PENDING_CACHE
+    if raw is None:
+        return False
+    directory = os.path.dirname(CACHE)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    tmp = CACHE + ".tmp"
+    try:
+        with open(tmp, "wb") as fh:
+            fh.write(raw)
+        os.replace(tmp, CACHE)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    _PENDING_CACHE = None
+    return True
+
+
 def load_source(args):
+    global _PENDING_CACHE
+    _PENDING_CACHE = None
     path = None
     index = 0
     while index < len(args):
@@ -667,22 +696,15 @@ def load_source(args):
             "downloaded catalogue failed validation (%s); the cache was left untouched. "
             "Pass --refresh to try again." % errors[0]
         )
+    # Hold the download; main() commits it only after the numeric checks and
+    # output guards pass. A rejected payload writes no temp file and leaves the
+    # previous cache bytes untouched.
+    _PENDING_CACHE = raw
     if explicit and path != CACHE:
         print(
-            "Note: --refresh keeps %s untouched and updates the shared cache at %s."
-            % (path, CACHE)
+            "Note: --refresh keeps %s untouched; the shared cache at %s is "
+            "updated once the sync succeeds." % (path, CACHE)
         )
-    directory = os.path.dirname(CACHE)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
-    tmp = CACHE + ".tmp"
-    try:
-        with open(tmp, "wb") as fh:
-            fh.write(raw)
-        os.replace(tmp, CACHE)
-    finally:
-        if os.path.exists(tmp):
-            os.remove(tmp)
     return payload
 
 
@@ -1055,6 +1077,9 @@ def main(argv=None):
     }
 
     write_json_atomic(OUT, payload)
+    # The snapshot passed every check, so the downloaded catalogue is safe to
+    # promote to the shared cache.
+    commit_source_cache()
 
     print("models:", len(records), "labs:", len(all_labs), "free:", free_count)
     print("longest context:", longest)
