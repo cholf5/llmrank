@@ -1959,7 +1959,11 @@ def build_parser():
     parser.add_argument(
         "--force",
         action="store_true",
-        help="write even when a refresh or prune guard reports a large drop",
+        help=(
+            "write even when a refresh or prune guard reports a large drop; a "
+            "legitimate category removal or a sparser suite can trip the "
+            "breakdown guard, so review the diff and confirm before forcing"
+        ),
     )
     parser.add_argument(
         "--list",
