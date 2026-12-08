@@ -406,6 +406,11 @@ def download(url):
     raise RuntimeError("could not download %s: %s" % (url, last_error))
 
 
+def is_provider(value):
+    """A catalogue entry that carries a models map; other dicts are metadata."""
+    return isinstance(value, dict) and isinstance(value.get("models"), dict)
+
+
 def validate_catalog(data):
     """Structural and volume checks for the raw models.dev catalogue.
 
@@ -421,14 +426,13 @@ def validate_catalog(data):
     providers = 0
     for pid, provider in data.items():
         if not isinstance(provider, dict):
-            # Top-level keys that are not provider objects are catalogue
-            # metadata (e.g. generated_at) and are not used by the transform.
+            # Top-level scalars are catalogue metadata (e.g. generated_at).
             continue
-        providers += 1
         models = provider.get("models")
         if not isinstance(models, dict):
-            errors.append("provider %s has no models object" % pid)
+            # A dict without a models map is metadata too, not a provider.
             continue
+        providers += 1
         for mid, model in models.items():
             raw_models += 1
             label = "%s/%s" % (pid, mid)
@@ -703,12 +707,12 @@ def main(argv=None):
         for error in errors[:50]:
             print("  -", error)
         return 1
-    provider_count = sum(1 for value in data.values() if isinstance(value, dict))
+    provider_count = sum(1 for value in data.values() if is_provider(value))
     print("providers:", provider_count)
 
     owners = set()
     for pid, provider in data.items():
-        if not isinstance(provider, dict):
+        if not is_provider(provider):
             continue
         for model in provider.get("models", {}).values():
             canon = resolve_canon(model) or ""
@@ -720,7 +724,7 @@ def main(argv=None):
     providers_by_canon = defaultdict(set)
     providers_by_name = defaultdict(set)
     for pid, provider in data.items():
-        if not isinstance(provider, dict):
+        if not is_provider(provider):
             continue
         for mid, model in provider.get("models", {}).items():
             canon = resolve_canon(model)
@@ -730,7 +734,7 @@ def main(argv=None):
 
     groups = defaultdict(list)
     for pid, provider in data.items():
-        if not isinstance(provider, dict):
+        if not is_provider(provider):
             continue
         for mid, model in provider.get("models", {}).items():
             modalities = model.get("modalities") or {}

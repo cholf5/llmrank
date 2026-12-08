@@ -67,8 +67,22 @@ class CatalogueStructureTests(unittest.TestCase):
         ):
             self.assertEqual(sm.validate_catalog(data), [])
 
-    def test_provider_models_must_be_an_object(self):
-        self.assert_error({"p": {"models": []}}, "no models object")
+    def test_dict_metadata_is_ignored(self):
+        data = {
+            "metadata": {"generated_at": "2026-01-01"},
+            "p": provider({"m": {"name": "M"}}),
+        }
+        with mock.patch.object(sm, "MIN_PROVIDERS", 1), mock.patch.object(
+            sm, "MIN_RAW_MODELS", 1
+        ):
+            self.assertEqual(sm.validate_catalog(data), [])
+
+    def test_a_dict_without_models_is_not_a_provider(self):
+        with mock.patch.object(sm, "MIN_PROVIDERS", 1), mock.patch.object(
+            sm, "MIN_RAW_MODELS", 1
+        ):
+            errors = sm.validate_catalog({"p": {"models": []}})
+        self.assertTrue(any("providers" in error for error in errors))
 
     def test_model_must_be_an_object(self):
         self.assert_error({"p": provider({"m": "x"})}, "model p/m is not an object")
@@ -389,7 +403,10 @@ class NumericMainTests(unittest.TestCase):
             "modalities": {"input": ["text"], "output": ["text"]},
             "limit": {"context": 1000, "output": 100},
         }
-        catalog = {"generated_at": "2026-01-01", "p": {"models": {"m": model}}}
+        catalog = {
+            "metadata": {"generated_at": "2026-01-01"},
+            "p": {"models": {"m": model}},
+        }
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, "models.json")
             with contextlib.ExitStack() as stack:
