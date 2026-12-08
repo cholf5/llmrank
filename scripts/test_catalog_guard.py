@@ -134,6 +134,72 @@ class CatalogueStructureTests(unittest.TestCase):
             self.assertEqual(sm.validate_catalog(json.load(fh)), [])
 
 
+class ResellerNumberTests(unittest.TestCase):
+    """A malformed reseller row must not fail the whole sync."""
+
+    def catalogue(self, reseller_cost, rep_cost=None):
+        def listing(cost):
+            return {
+                "name": "Model",
+                "canonical_model_id": "acme/model",
+                "modalities": {"input": ["text"], "output": ["text"]},
+                "limit": {"context": 1000, "output": 100},
+                "cost": cost,
+            }
+
+        return {
+            "acme": {"models": {"model": listing(rep_cost or {"input": 0.1, "output": 0.4})}},
+            "openrouter": {"models": {"acme/model": listing(reseller_cost)}},
+        }
+
+    def run_main(self, reseller_cost, rep_cost=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "models.json")
+            buffer = io.StringIO()
+            with contextlib.ExitStack() as stack:
+                stack.enter_context(
+                    mock.patch.object(
+                        sm, "load_source", return_value=self.catalogue(reseller_cost, rep_cost)
+                    )
+                )
+                stack.enter_context(mock.patch.object(sm, "OUT", out))
+                stack.enter_context(
+                    mock.patch.object(sm, "previous_model_count", return_value=None)
+                )
+                for name, value in (
+                    ("MIN_RAW_MODELS", 1),
+                    ("MIN_PROVIDERS", 1),
+                    ("MIN_MODELS_HARD", 1),
+                    ("MIN_MODELS_EXPECTED", 1),
+                ):
+                    stack.enter_context(mock.patch.object(sm, name, value))
+                stack.enter_context(contextlib.redirect_stdout(buffer))
+                code = sm.main([])
+            written = None
+            if os.path.exists(out):
+                with open(out, encoding="utf-8") as fh:
+                    written = json.load(fh)
+            return code, buffer.getvalue(), written
+
+    def test_bad_reseller_numbers_warn_instead_of_aborting(self):
+        code, output, written = self.run_main({"input": "cheap", "output": 1})
+        self.assertEqual(code, 0, output)
+        self.assertIn(
+            "WARNING: ignoring bad numbers for openrouter/acme/model", output
+        )
+        self.assertEqual(len(written["models"]), 1)
+        self.assertEqual(written["models"][0]["costIn"], 0.1)
+
+    def test_bad_representative_numbers_still_abort(self):
+        code, output, written = self.run_main(
+            {"input": 1, "output": 2},
+            rep_cost={"input": float("nan"), "output": 1},
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("Numeric validation failed", output)
+        self.assertIsNone(written)
+
+
 class SnapshotGuardTests(unittest.TestCase):
     def test_relative_shrink_blocks_ten_percent_or_more(self):
         with mock.patch.object(sm, "MIN_MODELS_EXPECTED", 1):

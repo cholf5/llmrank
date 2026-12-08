@@ -265,8 +265,16 @@ def listing_priced(model):
     the model's price while a paid listing exists.
     """
     cost = model.get("cost") or {}
-    inp, out = cost.get("input"), cost.get("output")
-    return (inp or 0) > 0 or (out or 0) > 0
+    return _positive_number(cost.get("input")) or _positive_number(cost.get("output"))
+
+
+def _positive_number(value):
+    """True for a real number above zero; malformed values never raise here."""
+    return (
+        not isinstance(value, bool)
+        and isinstance(value, (int, float))
+        and value > 0
+    )
 
 
 def pick_price_listing(items, lab, canon):
@@ -813,8 +821,30 @@ def main(argv=None):
         if BAD_NAME.search(name) or name.lower() in {"auto", "restyler 1"}:
             continue
 
-        # Validate raw numbers before rep selection arithmetic or pricing.
+        # Specs come from the representative listing above. The price comes from
+        # the vendor's own listing only; without one the model has no price and
+        # stays off the price and value ladders.
+        price = pick_price_listing(items, lab, canon)
+
+        # Only the representative and the price listing feed the record, so a
+        # malformed third-party reseller row is reported but never aborts the
+        # whole sync.
+        used = {id(model)}
+        if price is not None:
+            used.add(id(price[2]))
+        for item_pid, item_mid, item_model in items:
+            if id(item_model) in used:
+                continue
+            try:
+                validate_source_numbers(item_model)
+            except ValueError as exc:
+                print(
+                    "WARNING: ignoring bad numbers for %s/%s: %s"
+                    % (item_pid, item_mid, exc)
+                )
         for _pid, _mid, item_model in items:
+            if id(item_model) not in used:
+                continue
             try:
                 validate_source_numbers(item_model)
             except ValueError as exc:
@@ -822,10 +852,6 @@ def main(argv=None):
                 print("  - %s: %s" % (_mid, exc))
                 return 1
 
-        # Specs come from the representative listing above. The price comes from
-        # the vendor's own listing only; without one the model has no price and
-        # stays off the price and value ladders.
-        price = pick_price_listing(items, lab, canon)
         if price is None:
             price_pid = None
             cost = {}
