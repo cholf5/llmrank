@@ -61,6 +61,51 @@ class CatalogueStructureTests(unittest.TestCase):
     def test_empty_catalogue_is_too_small(self):
         self.assert_error({}, "raw models")
 
+    def test_null_optional_fields_are_accepted(self):
+        data = {
+            "p": provider(
+                {
+                    "m": {
+                        "name": "M",
+                        "modalities": None,
+                        "limit": None,
+                        "cost": None,
+                        "reasoning_options": None,
+                    }
+                }
+            )
+        }
+        with mock.patch.object(sm, "MIN_PROVIDERS", 1), mock.patch.object(
+            sm, "MIN_RAW_MODELS", 1
+        ):
+            self.assertEqual(sm.validate_catalog(data), [])
+
+    def test_minimal_valid_catalogue_passes(self):
+        data = {
+            "p": provider(
+                {
+                    "m": {
+                        "name": "M",
+                        "modalities": {"input": ["text"], "output": ["text"]},
+                        "limit": {"context": 1000, "output": 100},
+                    }
+                }
+            )
+        }
+        with mock.patch.object(sm, "MIN_PROVIDERS", 1), mock.patch.object(
+            sm, "MIN_RAW_MODELS", 1
+        ):
+            self.assertEqual(sm.validate_catalog(data), [])
+
+    def test_real_catalogue_passes(self):
+        cache = os.path.join(
+            os.path.dirname(SCRIPT_DIR), ".cache", "api.json"
+        )
+        if not os.path.exists(cache):
+            self.skipTest("no .cache/api.json to check")
+        with open(cache, encoding="utf-8") as fh:
+            self.assertEqual(sm.validate_catalog(json.load(fh)), [])
+
 
 class SnapshotGuardTests(unittest.TestCase):
     def test_relative_shrink_blocks_ten_percent_or_more(self):

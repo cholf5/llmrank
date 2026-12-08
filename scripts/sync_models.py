@@ -404,11 +404,11 @@ def validate_catalog(data):
             if not isinstance(name, str) or not name.strip():
                 errors.append("model %s has no name" % label)
             for key in ("modalities", "limit", "cost"):
-                if key in model and not isinstance(model[key], dict):
+                value = model.get(key)
+                if value is not None and not isinstance(value, dict):
                     errors.append("model %s has a non-object %s" % (label, key))
-            if "reasoning_options" in model and not isinstance(
-                model["reasoning_options"], list
-            ):
+            reasoning_options = model.get("reasoning_options")
+            if reasoning_options is not None and not isinstance(reasoning_options, list):
                 errors.append("model %s has a non-list reasoning_options" % label)
 
     if len(data) < MIN_PROVIDERS:
