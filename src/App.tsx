@@ -224,7 +224,9 @@ export default function App() {
     const modalOpen = compareOpen || aboutOpen || Boolean(detailId);
     document.body.classList.toggle('modal-open', modalOpen);
     // Keep keyboard and assistive technology inside the dialog. Native inert
-    // also blocks pointer input; aria-hidden covers engines without inert.
+    // also blocks pointer input and focus; aria-hidden is the accessibility
+    // fallback for engines without inert, and useFocusTrap pulls focus back if
+    // it still escapes.
     for (const element of document.querySelectorAll(
       '.skip-link, .site-header, main, .site-footer, .compare-tray',
     )) {

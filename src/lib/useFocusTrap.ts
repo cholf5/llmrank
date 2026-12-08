@@ -35,8 +35,13 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>): void {
     const focusable = () =>
       Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE));
 
+    const focusFirst = () => {
+      const target = focusable()[0] ?? container;
+      target.focus();
+    };
+
     if (!container.contains(document.activeElement)) {
-      (focusable()[0] ?? container).focus();
+      focusFirst();
     }
 
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -53,9 +58,18 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>): void {
       items[next]?.focus();
     };
 
+    // aria-hidden does not stop focus or pointer input, and `inert` is not
+    // available everywhere, so pull focus back if it lands outside the panel.
+    const handleFocusIn = (event: globalThis.FocusEvent) => {
+      if (container.contains(event.target as Node)) return;
+      focusFirst();
+    };
+
     document.addEventListener('keydown', handleKeyDown, true);
+    document.addEventListener('focusin', handleFocusIn, true);
     return () => {
       document.removeEventListener('keydown', handleKeyDown, true);
+      document.removeEventListener('focusin', handleFocusIn, true);
       // App marks the page inert while a dialog is open and removes that in a
       // separate effect. Passive cleanups run before it, so calling focus()
       // here would hit an inert ancestor and leave focus on <body>. Wait one
