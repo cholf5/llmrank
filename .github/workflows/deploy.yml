@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,6 +26,42 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
+      - name: Find the previous successful run
+        id: previous-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW: deploy.yml
+        run: |
+          run_id=$(gh run list --workflow "$WORKFLOW" --status success --limit 5 \
+            --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$run_id" ]; then
+            echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
+            echo "Previous successful run: $run_id"
+          else
+            echo "No previous successful run; the relative shrink guard stays inactive."
+          fi
+      - name: Download the previous data snapshot
+        if: steps.previous-run.outputs.run-id != ''
+        id: previous-data
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: data-snapshot
+          path: ${{ runner.temp }}/previous-data
+          run-id: ${{ steps.previous-run.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - name: Reuse the previous models.json
+        if: steps.previous-run.outputs.run-id != ''
+        continue-on-error: true
+        run: |
+          previous="$RUNNER_TEMP/previous-data/models.json"
+          if [ -f "$previous" ]; then
+            cp "$previous" src/data/models.json
+            python -c "import json; d=json.load(open('src/data/models.json', encoding='utf-8')); print('restored models:', d.get('counts', {}).get('models'))"
+          else
+            echo "Previous artifact has no models.json; continuing without it."
+          fi
 
       - run: npm ci
       - name: Generate model snapshot
