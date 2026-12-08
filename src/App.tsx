@@ -326,7 +326,7 @@ export default function App() {
     <>
       <a
         className="skip-link"
-        href="#ladder"
+        href="#board"
         onClick={(event) => {
           // Keep the filter state in the hash; move focus to the board instead.
           event.preventDefault();
