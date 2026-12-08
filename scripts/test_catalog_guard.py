@@ -194,15 +194,13 @@ class ResellerNumberTests(unittest.TestCase):
             "openrouter": {"models": {"acme/model": listing(reseller_cost)}},
         }
 
-    def run_main(self, reseller_cost, rep_cost=None):
+    def run_catalogue(self, catalogue):
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, "models.json")
             buffer = io.StringIO()
             with contextlib.ExitStack() as stack:
                 stack.enter_context(
-                    mock.patch.object(
-                        sm, "load_source", return_value=self.catalogue(reseller_cost, rep_cost)
-                    )
+                    mock.patch.object(sm, "load_source", return_value=catalogue)
                 )
                 stack.enter_context(mock.patch.object(sm, "OUT", out))
                 stack.enter_context(
@@ -223,6 +221,9 @@ class ResellerNumberTests(unittest.TestCase):
                     written = json.load(fh)
             return code, buffer.getvalue(), written
 
+    def run_main(self, reseller_cost, rep_cost=None):
+        return self.run_catalogue(self.catalogue(reseller_cost, rep_cost))
+
     def test_bad_reseller_numbers_warn_instead_of_aborting(self):
         code, output, written = self.run_main({"input": "cheap", "output": 1})
         self.assertEqual(code, 0, output)
@@ -237,6 +238,27 @@ class ResellerNumberTests(unittest.TestCase):
             {"input": 1, "output": 2},
             rep_cost={"input": float("nan"), "output": 1},
         )
+        self.assertEqual(code, 1)
+        self.assertIn("Numeric validation failed", output)
+        self.assertIsNone(written)
+
+    def test_a_bad_selected_price_listing_aborts(self):
+        def listing(cost):
+            return {
+                "name": "Model",
+                "canonical_model_id": "google/gemini-x",
+                "modalities": {"input": ["text"], "output": ["text"]},
+                "limit": {"context": 1000, "output": 100},
+                "cost": cost,
+            }
+
+        catalogue = {
+            "google": {"models": {"gemini-x": listing(None)}},
+            "google-vertex": {
+                "models": {"gemini-x": listing({"input": float("inf"), "output": 1})}
+            },
+        }
+        code, output, written = self.run_catalogue(catalogue)
         self.assertEqual(code, 1)
         self.assertIn("Numeric validation failed", output)
         self.assertIsNone(written)

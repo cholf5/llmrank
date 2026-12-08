@@ -28,6 +28,13 @@ class ListingPricedTest(unittest.TestCase):
         self.assertFalse(sm.listing_priced({"cost": {}}))
         self.assertFalse(sm.listing_priced({}))
 
+    def test_non_numeric_cost_is_not_paid(self):
+        self.assertFalse(sm.listing_priced({"cost": {"input": True, "output": False}}))
+        self.assertFalse(
+            sm.listing_priced({"cost": {"input": "1.0", "output": "2.0"}})
+        )
+        self.assertFalse(sm.listing_priced({"cost": {"input": {"x": 1}}}))
+
 
 class PickPriceListingTest(unittest.TestCase):
     def test_prefers_paid_first_party_listing_over_free_sku(self):

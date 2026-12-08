@@ -872,6 +872,18 @@ class FallbackTests(unittest.TestCase):
             _, errors = sb.run_refresh(["livebench"], {}, {}, strict=False)
         self.assertEqual(errors, [])
 
+    def test_offline_without_cache_fails_strict(self):
+        adapter = mock.Mock()
+        adapter.cache_name = "livebench"
+        with mock.patch.dict(sb.ADAPTER_BY_ID, {"livebench": adapter}), mock.patch.object(
+            sb, "read_cache", return_value=(None, None)
+        ):
+            results, errors = sb.run_refresh(
+                ["livebench"], {}, {}, offline=True, strict=True
+            )
+        self.assertTrue(results[0].skipped)
+        self.assertTrue(any("no cached payload" in error for error in errors))
+
 
 class CacheFallbackTests(unittest.TestCase):
     """A failed fetch that reuses the cache must warn, and fail under --strict."""
