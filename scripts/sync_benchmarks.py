@@ -1278,28 +1278,34 @@ def _version_tuple(version):
 
 
 def load_payload(adapter, offline):
+    """Return ``(payload, fetched_at, fallback)`` for one adapter.
+
+    ``fallback`` is None for a fresh fetch, or ``cache_fallback:<date>`` when
+    the source could not be reached and a cached payload was used instead. The
+    caller turns that into a warning and, under ``--strict``, a failure, so a
+    stale cache never looks like a successful refresh.
+    """
     cached, cached_at = read_cache(adapter.cache_name)
     if offline:
         if cached is None:
             raise AdapterUnavailable("no cached payload for %s" % adapter.cache_name)
-        return cached, cached_at
+        return cached, cached_at, None
 
     try:
         payload = adapter.fetch()
-    except AdapterUnavailable as exc:
-        if cached is None:
-            raise
-        print("  warning: %s; using cache from %s" % (exc, cached_at or "unknown date"))
-        return cached, cached_at
     except AdapterError as exc:
         if cached is None:
             raise
         print("  warning: %s; using cache from %s" % (exc, cached_at or "unknown date"))
-        return cached, cached_at
+        return (
+            cached,
+            cached_at,
+            "cache_fallback:%s" % (cached_at or "unknown-date"),
+        )
 
     fetched_at = today()
     write_cache(adapter.cache_name, payload, fetched_at)
-    return payload, fetched_at
+    return payload, fetched_at, None
 
 
 def run_refresh(ids, aliases, index, offline=False, no_auto=False, strict=False, unmapped=None):
@@ -1313,7 +1319,7 @@ def run_refresh(ids, aliases, index, offline=False, no_auto=False, strict=False,
         try:
             if adapter.cache_name not in memo:
                 memo[adapter.cache_name] = load_payload(adapter, offline)
-            payload, fetched_at = memo[adapter.cache_name]
+            payload, fetched_at, cache_fallback = memo[adapter.cache_name]
             result = adapter.parse(
                 payload,
                 fetched_at,
@@ -1341,6 +1347,12 @@ def run_refresh(ids, aliases, index, offline=False, no_auto=False, strict=False,
         if result.unresolved:
             kept = [name for name in result.unresolved if name not in ignored]
             result.unresolved = kept
+        if cache_fallback:
+            message = "%s: %s" % (benchmark_id, cache_fallback)
+            prefix = "::warning::" if os.environ.get("GITHUB_ACTIONS") == "true" else "WARNING:"
+            print("%s %s" % (prefix, message))
+            if strict:
+                strict_errors.append(message)
         for fallback in result.fallbacks:
             message = "%s: %s" % (benchmark_id, fallback)
             prefix = "::warning::" if os.environ.get("GITHUB_ACTIONS") == "true" else "WARNING:"

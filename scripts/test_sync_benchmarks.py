@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 """Unit tests for the benchmark adapters and merge rules."""
 
+import contextlib
 import copy
+import io
 import json
 import os
 import sys
@@ -756,12 +758,35 @@ class FallbackTests(unittest.TestCase):
         adapter.parse.return_value = sb.AdapterResult(
             "livebench", fallbacks=["release_discovery_failed"]
         )
+        buffer = io.StringIO()
         with mock.patch.dict(sb.ADAPTER_BY_ID, {"livebench": adapter}), mock.patch.object(
-            sb, "load_payload", return_value=({}, "2026-12-01")
-        ), mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "false"}):
+            sb, "load_payload", return_value=({}, "2026-12-01", None)
+        ), mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "false"}), contextlib.redirect_stdout(
+            buffer
+        ):
             results, errors = sb.run_refresh(["livebench"], {}, {}, strict=True)
         self.assertEqual(len(results), 1)
         self.assertTrue(any("release_discovery_failed" in error for error in errors))
+        self.assertIn(
+            "WARNING: livebench: release_discovery_failed", buffer.getvalue()
+        )
+
+    def test_run_refresh_uses_actions_warning_syntax_in_ci(self):
+        adapter = mock.Mock()
+        adapter.cache_name = "livebench"
+        adapter.parse.return_value = sb.AdapterResult(
+            "livebench", fallbacks=["release_discovery_failed"]
+        )
+        buffer = io.StringIO()
+        with mock.patch.dict(sb.ADAPTER_BY_ID, {"livebench": adapter}), mock.patch.object(
+            sb, "load_payload", return_value=({}, "2026-12-01", None)
+        ), mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}), contextlib.redirect_stdout(
+            buffer
+        ):
+            sb.run_refresh(["livebench"], {}, {}, strict=False)
+        self.assertIn(
+            "::warning:: livebench: release_discovery_failed", buffer.getvalue()
+        )
 
     def test_run_refresh_does_not_fail_non_strict(self):
         adapter = mock.Mock()
@@ -770,10 +795,46 @@ class FallbackTests(unittest.TestCase):
             "livebench", fallbacks=["release_discovery_failed"]
         )
         with mock.patch.dict(sb.ADAPTER_BY_ID, {"livebench": adapter}), mock.patch.object(
-            sb, "load_payload", return_value=({}, "2026-12-01")
+            sb, "load_payload", return_value=({}, "2026-12-01", None)
         ):
             _, errors = sb.run_refresh(["livebench"], {}, {}, strict=False)
         self.assertEqual(errors, [])
+
+
+class CacheFallbackTests(unittest.TestCase):
+    """A failed fetch that reuses the cache must warn, and fail under --strict."""
+
+    def run_refresh(self, strict, cache_at="2026-12-01"):
+        adapter = mock.Mock()
+        adapter.cache_name = "livebench"
+        adapter.fetch.side_effect = sb.AdapterError("network down")
+        adapter.parse.return_value = sb.AdapterResult(
+            "livebench", scores={"model-0": 1.0}
+        )
+        buffer = io.StringIO()
+        with mock.patch.dict(sb.ADAPTER_BY_ID, {"livebench": adapter}), mock.patch.object(
+            sb, "read_cache", return_value=({}, cache_at)
+        ), mock.patch.object(sb, "write_cache") as write_cache, mock.patch.dict(
+            os.environ, {"GITHUB_ACTIONS": "true"}
+        ), contextlib.redirect_stdout(buffer):
+            results, errors = sb.run_refresh(["livebench"], {}, {}, strict=strict)
+        write_cache.assert_not_called()
+        return results, errors, buffer.getvalue()
+
+    def test_strict_reports_a_cache_fallback(self):
+        results, errors, output = self.run_refresh(strict=True)
+        self.assertEqual(len(results), 1)
+        self.assertIn("::warning:: livebench: cache_fallback:2026-12-01", output)
+        self.assertIn("livebench: cache_fallback:2026-12-01", errors)
+
+    def test_non_strict_only_warns(self):
+        _, errors, output = self.run_refresh(strict=False)
+        self.assertIn("cache_fallback:2026-12-01", output)
+        self.assertEqual(errors, [])
+
+    def test_missing_cache_date_is_still_reported(self):
+        _, errors, _ = self.run_refresh(strict=True, cache_at=None)
+        self.assertTrue(any("cache_fallback:unknown-date" in error for error in errors))
 
 
 class PruneWriteOrderTests(unittest.TestCase):
