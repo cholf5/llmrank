@@ -353,11 +353,18 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
           </div>
 
           <div className="compare-table-wrap">
-            <div className="compare-table" style={{ '--n': models.length } as CSSProperties}>
-              <div className="ct-row ct-head">
-                <div className="ct-label">{t('compare.metric')}</div>
+            <div
+              className="compare-table"
+              role="table"
+              aria-label={t('compare.title')}
+              style={{ '--n': models.length } as CSSProperties}
+            >
+              <div className="ct-row ct-head" role="row">
+                <div className="ct-label" role="columnheader">
+                  {t('compare.metric')}
+                </div>
                 {models.map((model) => (
-                  <div key={model.id} title={model.name}>
+                  <div key={model.id} title={model.name} role="columnheader">
                     {model.name}
                     {model.id === ref.id && (
                       <span className="ct-ref">{t('compare.reference')}</span>
@@ -380,8 +387,10 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
                 const refValue = row.get(ref);
 
                 return (
-                  <div className="ct-row" key={row.labelKey}>
-                    <div className="ct-label">{t(row.labelKey)}</div>
+                  <div className="ct-row" key={row.labelKey} role="row">
+                    <div className="ct-label" role="rowheader">
+                      {t(row.labelKey)}
+                    </div>
                     {models.map((model, index) => {
                       const value = values[index];
                       const isRef = model.id === ref.id;
@@ -389,10 +398,12 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
                       return (
                         <div
                           key={model.id}
+                          role="cell"
                           className={`ct-cell ${row.type === 'bool' ? 'bool' : ''} ${isBest ? 'best' : ''}`}
                         >
                           {row.render(value, locale, t)}
                           {deltaCell(row, value, refValue, isRef)}
+                          {isBest && <span className="sr-only"> {t('compare.best')}</span>}
                         </div>
                       );
                     })}

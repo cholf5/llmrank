@@ -123,6 +123,7 @@ const zh = {
   'compare.profileNote': '固定刻度，跨模型可比',
   'compare.metric': '指标',
   'compare.supported': '支持',
+  'compare.best': '最佳',
   'compare.note':
     '绿色 = 当前行最优；百分比为相对「参照模型」的差异。价格越低越优，上下文与输出越高越优。DeepSWE 仅覆盖部分模型，缺失显示 —。',
 
@@ -479,6 +480,7 @@ const en: Record<MessageKey, string> = {
   'compare.profileNote': 'Fixed scale, comparable across models',
   'compare.metric': 'Metric',
   'compare.supported': 'Supported',
+  'compare.best': 'best',
   'compare.note':
     'Green marks the best value in a row; percentages are deltas against the reference model. Lower price is better; higher context and output are better. DeepSWE covers only some models; missing values show —.',
 
