@@ -458,6 +458,60 @@ def snapshot_guard_errors(count, previous, force=False, allow_shrink=False):
     return errors
 
 
+def reject_json_constant(token):
+    """Reject NaN/Infinity tokens: they are not JSON and poison the snapshot."""
+    raise ValueError("invalid JSON constant: %s" % token)
+
+
+def finite_number(value, field, minimum=0, maximum=None, allow_none=True):
+    """Validate a numeric field, rejecting bools, NaN, infinities and ranges."""
+    if value is None:
+        if allow_none:
+            return None
+        raise ValueError("%s must be a number" % field)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError("%s must be a number, got %r" % (field, value))
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("%s must be finite" % field)
+    if minimum is not None and number < minimum:
+        raise ValueError("%s must be at least %s" % (field, minimum))
+    if maximum is not None and number > maximum:
+        raise ValueError("%s must be at most %s" % (field, maximum))
+    return value
+
+
+def validate_record_numbers(records):
+    """Reject non-finite or out-of-range numbers before serialising."""
+    for record in records:
+        model_id = record.get("id")
+        try:
+            finite_number(record.get("costIn"), "costIn", 0, 1e6)
+            finite_number(record.get("costOut"), "costOut", 0, 1e6)
+            finite_number(record.get("costCache"), "costCache", 0, 1e6)
+            finite_number(record.get("ctx"), "ctx", 0, 1e9)
+            finite_number(record.get("out"), "out", 0, 1e9)
+            finite_number(record.get("temperature"), "temperature", 0, 10)
+        except ValueError as exc:
+            raise ValueError("%s: %s" % (model_id, exc)) from exc
+
+
+def write_json_atomic(path, payload):
+    """Write JSON through a temp file so a failed run never truncates the old one."""
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    tmp = path + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, ensure_ascii=False, indent=2, allow_nan=False)
+            fh.write("\n")
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
 def load_source(args):
     path = None
     index = 0
@@ -474,7 +528,7 @@ def load_source(args):
     path = path or CACHE
     if "--refresh" not in args and os.path.exists(path):
         with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
+            return json.load(fh, parse_constant=reject_json_constant)
     print("Downloading", API_URL, "...")
     raw = download(API_URL)
     directory = os.path.dirname(path)
@@ -482,7 +536,7 @@ def load_source(args):
         os.makedirs(directory, exist_ok=True)
     with open(path, "wb") as fh:
         fh.write(raw)
-    return json.loads(raw.decode("utf-8"))
+    return json.loads(raw.decode("utf-8"), parse_constant=reject_json_constant)
 
 
 def main(argv=None):
@@ -766,6 +820,13 @@ def main(argv=None):
         labs[lab] = {"name": name, "code": code, "color": color}
         fallback_colors[lab] = color
 
+    try:
+        validate_record_numbers(records)
+    except ValueError as exc:
+        print("Numeric validation failed; models.json was not written:")
+        print("  -", exc)
+        return 1
+
     # Output guards run after dedupe and before anything is written. --force
     # overrides every size check; --allow-shrink only the soft floors.
     previous = previous_model_count()
@@ -803,10 +864,7 @@ def main(argv=None):
         "models": records,
     }
 
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w", encoding="utf-8") as fh:
-        json.dump(payload, fh, ensure_ascii=False, indent=2)
-        fh.write("\n")
+    write_json_atomic(OUT, payload)
 
     print("models:", len(records), "labs:", len(all_labs), "free:", free_count)
     print("longest context:", longest)

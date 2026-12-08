@@ -113,7 +113,7 @@ def load_unmapped(path=UNMAPPED):
 def save(path, data):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, ensure_ascii=False, indent=2)
+        json.dump(data, fh, ensure_ascii=False, indent=2, allow_nan=False)
         fh.write("\n")
     os.replace(tmp, path)
 

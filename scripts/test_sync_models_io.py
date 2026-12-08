@@ -1,0 +1,111 @@
+# -*- coding: utf-8 -*-
+"""Numeric and atomic-write guards for the model snapshot pipeline."""
+
+import json
+import math
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import sync_models as sm
+
+
+class FiniteNumberTests(unittest.TestCase):
+    def test_rejects_nan_and_infinity(self):
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                sm.finite_number(value, "costIn")
+
+    def test_rejects_bools_strings_and_negative_values(self):
+        with self.assertRaises(ValueError):
+            sm.finite_number(True, "costIn")
+        with self.assertRaises(ValueError):
+            sm.finite_number("1", "costIn")
+        with self.assertRaises(ValueError):
+            sm.finite_number(-1, "costIn", minimum=0)
+
+    def test_rejects_values_above_the_maximum(self):
+        with self.assertRaises(ValueError):
+            sm.finite_number(11, "temperature", maximum=10)
+
+    def test_none_is_allowed_only_when_requested(self):
+        self.assertIsNone(sm.finite_number(None, "costIn"))
+        with self.assertRaises(ValueError):
+            sm.finite_number(None, "costIn", allow_none=False)
+
+    def test_returns_a_valid_number(self):
+        self.assertEqual(sm.finite_number(1.5, "costIn", 0, 1e6), 1.5)
+
+
+class RecordNumberTests(unittest.TestCase):
+    def record(self, **overrides):
+        base = {
+            "id": "lab/model",
+            "costIn": 1.0,
+            "costOut": 2.0,
+            "costCache": None,
+            "ctx": 1000,
+            "out": 100,
+            "temperature": 0.7,
+        }
+        base.update(overrides)
+        return base
+
+    def test_valid_record_passes(self):
+        sm.validate_record_numbers([self.record()])
+
+    def test_nan_and_out_of_range_fields_fail(self):
+        with self.assertRaises(ValueError):
+            sm.validate_record_numbers([self.record(costIn=float("nan"))])
+        with self.assertRaises(ValueError):
+            sm.validate_record_numbers([self.record(ctx=float("inf"))])
+        with self.assertRaises(ValueError):
+            sm.validate_record_numbers([self.record(temperature=11)])
+
+
+class LoadSourceTests(unittest.TestCase):
+    def load_text(self, text):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "api.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            return sm.load_source([path])
+
+    def test_nan_token_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.load_text('{"a": NaN}')
+
+    def test_infinity_token_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.load_text('{"a": Infinity}')
+
+    def test_valid_json_is_loaded(self):
+        self.assertEqual(self.load_text('{"a": 1}'), {"a": 1})
+
+
+class AtomicWriteTests(unittest.TestCase):
+    def test_writes_strict_json_without_a_temp_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "models.json")
+            sm.write_json_atomic(path, {"models": [{"id": "lab/model"}]})
+            with open(path, encoding="utf-8") as fh:
+                data = json.loads(fh.read(), parse_constant=sm.reject_json_constant)
+            self.assertEqual(data["models"][0]["id"], "lab/model")
+            self.assertEqual(os.listdir(tmp), ["models.json"])
+
+    def test_non_finite_payload_leaves_the_old_file_untouched(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "models.json")
+            sm.write_json_atomic(path, {"ok": True})
+            with self.assertRaises(ValueError):
+                sm.write_json_atomic(path, {"bad": math.nan})
+            with open(path, encoding="utf-8") as fh:
+                self.assertEqual(json.load(fh), {"ok": True})
+            self.assertEqual(os.listdir(tmp), ["models.json"])
+
+
+if __name__ == "__main__":
+    unittest.main()

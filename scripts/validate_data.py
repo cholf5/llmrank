@@ -2,6 +2,7 @@
 """Sanity checks for the generated model snapshot and benchmark layer."""
 
 import json
+import math
 import os
 import sys
 
@@ -15,9 +16,17 @@ def load(path):
         return json.load(fh)
 
 
-def main():
-    models = load(MODELS)
-    benchmarks = load(BENCHMARKS)
+def is_number(value):
+    """True for a finite int/float; bools and NaN/Infinity are not numbers."""
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+    )
+
+
+def check(models, benchmarks):
+    """Return every validation error found in the two snapshots."""
     errors = []
 
     items = models.get("models", [])
@@ -31,22 +40,42 @@ def main():
 
     labs = models.get("labs", {})
     for model in items:
+        model_id = model.get("id")
         if model.get("lab") not in labs:
-            errors.append(f"model {model.get('id')} references unknown lab {model.get('lab')}")
-        for key in ("ctx", "out", "score", "providers"):
-            if not isinstance(model.get(key), (int, float)):
-                errors.append(f"model {model.get('id')} has invalid {key}")
+            errors.append(f"model {model_id} references unknown lab {model.get('lab')}")
+        for key in ("ctx", "out", "providers"):
+            value = model.get(key)
+            if not is_number(value):
+                errors.append(f"model {model_id} has invalid {key}")
+            elif value < 0:
+                errors.append(f"model {model_id} has negative {key}")
+        score = model.get("score")
+        if not is_number(score):
+            errors.append(f"model {model_id} has invalid score")
+        elif score < 0 or score > 100:
+            errors.append(f"model {model_id} has score outside 0..100")
         # Price is the vendor's own list price. Models without a first-party
         # paid listing carry no blend. Value ranks are derived in the frontend
         # from models.json + benchmarks.json, so they are not stored here.
         blend = model.get("blend")
-        if blend is not None and not isinstance(blend, (int, float)):
-            errors.append(f"model {model.get('id')} has invalid blend")
-        if isinstance(blend, (int, float)) and blend > 0:
+        if blend is not None:
+            if not is_number(blend):
+                errors.append(f"model {model_id} has invalid blend")
+            elif blend < 0:
+                errors.append(f"model {model_id} has negative blend")
+        for key in ("costIn", "costOut"):
+            value = model.get(key)
+            if value is None:
+                continue
+            if not is_number(value):
+                errors.append(f"model {model_id} has invalid {key}")
+            elif value < 0:
+                errors.append(f"model {model_id} has negative {key}")
+        if is_number(blend) and blend > 0:
             if model.get("costIn") is None and model.get("costOut") is None:
-                errors.append(f"model {model.get('id')} has a paid blend without a price")
+                errors.append(f"model {model_id} has a paid blend without a price")
             if model.get("repProvider") is None:
-                errors.append(f"model {model.get('id')} has a paid blend without a source")
+                errors.append(f"model {model_id} has a paid blend without a source")
 
     benchmark_ids = [b.get("id") for b in benchmarks.get("benchmarks", [])]
     if len(benchmark_ids) != len(set(benchmark_ids)):
@@ -76,12 +105,23 @@ def main():
                 errors.append(f"benchmark breakdowns reference unknown model {model_id}")
                 break
 
+    return errors
+
+
+def main():
+    models = load(MODELS)
+    benchmarks = load(BENCHMARKS)
+    errors = check(models, benchmarks)
+
     if errors:
         print("Data validation failed:")
         for error in errors[:50]:
             print("  -", error)
         return 1
 
+    items = models.get("models", [])
+    labs = models.get("labs", {})
+    benchmark_ids = [b.get("id") for b in benchmarks.get("benchmarks", [])]
     print(f"Data OK: {len(items)} models, {len(labs)} labs, {len(benchmark_ids)} benchmarks.")
     print(f"Benchmark scores: {sum(len(v) for v in benchmarks.get('scores', {}).values())} entries.")
     return 0
