@@ -36,7 +36,8 @@ To refresh a benchmark from its source, run `python scripts/sync_benchmarks.py -
 payloads are cached in `.cache/benchmarks/`; `--offline` replays them, and `--dry-run`
 prints the merged snapshot without writing. A guard refusal caused by a legitimate
 category removal or a sparser suite can be confirmed with `--force` after reviewing the
-diff.
+diff. The same applies to `--prune` when a large but deliberate cleanup trips its
+blast-radius guard.
 
 ## Adding a benchmark
 

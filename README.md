@@ -138,7 +138,9 @@ date, so the snapshot never claims a fresh date for stale rows.
 models.dev removes models over time. `--prune` drops benchmark scores, entries,
 breakdowns and alias rows that point at a model no longer in `models.json`; the CI and
 deploy workflows run it before validation so a daily snapshot change cannot block a
-deploy. Committed data should still be pruned and reviewed when models are dropped.
+deploy. Committed data should still be pruned and reviewed when models are dropped. A
+prune that would delete an implausibly large share of rows is refused; confirm a
+deliberate cleanup with `--force`.
 
 DeepSWE scores are still a manually reviewed snapshot. To refresh them, update
 `src/data/benchmarks.json` directly; the scheduled workflow deliberately does not scrape
