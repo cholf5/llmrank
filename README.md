@@ -210,8 +210,9 @@ GitHub Pages is static, so data updates are build-time updates:
 
 `.github/workflows/deploy.yml` handles normal pushes to `main`. `.github/workflows/ci.yml`
 runs lint, tests and build on pull requests. Browser interaction tests run with
-`npm run test:e2e` (Playwright, Chromium); CI installs the browser and runs the same
-command after the build.
+`npm run test:e2e` (Playwright, Chromium; the script builds first). Stop any existing
+preview on port 4174 before running, because the suite refuses to reuse an old server.
+CI installs the browser, typechecks the specs and runs the same command after the build.
 
 To avoid runtime CORS, rate limits and 6+ MB payloads, the browser never fetches the raw
 models.dev API. The generated JSON is bundled at build time.

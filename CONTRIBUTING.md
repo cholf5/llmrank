@@ -30,8 +30,9 @@ python scripts/validate_data.py
 python -m unittest discover -s scripts -p "test_*.py"
 ```
 
-Browser interaction tests use Playwright: run `npm run test:e2e` (install Chromium once
-with `npx playwright install chromium`). CI runs the same command after the build.
+Browser interaction tests use Playwright: run `npm run test:e2e`, which builds first
+(install Chromium once with `npx playwright install chromium`). Stop any preview already
+listening on port 4174 before running. CI runs the same command after the build.
 
 To refresh a benchmark from its source, run `python scripts/sync_benchmarks.py --refresh`
 (or `npm run refresh:benchmarks`), inspect the diff, and commit the reviewed

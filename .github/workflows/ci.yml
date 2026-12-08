@@ -37,6 +37,8 @@ jobs:
       - run: npm run build
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
+      - name: Typecheck e2e tests
+        run: npm run typecheck:e2e
       - name: Browser interaction tests
         run: npx playwright test
       - name: Upload Playwright results
