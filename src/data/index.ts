@@ -23,12 +23,19 @@ interface ValuePool {
   median: number;
 }
 
-function rankFor(raw: number, raws: number[], median: number): ValueRank {
+export function rankFor(raw: number, raws: number[], median: number): ValueRank {
   // Percentile rank with ties sharing the midpoint, matching the other ladders.
-  const lo = raws.indexOf(raw);
-  const hi = raws.lastIndexOf(raw) + 1;
+  // Count values below and at-or-below instead of searching for `raw`: an
+  // effort variant can score outside the canonical pool, where indexOf returns
+  // -1 and the old formula produced a negative percentile.
+  let lo = 0;
+  let hi = 0;
+  for (const value of raws) {
+    if (value < raw) lo += 1;
+    if (value <= raw) hi += 1;
+  }
   return {
-    value: Math.round((1000 * ((lo + hi) / 2)) / raws.length) / 10,
+    value: raws.length ? Math.round((1000 * ((lo + hi) / 2)) / raws.length) / 10 : 0,
     valueX: median ? Math.round((raw / median) * 100) / 100 : null,
   };
 }

@@ -5,6 +5,7 @@ import {
   BENCHMARKS,
   MODELS,
   VALUE_POOL_SIZE,
+  rankFor,
   valueForScore,
   valuePool,
 } from './index';
@@ -38,6 +39,17 @@ describe('value pool', () => {
     );
     expect(pool.ranks.get('a')!.value).toBe(50);
     expect(pool.ranks.get('b')!.value).toBe(50);
+  });
+
+  it('keeps in-pool ranks and clamps values outside the pool', () => {
+    const raws = [100, 200, 200, 300];
+    // In-pool values keep the old midpoint-of-ties result.
+    expect(rankFor(100, raws, 200).value).toBe(12.5);
+    expect(rankFor(200, raws, 200).value).toBe(50);
+    expect(rankFor(300, raws, 200).value).toBe(87.5);
+    // A variant can score below or above every canonical value.
+    expect(rankFor(50, raws, 200).value).toBe(0);
+    expect(rankFor(400, raws, 200).value).toBe(100);
   });
 
   it('skips models without an arena score or a paid price', () => {
@@ -85,5 +97,15 @@ describe('value data', () => {
       );
     });
     expect(differsFromCanonical).toBe(true);
+  });
+
+  it('never ranks an arena variant below 0 or above 100', () => {
+    const variants = ARENA_MODELS_BY_BENCHMARK['lmarena-agent'] ?? [];
+    expect(variants.length).toBeGreaterThan(0);
+    for (const variant of variants) {
+      if (variant.value == null) continue;
+      expect(variant.value, variant.id).toBeGreaterThanOrEqual(0);
+      expect(variant.value, variant.id).toBeLessThanOrEqual(100);
+    }
   });
 });
