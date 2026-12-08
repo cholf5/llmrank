@@ -44,6 +44,10 @@ jobs:
           for run_id in "${runs[@]}"; do
             [ -z "$run_id" ] && continue
             echo "Trying the data snapshot from $WORKFLOW run $run_id."
+            # Start each attempt clean so files from an earlier run cannot leak
+            # into the next one.
+            rm -rf "$RUNNER_TEMP/previous-data"
+            mkdir -p "$RUNNER_TEMP/previous-data"
             if ! gh run download "$run_id" --name data-snapshot --dir "$RUNNER_TEMP/previous-data"; then
               echo "Run $run_id has no downloadable data-snapshot; trying the next one."
               continue
