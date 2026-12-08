@@ -587,7 +587,31 @@ class RefreshGuardTests(unittest.TestCase):
             sb.refresh_guard_errors(benchmarks, [result], model_ids(95)), []
         )
 
-    def run_main(self, force):
+    def guard_breakdowns(self, old, new, models=1):
+        benchmark_id = "livebench"
+        scores = {"model-%d" % i: {benchmark_id: 1.0} for i in range(models)}
+        benchmarks = {
+            "scores": scores,
+            "breakdowns": {benchmark_id: old},
+        }
+        result = sb.AdapterResult(benchmark_id, scores=scores, breakdowns=new)
+        return sb.refresh_guard_errors(benchmarks, [result], model_ids(models))
+
+    def test_partial_breakdown_refresh_is_refused(self):
+        old = {"model-0": {"coding": 90.0, "math": 80.0, "chinese": 70.0}}
+        new = {"coding": {"model-0": 90.0}}
+        self.assertTrue(self.guard_breakdowns(old, new))
+
+    def test_complete_breakdown_refresh_passes(self):
+        old = {"model-0": {"coding": 90.0, "math": 80.0, "chinese": 70.0}}
+        new = {
+            "coding": {"model-0": 90.0},
+            "math": {"model-0": 80.0},
+            "chinese": {"model-0": 70.0},
+        }
+        self.assertEqual(self.guard_breakdowns(old, new), [])
+
+    def run_main(self, force, result=None, breakdowns=None):
         benchmark_id = "lmarena-agent"
         models_file = {
             "models": [{"id": model_id} for model_id in sorted(model_ids(100))]
@@ -598,6 +622,10 @@ class RefreshGuardTests(unittest.TestCase):
             "benchmarks": [benchmark_definition(benchmark_id)],
             "scores": model_scores(100, benchmark_id),
         }
+        if breakdowns is not None:
+            benchmarks["breakdowns"] = {benchmark_id: breakdowns}
+        if result is None:
+            result = adapter_result(85, benchmark_id)
         argv = ["--refresh", benchmark_id, "--dry-run"]
         if force:
             argv.append("--force")
@@ -608,7 +636,7 @@ class RefreshGuardTests(unittest.TestCase):
         with mock.patch.object(sb, "load", side_effect=fake_load), mock.patch.object(
             sb, "load_unmapped", return_value={}
         ), mock.patch.object(
-            sb, "run_refresh", return_value=([adapter_result(85, benchmark_id)], [])
+            sb, "run_refresh", return_value=([result], [])
         ), mock.patch.object(
             sb, "validate", return_value=[]
         ), mock.patch.object(
@@ -626,6 +654,34 @@ class RefreshGuardTests(unittest.TestCase):
         code, save = self.run_main(force=True)
         self.assertEqual(code, 0)
         self.assertEqual(save.call_count, 0)  # --dry-run still writes nothing
+
+    def full_result(self, count=100):
+        return sb.AdapterResult(
+            "lmarena-agent",
+            scores={"model-%d" % i: 1000.0 for i in range(count)},
+        )
+
+    def test_partial_breakdown_refresh_is_refused_by_main(self):
+        old = {"model-0": {"coding": 90.0, "math": 80.0, "chinese": 70.0}}
+        result = sb.AdapterResult(
+            "lmarena-agent",
+            scores={"model-%d" % i: 1000.0 for i in range(100)},
+            breakdowns={"coding": {"model-0": 90.0}},
+        )
+        code, save = self.run_main(force=False, result=result, breakdowns=old)
+        self.assertEqual(code, 1)
+        self.assertEqual(save.call_count, 0)
+
+    def test_force_allows_a_partial_breakdown_refresh(self):
+        old = {"model-0": {"coding": 90.0, "math": 80.0, "chinese": 70.0}}
+        result = sb.AdapterResult(
+            "lmarena-agent",
+            scores={"model-%d" % i: 1000.0 for i in range(100)},
+            breakdowns={"coding": {"model-0": 90.0}},
+        )
+        code, save = self.run_main(force=True, result=result, breakdowns=old)
+        self.assertEqual(code, 0)
+        self.assertEqual(save.call_count, 0)
 
 
 class PruneWriteOrderTests(unittest.TestCase):

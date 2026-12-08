@@ -1339,7 +1339,71 @@ def refresh_guard_errors(benchmarks, results, model_ids):
                     "%s: %s rows fell from %d to %d (floor %d%%)"
                     % (benchmark_id, label, old, new, floor * 100)
                 )
+
+        # A partial breakdown failure would silently replace the whole set, so
+        # compare models, categories and rows as well.
+        entry_models = {
+            entry_id: meta.get("modelId")
+            for entry_id, meta in (entries.get(benchmark_id) or {}).items()
+            if isinstance(meta, dict)
+        }
+        old_bd_models, old_categories, old_rows = breakdown_counts(
+            (benchmarks.get("breakdowns") or {}).get(benchmark_id), model_ids, entry_models
+        )
+        new_breakdowns = result.breakdowns or {}
+        new_bd_models = set()
+        for category_scores in new_breakdowns.values():
+            if isinstance(category_scores, dict):
+                new_bd_models.update(category_scores)
+        new_rows = sum(
+            len(category_scores)
+            for category_scores in new_breakdowns.values()
+            if isinstance(category_scores, dict)
+        )
+        if new_breakdowns or old_rows:
+            print(
+                "%s breakdown: model %d→%d, category %d→%d, row %d→%d, floor=%d%%"
+                % (
+                    benchmark_id,
+                    old_bd_models,
+                    len(new_bd_models),
+                    old_categories,
+                    len(new_breakdowns),
+                    old_rows,
+                    new_rows,
+                    floor * 100,
+                )
+            )
+        if new_breakdowns:
+            for label, old, new, minimum in (
+                ("breakdown model", old_bd_models, len(new_bd_models), REFRESH_MIN_PREV),
+                ("breakdown category", old_categories, len(new_breakdowns), 1),
+                ("breakdown row", old_rows, new_rows, 1),
+            ):
+                if old >= minimum and new < math.ceil(old * floor):
+                    errors.append(
+                        "%s: %s count fell from %d to %d (floor %d%%)"
+                        % (benchmark_id, label, old, new, floor * 100)
+                    )
     return errors
+
+
+def breakdown_counts(by_model, model_ids, entry_models):
+    """Breakdown models/categories/rows still inside the current universe."""
+    if not isinstance(by_model, dict):
+        return 0, 0, 0
+    categories = set()
+    models = 0
+    rows = 0
+    for key, values in by_model.items():
+        if not isinstance(values, dict):
+            continue
+        if key not in model_ids and entry_models.get(key) not in model_ids:
+            continue
+        models += 1
+        categories.update(values)
+        rows += len(values)
+    return models, len(categories), rows
 
 
 def apply_results(benchmarks, results, date, model_count=None):
