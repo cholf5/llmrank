@@ -511,7 +511,10 @@ def finite_number(value, field, minimum=0, maximum=None, allow_none=True):
         raise ValueError("%s must be a number" % field)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError("%s must be a number, got %r" % (field, value))
-    number = float(value)
+    try:
+        number = float(value)
+    except OverflowError:
+        raise ValueError("%s is too large to represent" % field) from None
     if not math.isfinite(number):
         raise ValueError("%s must be finite" % field)
     if minimum is not None and number < minimum:

@@ -18,11 +18,12 @@ def load(path):
 
 def is_number(value):
     """True for a finite int/float; bools and NaN/Infinity are not numbers."""
-    return (
-        isinstance(value, (int, float))
-        and not isinstance(value, bool)
-        and math.isfinite(value)
-    )
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
 
 
 def check(models, benchmarks):

@@ -94,6 +94,26 @@ class CheckTests(unittest.TestCase):
             "negative costIn",
         )
 
+    def test_unknown_lab_is_rejected(self):
+        self.assert_error(
+            lambda models, benchmarks: models["models"][0].__setitem__("lab", "nope"),
+            "references unknown lab",
+        )
+
+    def test_duplicate_benchmark_ids_are_rejected(self):
+        self.assert_error(
+            lambda models, benchmarks: benchmarks.__setitem__(
+                "benchmarks", [{"id": "b"}, {"id": "b"}]
+            ),
+            "benchmark ids are not unique",
+        )
+
+    def test_huge_integer_is_rejected(self):
+        self.assert_error(
+            lambda models, benchmarks: models["models"][0].__setitem__("ctx", 10**400),
+            "invalid ctx",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

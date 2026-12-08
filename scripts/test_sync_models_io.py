@@ -31,6 +31,10 @@ class FiniteNumberTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             sm.finite_number(11, "temperature", maximum=10)
 
+    def test_huge_integers_do_not_overflow(self):
+        with self.assertRaises(ValueError):
+            sm.finite_number(10**400, "ctx")
+
     def test_none_is_allowed_only_when_requested(self):
         self.assertIsNone(sm.finite_number(None, "costIn"))
         with self.assertRaises(ValueError):
@@ -86,6 +90,10 @@ class LoadSourceTests(unittest.TestCase):
     def test_infinity_token_is_rejected(self):
         with self.assertRaises(ValueError):
             self.load_text('{"a": Infinity}')
+
+    def test_negative_infinity_token_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.load_text('{"a": -Infinity}')
 
     def test_valid_json_is_loaded(self):
         self.assertEqual(self.load_text('{"a": 1}'), {"a": 1})
