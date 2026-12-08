@@ -608,22 +608,29 @@ def load_source(args):
             continue
         path = arg
         index += 1
+    explicit = path is not None
     path = path or CACHE
     if "--refresh" not in args and os.path.exists(path):
-        age = time.time() - os.path.getmtime(path)
+        try:
+            mtime = os.path.getmtime(path)
+            with open(path, encoding="utf-8") as fh:
+                payload = json.load(fh, parse_constant=reject_json_constant)
+        except (OSError, json.JSONDecodeError) as exc:
+            raise RuntimeError(
+                "cached catalogue at %s could not be read (%s); pass --refresh to "
+                "download a fresh copy." % (path, exc)
+            ) from exc
+        age = time.time() - mtime
         if age > 24 * 60 * 60:
             print(
                 "WARNING: using cached catalogue from %s (age %.0fh); "
                 "pass --refresh to re-download."
                 % (
-                    datetime.datetime.fromtimestamp(
-                        os.path.getmtime(path)
-                    ).strftime("%Y-%m-%d %H:%M"),
+                    datetime.datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M"),
                     age / 3600,
                 )
             )
-        with open(path, encoding="utf-8") as fh:
-            return json.load(fh, parse_constant=reject_json_constant)
+        return payload
     print("Downloading", API_URL, "...")
     raw = download(API_URL)
     try:
@@ -633,14 +640,28 @@ def load_source(args):
             "downloaded catalogue is not valid JSON (%s); the cache was left untouched. "
             "Pass --refresh to try again." % exc
         ) from exc
-    directory = os.path.dirname(path)
+    # Only replace the cached download once the whole catalogue passes the same
+    # structural checks main() applies, so a truncated or error-page payload
+    # never evicts a good cache. A rejected download writes no temp file.
+    errors = validate_catalog(payload)
+    if errors:
+        raise RuntimeError(
+            "downloaded catalogue failed validation (%s); the cache was left untouched. "
+            "Pass --refresh to try again." % errors[0]
+        )
+    if explicit and path != CACHE:
+        print(
+            "Note: --refresh keeps %s untouched and updates the shared cache at %s."
+            % (path, CACHE)
+        )
+    directory = os.path.dirname(CACHE)
     if directory:
         os.makedirs(directory, exist_ok=True)
-    tmp = path + ".tmp"
+    tmp = CACHE + ".tmp"
     try:
         with open(tmp, "wb") as fh:
             fh.write(raw)
-        os.replace(tmp, path)
+        os.replace(tmp, CACHE)
     finally:
         if os.path.exists(tmp):
             os.remove(tmp)
@@ -656,7 +677,12 @@ def main(argv=None):
     force = "--force" in args
     allow_shrink = "--allow-shrink" in args
 
-    data = load_source(args)
+    try:
+        data = load_source(args)
+    except RuntimeError as exc:
+        print("Catalogue load failed; models.json was not written:")
+        print("  -", exc)
+        return 1
     errors = validate_catalog(data)
     if errors:
         print("Catalogue validation failed; models.json was not written:")

@@ -80,6 +80,9 @@ class RecordNumberTests(unittest.TestCase):
 
 
 class LoadSourceTests(unittest.TestCase):
+    VALID_CACHE = {"p": {"models": {"m": {"name": "M"}}}}
+    VALID_RAW = b'{"p": {"models": {"m": {"name": "M"}}}}'
+
     def load_text(self, text):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "api.json")
@@ -130,30 +133,131 @@ class LoadSourceTests(unittest.TestCase):
                 sm.load_source([path])
             self.assertNotIn("WARNING", buffer.getvalue())
 
-    def test_bad_download_does_not_poison_the_cache(self):
+
+class CacheReadErrorTests(unittest.TestCase):
+    """A damaged cache must produce an actionable error, never a traceback."""
+
+    def test_unreadable_cache_suggests_refresh(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "api.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("{not json")
+            with self.assertRaises(RuntimeError) as ctx:
+                sm.load_source([path])
+            self.assertIn("could not be read", str(ctx.exception))
+            self.assertIn("--refresh", str(ctx.exception))
+
+    def test_mtime_read_failure_suggests_refresh(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "api.json")
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write('{"a": 1}')
-            with mock.patch.object(sm, "download", return_value=b'{"a": NaN}'):
+            with mock.patch.object(sm.os.path, "getmtime", side_effect=OSError("gone")):
+                with self.assertRaises(RuntimeError) as ctx:
+                    sm.load_source([path])
+            self.assertIn("--refresh", str(ctx.exception))
+
+    def test_main_reports_a_bad_cache_instead_of_raising(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = os.path.join(tmp, "api.json")
+            with open(cache, "w", encoding="utf-8") as fh:
+                fh.write("{not json")
+            out = os.path.join(tmp, "models.json")
+            buffer = io.StringIO()
+            with mock.patch.object(sm, "CACHE", cache), mock.patch.object(
+                sm, "OUT", out
+            ), contextlib.redirect_stdout(buffer):
+                code = sm.main([])
+            self.assertEqual(code, 1)
+            self.assertIn("Catalogue load failed", buffer.getvalue())
+            self.assertIn("--refresh", buffer.getvalue())
+            self.assertFalse(os.path.exists(out))
+
+
+class CacheValidationTests(unittest.TestCase):
+    def patch_floors(self):
+        return [
+            mock.patch.object(sm, "MIN_PROVIDERS", 1),
+            mock.patch.object(sm, "MIN_RAW_MODELS", 1),
+        ]
+
+    def test_bad_download_does_not_poison_the_cache(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "api.json")
+            cache = os.path.join(tmp, "cache", "api.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write('{"a": 1}')
+            with mock.patch.object(sm, "CACHE", cache), mock.patch.object(
+                sm, "download", return_value=b'{"a": NaN}'
+            ):
                 with self.assertRaises(RuntimeError) as ctx:
                     sm.load_source(["--refresh", path])
             self.assertIn("--refresh", str(ctx.exception))
             with open(path, encoding="utf-8") as fh:
                 self.assertEqual(fh.read(), '{"a": 1}')
+            self.assertFalse(os.path.exists(cache))
             self.assertEqual(os.listdir(tmp), ["api.json"])
 
-    def test_refresh_download_replaces_the_cache(self):
+    def test_invalid_downloaded_catalogue_keeps_the_old_cache(self):
+        payloads = [b"[]", b"{}", b'{"p": 1}', b'{"p": {"models": {}}}']
+        for raw in payloads:
+            with self.subTest(raw=raw):
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = os.path.join(tmp, "api.json")
+                    cache = os.path.join(tmp, "cache", "api.json")
+                    os.makedirs(os.path.dirname(cache))
+                    with open(cache, "wb") as fh:
+                        fh.write(self.OLD_RAW)
+                    with contextlib.ExitStack() as stack:
+                        stack.enter_context(mock.patch.object(sm, "CACHE", cache))
+                        stack.enter_context(
+                            mock.patch.object(sm, "download", return_value=raw)
+                        )
+                        for patcher in self.patch_floors():
+                            stack.enter_context(patcher)
+                        with self.assertRaises(RuntimeError) as ctx:
+                            sm.load_source(["--refresh", path])
+                    self.assertIn("--refresh", str(ctx.exception))
+                    with open(cache, "rb") as fh:
+                        self.assertEqual(fh.read(), self.OLD_RAW)
+                    self.assertFalse(os.path.exists(cache + ".tmp"))
+                    self.assertFalse(os.path.exists(path))
+
+    OLD_RAW = b'{"old": {"models": {"m": {"name": "Old"}}}}'
+
+    def test_valid_refresh_writes_the_shared_cache_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "api.json")
+            cache = os.path.join(tmp, "cache", "api.json")
             with open(path, "w", encoding="utf-8") as fh:
-                fh.write('{"a": 1}')
-            with mock.patch.object(sm, "download", return_value=b'{"a": 2}') as download:
-                self.assertEqual(sm.load_source(["--refresh", path]), {"a": 2})
-            download.assert_called_once()
+                fh.write('{"old": {"models": {"m": {"name": "Old"}}}}')
+            with contextlib.ExitStack() as stack:
+                stack.enter_context(mock.patch.object(sm, "CACHE", cache))
+                stack.enter_context(
+                    mock.patch.object(
+                        sm, "download", return_value=self.VALID_RAW
+                    )
+                )
+                for patcher in self.patch_floors():
+                    stack.enter_context(patcher)
+                buffer = io.StringIO()
+                stack.enter_context(contextlib.redirect_stdout(buffer))
+                payload = sm.load_source(["--refresh", path])
+            self.assertEqual(payload, self.VALID_CACHE)
+            # An explicit --refresh path is never overwritten; the download
+            # lands in the shared .cache file instead.
             with open(path, encoding="utf-8") as fh:
-                self.assertEqual(json.load(fh), {"a": 2})
-            self.assertEqual(os.listdir(tmp), ["api.json"])
+                self.assertIn('"Old"', fh.read())
+            with open(cache, "rb") as fh:
+                self.assertEqual(fh.read(), self.VALID_RAW)
+            self.assertIn("updates the shared cache", buffer.getvalue())
+            self.assertEqual(
+                sorted(os.listdir(tmp)), ["api.json", "cache"]
+            )
+            self.assertEqual(os.listdir(os.path.join(tmp, "cache")), ["api.json"])
+
+    VALID_CACHE = LoadSourceTests.VALID_CACHE
+    VALID_RAW = LoadSourceTests.VALID_RAW
 
 
 class FakeResponse:
