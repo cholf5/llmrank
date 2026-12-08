@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Unit tests for model price selection."""
 
+import datetime
 import os
 import sys
 import unittest
@@ -120,6 +121,52 @@ class PickPriceListingTest(unittest.TestCase):
         self.assertIs(
             sm.pick_price_listing([first, second], "acme", "acme/acme-x"), first
         )
+
+
+class ParseDateTests(unittest.TestCase):
+    fallback = datetime.date(2024, 1, 1)
+
+    def test_month_precision(self):
+        self.assertEqual(
+            sm.parse_date("2025-09", self.fallback), datetime.date(2025, 9, 1)
+        )
+
+    def test_year_precision(self):
+        self.assertEqual(
+            sm.parse_date("2025", self.fallback), datetime.date(2025, 1, 1)
+        )
+
+    def test_full_date(self):
+        self.assertEqual(
+            sm.parse_date("2025-09-23", self.fallback),
+            datetime.date(2025, 9, 23),
+        )
+
+    def test_bad_and_empty_values_fall_back(self):
+        for value in ("bad", "", None):
+            self.assertEqual(sm.parse_date(value, self.fallback), self.fallback)
+
+    def test_month_precision_restores_recency(self):
+        # alibaba/qwen3-next-80b-* ship "2025-09": the old parser scored them as
+        # 2024-01-01 (recency 0) instead of their month.
+        as_of = datetime.date(2026, 12, 8)
+        _, parts = sm.score_model(
+            131072,
+            32768,
+            sm.parse_date("2025-09", self.fallback),
+            True,
+            True,
+            True,
+            False,
+            None,
+            5,
+            as_of,
+        )
+        self.assertAlmostEqual(parts["recency"], 6.4, delta=0.2)
+        _, old_parts = sm.score_model(
+            131072, 32768, self.fallback, True, True, True, False, None, 5, as_of
+        )
+        self.assertLess(old_parts["recency"], 0.1)
 
 
 if __name__ == "__main__":

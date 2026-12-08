@@ -32,6 +32,7 @@ describe('format helpers', () => {
 
   it('keeps month-precision dates without inventing a day', () => {
     expect(fmtDate('2025-09')).toBe('2025.09');
+    expect(fmtDate('2025')).toBe('2025.01');
     expect(fmtDateFull('2025-09')).toBe('2025-09');
     expect(fmtDateFull('2026-05-18')).toBe('2026-05-18');
     expect(fmtDateFull(null)).toBe('—');

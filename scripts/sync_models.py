@@ -309,10 +309,16 @@ def pick_price_listing(items, lab, canon):
 
 
 def parse_date(value, fallback):
+    """Parse `YYYY-MM-DD`, `YYYY-MM` or `YYYY`, matching parse_knowledge."""
     if not value:
         return fallback
+    text = str(value)
+    if len(text) == 7:
+        text += "-01"
+    elif len(text) == 4:
+        text += "-01-01"
     try:
-        return datetime.date.fromisoformat(str(value)[:10])
+        return datetime.date.fromisoformat(text[:10])
     except ValueError:
         return fallback
 

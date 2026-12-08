@@ -38,12 +38,16 @@ export function fmtX(value: number | null | undefined): string {
 }
 
 /**
- * Parse a `YYYY-MM-DD` or `YYYY-MM` date at local midnight. models.dev stores
- * some dates at month precision, so pad the day explicitly instead of relying
- * on engine-specific lenient parsing of `YYYY-MMT00:00:00`.
+ * Parse a `YYYY-MM-DD`, `YYYY-MM` or `YYYY` date at local midnight. models.dev
+ * stores some dates at month precision, so pad the missing parts explicitly
+ * instead of relying on engine-specific lenient parsing of `YYYY-MMT00:00:00`.
  */
 export function parseIsoDate(iso: string): Date {
-  const text = /^\d{4}-\d{2}$/.test(iso) ? `${iso}-01` : iso;
+  const text = /^\d{4}$/.test(iso)
+    ? `${iso}-01-01`
+    : /^\d{4}-\d{2}$/.test(iso)
+      ? `${iso}-01`
+      : iso;
   return new Date(`${text}T00:00:00`);
 }
 
