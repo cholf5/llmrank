@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { fmtDate, fmtDateFull, fmtKnowledge, fmtPrice, fmtTokens, fmtX } from './format';
+import {
+  fmtDate,
+  fmtDateFull,
+  fmtKnowledge,
+  fmtPrice,
+  fmtRelease,
+  fmtTokens,
+  fmtX,
+} from './format';
 
 describe('format helpers', () => {
   it('formats token counts compactly', () => {
@@ -32,8 +40,9 @@ describe('format helpers', () => {
 
   it('keeps month-precision dates without inventing a day', () => {
     expect(fmtDate('2025-09')).toBe('2025.09');
-    expect(fmtDate('2025')).toBe('2025.01');
+    expect(fmtDate('2025')).toBe('2025');
     expect(fmtDateFull('2025-09')).toBe('2025-09');
+    expect(fmtDateFull('2025')).toBe('2025');
     expect(fmtDateFull('2026-05-18')).toBe('2026-05-18');
     expect(fmtDateFull(null)).toBe('—');
   });
@@ -43,5 +52,14 @@ describe('format helpers', () => {
     expect(fmtDateFull('2026-09-31')).toBe('—');
     expect(fmtDateFull('2026-09')).toBe('2026-09');
     expect(fmtDateFull('2026-09-30')).toBe('2026-09-30');
+  });
+
+  it('formats release labels with their real precision', () => {
+    expect(fmtRelease('2026-13')).toBe('—');
+    expect(fmtRelease('2026-09-31')).toBe('—');
+    expect(fmtRelease('2026-09')).toBe('2026.09');
+    expect(fmtRelease('2025')).toBe('2025');
+    expect(fmtRelease('2026-03-04')).toBe('2026.03');
+    expect(fmtRelease(null)).toBe('—');
   });
 });

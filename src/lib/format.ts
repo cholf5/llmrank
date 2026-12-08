@@ -67,6 +67,8 @@ export function fmtDate(iso: string | null | undefined, locale: Locale = 'zh'): 
   if (!iso) return '—';
   const date = parseIsoDate(iso);
   if (Number.isNaN(date.getTime())) return '—';
+  // A year-precision source keeps its precision; never invent a month.
+  if (/^\d{4}$/.test(iso)) return iso;
   if (locale === 'en') {
     return new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short' }).format(date);
   }
@@ -77,11 +79,20 @@ export function fmtDateFull(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = parseIsoDate(iso);
   if (Number.isNaN(date.getTime())) return '—';
-  // A month-precision source keeps its precision; never invent a day.
-  if (/^\d{4}-\d{2}$/.test(iso)) return iso;
+  // Month- and year-precision sources keep their precision; never invent a day.
+  if (/^\d{4}(-\d{2})?$/.test(iso)) return iso;
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
     date.getDate(),
   ).padStart(2, '0')}`;
+}
+
+/** Release-ladder label: `YYYY` or `YYYY.MM`, and `—` for invalid dates. */
+export function fmtRelease(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const date = parseIsoDate(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  if (/^\d{4}$/.test(iso)) return iso;
+  return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
 export function fmtKnowledge(value: string | null | undefined): string {

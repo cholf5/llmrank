@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA_MODELS_BY_BENCHMARK, BENCHMARKS, DATA, MODELS, arenaEntryFor } from '../data';
+import { ARENA_MODELS_BY_BENCHMARK, BENCHMARKS, MODELS, arenaEntryFor } from '../data';
 import type { Model } from './types';
 import {
   AGENT_BENCHMARK_ID,
@@ -7,6 +7,7 @@ import {
   CAPABILITY_BENCHMARK,
   METRICS,
   METRIC_ORDER,
+  releaseRatio,
   releaseWindow,
 } from './config';
 
@@ -199,15 +200,21 @@ describe('release window', () => {
     expect(METRICS.release.bar(model)).toBe(0);
   });
 
-  it('scales the current snapshot from its oldest to newest release', () => {
-    const sorted = [...DATA.models].sort((a, b) =>
-      (a.release ?? '').localeCompare(b.release ?? ''),
-    );
-    const oldest = sorted[0];
-    const latest = sorted[sorted.length - 1];
-    expect(oldest.release).toBeTruthy();
-    expect(latest.release).toBeTruthy();
-    expect(METRICS.release.bar(oldest)).toBe(0);
-    expect(METRICS.release.bar(latest)).toBe(1);
+  it('positions releases inside an injected window', () => {
+    const window = {
+      start: Date.parse('2024-06-01T00:00:00'),
+      end: Date.parse('2026-06-01T00:00:00'),
+    };
+    expect(releaseRatio('2023-01-01', window)).toBe(0);
+    expect(releaseRatio('2027-01-01', window)).toBe(1);
+    expect(releaseRatio('2025-06-01', window)).toBeCloseTo(0.5, 5);
+    expect(releaseRatio('2026-13', window)).toBe(0);
+    expect(releaseRatio(null, window)).toBe(0);
+  });
+
+  it('formats release labels through the shared date helper', () => {
+    expect(METRICS.release.format(null, releaseModel('2026-13'), 'en')).toBe('—');
+    expect(METRICS.release.format(null, releaseModel('2026-09'), 'en')).toBe('2026.09');
+    expect(METRICS.release.format(null, releaseModel('2025'), 'en')).toBe('2025');
   });
 });

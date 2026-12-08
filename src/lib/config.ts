@@ -11,7 +11,16 @@ import {
   isArenaBenchmark,
   scoreFor,
 } from '../data';
-import { clamp01, fmtBenchmark, fmtPrice, fmtTokens, fmtX, logNorm, parseIsoDate } from './format';
+import {
+  clamp01,
+  fmtBenchmark,
+  fmtPrice,
+  fmtRelease,
+  fmtTokens,
+  fmtX,
+  logNorm,
+  parseIsoDate,
+} from './format';
 
 export type MetricKey =
   | 'agent'
@@ -175,6 +184,16 @@ export function releaseWindow(models: Model[]): { start: number; end: number } {
 
 const RELEASE_WINDOW = releaseWindow(DATA.models);
 
+/** Position of a release inside a window, 0 at/below start and 1 at/above end. */
+export function releaseRatio(
+  release: string | null | undefined,
+  window: { start: number; end: number },
+): number {
+  const timestamp = releaseTime(release);
+  if (timestamp == null || window.end <= window.start) return 0;
+  return clamp01((timestamp - window.start) / (window.end - window.start));
+}
+
 export const METRICS: Record<MetricKey, MetricDefinition> = {
   agent: AGENT_VIEW_METRICS.overall,
   capability: capabilityDefinition(),
@@ -249,14 +268,8 @@ export const METRICS: Record<MetricKey, MetricDefinition> = {
     titleKey: 'metric.release.title',
     subKey: 'metric.release.sub',
     get: (model) => releaseTime(model.release),
-    format: (_value, model) => (model.release ? model.release.slice(0, 7).replace('-', '.') : '—'),
-    bar: (model) => {
-      const timestamp = releaseTime(model.release);
-      if (timestamp == null) return 0;
-      return clamp01(
-        (timestamp - RELEASE_WINDOW.start) / (RELEASE_WINDOW.end - RELEASE_WINDOW.start),
-      );
-    },
+    format: (_value, model) => fmtRelease(model.release),
+    bar: (model) => releaseRatio(model.release, RELEASE_WINDOW),
     dir: -1,
   },
   providers: {
