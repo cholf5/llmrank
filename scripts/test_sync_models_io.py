@@ -91,16 +91,19 @@ class LoadSourceTests(unittest.TestCase):
             return sm.load_source([path])
 
     def test_nan_token_is_rejected(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaises(RuntimeError) as ctx:
             self.load_text('{"a": NaN}')
+        self.assertIn("--refresh", str(ctx.exception))
 
     def test_infinity_token_is_rejected(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaises(RuntimeError) as ctx:
             self.load_text('{"a": Infinity}')
+        self.assertIn("--refresh", str(ctx.exception))
 
     def test_negative_infinity_token_is_rejected(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaises(RuntimeError) as ctx:
             self.load_text('{"a": -Infinity}')
+        self.assertIn("--refresh", str(ctx.exception))
 
     def test_valid_json_is_loaded(self):
         self.assertEqual(self.load_text('{"a": 1}'), {"a": 1})
@@ -162,6 +165,42 @@ class CacheReadErrorTests(unittest.TestCase):
             cache = os.path.join(tmp, "api.json")
             with open(cache, "w", encoding="utf-8") as fh:
                 fh.write("{not json")
+            out = os.path.join(tmp, "models.json")
+            buffer = io.StringIO()
+            with mock.patch.object(sm, "CACHE", cache), mock.patch.object(
+                sm, "OUT", out
+            ), contextlib.redirect_stdout(buffer):
+                code = sm.main([])
+            self.assertEqual(code, 1)
+            self.assertIn("Catalogue load failed", buffer.getvalue())
+            self.assertIn("--refresh", buffer.getvalue())
+            self.assertFalse(os.path.exists(out))
+
+    def test_non_finite_cache_suggests_refresh(self):
+        for text in ('{"a": NaN}', '{"a": Infinity}', '{"a": -Infinity}'):
+            with self.subTest(text=text):
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = os.path.join(tmp, "api.json")
+                    with open(path, "w", encoding="utf-8") as fh:
+                        fh.write(text)
+                    with self.assertRaises(RuntimeError) as ctx:
+                        sm.load_source([path])
+                    self.assertIn("--refresh", str(ctx.exception))
+
+    def test_undecodable_cache_suggests_refresh(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "api.json")
+            with open(path, "wb") as fh:
+                fh.write(b"\xff\xfe{\x00}")
+            with self.assertRaises(RuntimeError) as ctx:
+                sm.load_source([path])
+            self.assertIn("--refresh", str(ctx.exception))
+
+    def test_main_reports_a_non_finite_cache_without_a_traceback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = os.path.join(tmp, "api.json")
+            with open(cache, "w", encoding="utf-8") as fh:
+                fh.write('{"a": Infinity}')
             out = os.path.join(tmp, "models.json")
             buffer = io.StringIO()
             with mock.patch.object(sm, "CACHE", cache), mock.patch.object(

@@ -629,7 +629,7 @@ def load_source(args):
             mtime = os.path.getmtime(path)
             with open(path, encoding="utf-8") as fh:
                 payload = json.load(fh, parse_constant=reject_json_constant)
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, ValueError) as exc:
             raise RuntimeError(
                 "cached catalogue at %s could not be read (%s); pass --refresh to "
                 "download a fresh copy." % (path, exc)
