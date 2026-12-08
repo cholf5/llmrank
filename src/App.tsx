@@ -34,6 +34,19 @@ import { DetailDrawer } from './components/DetailDrawer';
 import { AboutModal } from './components/AboutModal';
 import { Icon } from './components/Icon';
 
+const LEGEND_KEYS = {
+  capability: 'app.legendCapability',
+  value: 'app.legendValue',
+  score: 'app.legendScore',
+  ctx: 'app.legendContext',
+  out: 'app.legendOutput',
+  release: 'app.legendRelease',
+  providers: 'app.legendProviders',
+  blend: 'app.legendPrice',
+  priceIn: 'app.legendPrice',
+  priceOut: 'app.legendPrice',
+} as const;
+
 const modelById = (id: string) => MODEL_BY_ID.get(id);
 
 function isTyping(target: EventTarget | null) {
@@ -324,13 +337,7 @@ export default function App() {
   const legend =
     metric === 'agent'
       ? t('app.legendAgent', { view: t(AGENT_VIEW_TITLE_KEYS[agentView]) })
-      : metric === 'capability'
-        ? t('app.legendCapability')
-        : metric === 'value'
-          ? t('app.legendValue')
-          : metric === 'score'
-            ? t('app.legendScore')
-            : t('app.legendPrice');
+      : t(LEGEND_KEYS[metric]);
 
   return (
     <>
