@@ -5,6 +5,8 @@ import {
   BENCHMARKS,
   MODELS,
   VALUE_POOL_SIZE,
+  compareVariant,
+  defaultConfigModels,
   rankFor,
   valueForScore,
   valuePool,
@@ -119,5 +121,29 @@ describe('value data', () => {
     const valueOf = (id: string) => variants.find((model) => model.id === id)?.value;
     expect(valueOf('openai/gpt-6-luna::low')).toBe(90);
     expect(valueOf('anthropic/claude-opus-5-5::max')).toBe(20);
+  });
+});
+
+describe('default arena configuration', () => {
+  it('treats null and empty variants as unlabelled', () => {
+    const entries = {
+      'lmarena-agent': {
+        'a::default': { modelId: 'a', name: 'A', variant: null },
+        'b::default': { modelId: 'b', name: 'B', variant: '' },
+        'c::high': { modelId: 'c', name: 'C', variant: 'High' },
+      },
+    };
+    expect(defaultConfigModels(entries)).toEqual(new Set(['a', 'b']));
+  });
+
+  it('ignores a missing entries table', () => {
+    expect(defaultConfigModels(undefined)).toEqual(new Set());
+  });
+
+  it('keeps an explicit empty variant on the default configuration', () => {
+    const luna = MODELS.find((model) => model.id === 'openai/gpt-6-luna');
+    expect(luna).toBeDefined();
+    // A truthiness check would fall through to luna's ranked effort entry.
+    expect(compareVariant({ ...luna!, variant: '' })).toBe('');
   });
 });

@@ -192,15 +192,33 @@ export function arenaEntryFor(model: Model, benchmarkId: string): VariantEntry |
 
 export const BENCHMARK_COUNT = BENCHMARKS.benchmarks.length;
 
-/** Canonical models that have an unlabelled (`default`) arena configuration. */
-const DEFAULT_CONFIG_MODELS = new Set<string>();
-for (const benchmarkId of ARENA_BENCHMARKS) {
-  for (const entry of Object.values(BENCHMARKS.entries?.[benchmarkId] ?? {})) {
-    if (entry.variant == null || entry.variant === '') {
-      DEFAULT_CONFIG_MODELS.add(entry.modelId);
+/**
+ * Canonical models that have an unlabelled (`default`) arena configuration.
+ * `null` covers a missing variant; `''` is how a stored entry spells "no
+ * variant", and both describe the same default configuration.
+ */
+export function defaultConfigModels(
+  entriesByBenchmark: Record<string, Record<string, VariantEntry>> | undefined,
+): Set<string> {
+  const models = new Set<string>();
+  for (const entries of Object.values(entriesByBenchmark ?? {})) {
+    for (const entry of Object.values(entries ?? {})) {
+      if (entry.variant == null || entry.variant === '') {
+        models.add(entry.modelId);
+      }
     }
   }
+  return models;
 }
+
+const DEFAULT_CONFIG_MODELS = defaultConfigModels(
+  Object.fromEntries(
+    ARENA_BENCHMARKS.map((benchmarkId) => [
+      benchmarkId,
+      BENCHMARKS.entries?.[benchmarkId] ?? {},
+    ]),
+  ),
+);
 
 /**
  * Effort label a model occupies in the comparison list. A labelled entry
