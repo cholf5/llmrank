@@ -132,6 +132,7 @@ FIRST_PARTY_ALIASES = {
     "google": {"google-vertex"},
     "meituan": {"longcat"},
     "subquadratic": {"subq"},
+    "inclusionai": {"bailing"},
 }
 
 

@@ -72,6 +72,16 @@ class PickPriceListingTest(unittest.TestCase):
         volc = listing("volcengine", "model", {"input": 0.14, "output": 0.55})
         self.assertIsNone(sm.pick_price_listing([volc], "acme", "acme/model"))
 
+    def test_bailing_counts_as_first_party_for_inclusionai(self):
+        bailing = listing("bailing", "ling-3.0-flash", {"input": 0.075, "output": 0.224})
+        reseller = listing("openrouter", "ling-3.0-flash", {"input": 0.3, "output": 1.2})
+        self.assertIs(
+            sm.pick_price_listing(
+                [reseller, bailing], "inclusionai", "inclusionai/ling-3.0-flash"
+            ),
+            bailing,
+        )
+
     def test_exact_canonical_id_beats_a_cheaper_variant(self):
         contributor = listing(
             "meta", "muse-spark-1.2-contributor", {"input": 0.1, "output": 0.2},

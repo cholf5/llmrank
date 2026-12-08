@@ -405,8 +405,9 @@ free list prices, or the value view gains a separate free-tier section.
 models.dev: the provider whose id matches the lab, or a mapped first-party platform in
 `FIRST_PARTY_ALIASES` (volcengine/byteplus for ByteDance, tencent-tokenhub for Tencent,
 azure for Microsoft, amazon-bedrock for Amazon, watsonx for IBM, huawei-maas for Huawei,
-google-vertex for Google, longcat for Meituan, subq for Subquadratic, zai for Zhipu, and
-a few small labs). Third-party resellers never set the price.
+google-vertex for Google, longcat for Meituan, subq for Subquadratic, bailing for
+InclusionAI, zai for Zhipu, and a few small labs). Third-party resellers never set the
+price.
 
 - A vendor listing marked `deprecated` is not a current price. The model keeps its specs
   and benchmark rows but carries `blend: null` and stays off the price and value ladders.
