@@ -640,7 +640,7 @@ class RefreshGuardTests(unittest.TestCase):
         }
         self.assertEqual(self.guard_breakdowns(old, new), [])
 
-    def run_main(self, force, result=None, breakdowns=None):
+    def run_main(self, force, result=None, breakdowns=None, strict=False):
         benchmark_id = "lmarena-agent"
         models_file = {
             "models": [{"id": model_id} for model_id in sorted(model_ids(100))]
@@ -658,6 +658,11 @@ class RefreshGuardTests(unittest.TestCase):
         argv = ["--refresh", benchmark_id, "--dry-run"]
         if force:
             argv.append("--force")
+        if strict:
+            argv.append("--strict")
+        strict_errors = (
+            ["livebench: release_discovery_failed"] if strict else []
+        )
 
         def fake_load(path):
             return {sb.MODELS: models_file, sb.BENCHMARKS: benchmarks, sb.ALIASES: {}}[path]
@@ -665,7 +670,7 @@ class RefreshGuardTests(unittest.TestCase):
         with mock.patch.object(sb, "load", side_effect=fake_load), mock.patch.object(
             sb, "load_unmapped", return_value={}
         ), mock.patch.object(
-            sb, "run_refresh", return_value=([result], [])
+            sb, "run_refresh", return_value=([result], strict_errors)
         ), mock.patch.object(
             sb, "validate", return_value=[]
         ), mock.patch.object(
@@ -711,6 +716,54 @@ class RefreshGuardTests(unittest.TestCase):
         code, save = self.run_main(force=True, result=result, breakdowns=old)
         self.assertEqual(code, 0)
         self.assertEqual(save.call_count, 0)
+
+    def test_main_returns_one_when_a_strict_refresh_falls_back(self):
+        code, save = self.run_main(
+            force=False, result=self.full_result(100), strict=True
+        )
+        self.assertEqual(code, 1)
+        self.assertEqual(save.call_count, 0)
+
+
+class FallbackTests(unittest.TestCase):
+    def test_livebench_reports_a_missing_bundle(self):
+        adapter = sb.LiveBenchAdapter()
+        with mock.patch.object(sb, "http_text", return_value="<html></html>"):
+            value, reason = adapter._latest_release()
+        self.assertEqual(value, adapter.default_release)
+        self.assertEqual(reason, "release_discovery_failed")
+
+    def test_bfcl_reports_a_failed_listing(self):
+        adapter = sb.BfclAdapter()
+        with mock.patch.object(sb, "http_json", side_effect=sb.AdapterError("boom")):
+            value, reason = adapter._latest_date()
+        self.assertEqual(value, adapter.fallback_date)
+        self.assertEqual(reason, "date_discovery_failed")
+
+    def test_run_refresh_warns_and_fails_strictly(self):
+        adapter = mock.Mock()
+        adapter.cache_name = "livebench"
+        adapter.parse.return_value = sb.AdapterResult(
+            "livebench", fallbacks=["release_discovery_failed"]
+        )
+        with mock.patch.dict(sb.ADAPTER_BY_ID, {"livebench": adapter}), mock.patch.object(
+            sb, "load_payload", return_value=({}, "2026-12-01")
+        ), mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "false"}):
+            results, errors = sb.run_refresh(["livebench"], {}, {}, strict=True)
+        self.assertEqual(len(results), 1)
+        self.assertTrue(any("release_discovery_failed" in error for error in errors))
+
+    def test_run_refresh_does_not_fail_non_strict(self):
+        adapter = mock.Mock()
+        adapter.cache_name = "livebench"
+        adapter.parse.return_value = sb.AdapterResult(
+            "livebench", fallbacks=["release_discovery_failed"]
+        )
+        with mock.patch.dict(sb.ADAPTER_BY_ID, {"livebench": adapter}), mock.patch.object(
+            sb, "load_payload", return_value=({}, "2026-12-01")
+        ):
+            _, errors = sb.run_refresh(["livebench"], {}, {}, strict=False)
+        self.assertEqual(errors, [])
 
 
 class PruneWriteOrderTests(unittest.TestCase):

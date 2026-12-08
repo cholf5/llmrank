@@ -10,6 +10,10 @@ on:
         description: Refresh benchmark scores from the Agent Arena, text arena, SWE-bench, LiveBench and BFCL adapters
         type: boolean
         default: false
+      strict_adapters:
+        description: Fail the refresh when an adapter falls back to a default release/date
+        type: boolean
+        default: true
 
 permissions:
   contents: read

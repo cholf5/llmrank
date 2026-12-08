@@ -483,6 +483,7 @@ class AdapterResult:
     note: str = ""
     skipped: bool = False
     reason: str = ""
+    fallbacks: List[str] = field(default_factory=list)
 
 
 class Adapter:
@@ -970,25 +971,28 @@ class LiveBenchAdapter(Adapter):
     )
 
     def _latest_release(self):
+        """Return (release, fallback_reason); the reason is None on discovery."""
         requested = os.environ.get("LIVEBENCH_RELEASE", "").strip()
         if requested:
-            return requested
+            return requested, None
         try:
             html = http_text("https://livebench.ai/")
             match = re.search(r"static/js/main\.([a-f0-9]+)\.js", html)
             if not match:
-                return self.default_release
+                return self.default_release, "release_discovery_failed"
             bundle = http_text("https://livebench.ai/static/js/main.%s.js" % match.group(1))
             match = re.search(r'Yt=\[((?:"\d{8}",?)+)\]', bundle)
             if not match:
-                return self.default_release
+                return self.default_release, "release_discovery_failed"
             releases = re.findall(r'"(\d{8})"', match.group(1))
-            return max(releases) if releases else self.default_release
+            if not releases:
+                return self.default_release, "release_discovery_failed"
+            return max(releases), None
         except AdapterError:
-            return self.default_release
+            return self.default_release, "release_discovery_failed"
 
     def fetch(self):
-        release = self._latest_release()
+        release, fallback_reason = self._latest_release()
         base = "https://livebench.ai/data/%s" % release
         table = http_text(base + "/table.csv")
         try:
@@ -1000,6 +1004,7 @@ class LiveBenchAdapter(Adapter):
             "table": table,
             "categories": categories,
             "fetched_at": today(),
+            "fallback_reason": fallback_reason,
         }
 
     def _weights(self, categories):
@@ -1083,6 +1088,7 @@ class LiveBenchAdapter(Adapter):
             unresolved=unresolved,
             auto_matched=auto_matched,
             note="LiveBench 2.0 release %s; weighted mean of available suites" % updated,
+            fallbacks=[payload.get("fallback_reason")] if payload.get("fallback_reason") else [],
         )
 
 
@@ -1101,9 +1107,10 @@ class BfclAdapter(Adapter):
     )
 
     def _latest_date(self):
+        """Return (date, fallback_reason); the reason is None on discovery."""
         requested = os.environ.get("BFCL_RESULT_DATE", "").strip()
         if requested:
-            return requested
+            return requested, None
         try:
             payload = http_json(
                 "https://api.github.com/repos/%s/contents" % self.result_repo
@@ -1114,9 +1121,11 @@ class BfclAdapter(Adapter):
                 if isinstance(item, dict)
                 and DATE_RE.match(str(item.get("name") or ""))
             ]
-            return max(dates) if dates else self.fallback_date
+            if not dates:
+                return self.fallback_date, "date_discovery_failed"
+            return max(dates), None
         except AdapterError:
-            return self.fallback_date
+            return self.fallback_date, "date_discovery_failed"
 
     def _is_fc(self, name):
         low = name.lower()
@@ -1136,12 +1145,17 @@ class BfclAdapter(Adapter):
         return name.strip()
 
     def fetch(self):
-        date = self._latest_date()
+        date, fallback_reason = self._latest_date()
         url = "https://raw.githubusercontent.com/%s/main/%s/score/data_overall.csv" % (
             self.result_repo,
             date,
         )
-        return {"date": date, "table": http_text(url), "fetched_at": today()}
+        return {
+            "date": date,
+            "table": http_text(url),
+            "fetched_at": today(),
+            "fallback_reason": fallback_reason,
+        }
 
     def _percent(self, value):
         text = str(value or "").strip()
@@ -1202,6 +1216,7 @@ class BfclAdapter(Adapter):
             unresolved=unresolved,
             auto_matched=auto_matched,
             note="BFCL V4 overall accuracy, native function-calling (FC) rows only",
+            fallbacks=[payload.get("fallback_reason")] if payload.get("fallback_reason") else [],
         )
 
 
@@ -1294,6 +1309,12 @@ def run_refresh(ids, aliases, index, offline=False, no_auto=False, strict=False,
         if result.unresolved:
             kept = [name for name in result.unresolved if name not in ignored]
             result.unresolved = kept
+        for fallback in result.fallbacks:
+            message = "%s: %s" % (benchmark_id, fallback)
+            prefix = "::warning::" if os.environ.get("GITHUB_ACTIONS") == "true" else "WARNING:"
+            print("%s %s" % (prefix, message))
+            if strict:
+                strict_errors.append(message)
         results.append(result)
 
     return results, strict_errors
