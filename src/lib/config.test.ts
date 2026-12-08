@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA_MODELS_BY_BENCHMARK, BENCHMARKS, MODELS, arenaEntryFor } from '../data';
+import { ARENA_MODELS_BY_BENCHMARK, BENCHMARKS, DATA, MODELS, arenaEntryFor } from '../data';
 import {
   AGENT_BENCHMARK_ID,
   AGENT_VIEW_METRICS,
@@ -155,5 +155,18 @@ describe('value ladder', () => {
     expect(free).toBeDefined();
     expect(METRICS.value.bar(free!)).toBe(0);
     expect(METRICS.value.format(null, free!, 'en')).toBe('—');
+  });
+});
+
+describe('release ladder', () => {
+  it('scales its recency bar to the newest release in the snapshot', () => {
+    const latest = [...DATA.models]
+      .sort((a, b) => (a.release ?? '').localeCompare(b.release ?? ''))
+      .at(-1)!;
+    expect(latest.release).toBeTruthy();
+    expect(METRICS.release.bar(latest)).toBe(1);
+    const oldest = DATA.models.find((model) => model.release === '2023-03-01');
+    expect(oldest).toBeDefined();
+    expect(METRICS.release.bar(oldest!)).toBe(0);
   });
 });

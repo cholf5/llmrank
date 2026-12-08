@@ -1,6 +1,6 @@
 import type { Model } from './types';
 import { translate, type Locale, type MessageKey, type Translator } from './i18n';
-import { AGENT_BENCHMARK, arenaEntry, benchmarkById, breakdownFor, scoreFor } from '../data';
+import { AGENT_BENCHMARK, DATA, arenaEntry, benchmarkById, breakdownFor, scoreFor } from '../data';
 import { clamp01, fmtBenchmark, fmtPrice, fmtTokens, fmtX, logNorm, parseIsoDate } from './format';
 
 export type MetricKey =
@@ -143,6 +143,15 @@ function releaseTime(release: string | null | undefined): number | null {
   return Number.isFinite(time) ? time : null;
 }
 
+// The recency bar starts where the ladder's coverage starts. Its end is the
+// newest release in the current snapshot, so the scale follows the data rather
+// than expiring on a hard-coded date.
+const RELEASE_WINDOW_START = Date.parse('2024-06-01T00:00:00');
+const RELEASE_WINDOW_END = DATA.models.reduce((latest, model) => {
+  const time = releaseTime(model.release);
+  return time != null && time > latest ? time : latest;
+}, RELEASE_WINDOW_START + 1);
+
 export const METRICS: Record<MetricKey, MetricDefinition> = {
   agent: AGENT_VIEW_METRICS.overall,
   capability: capabilityDefinition(),
@@ -221,9 +230,9 @@ export const METRICS: Record<MetricKey, MetricDefinition> = {
     bar: (model) => {
       const timestamp = releaseTime(model.release);
       if (timestamp == null) return 0;
-      const start = Date.parse('2024-06-01T00:00:00');
-      const end = Date.parse('2026-12-06T00:00:00');
-      return clamp01((timestamp - start) / (end - start));
+      return clamp01(
+        (timestamp - RELEASE_WINDOW_START) / (RELEASE_WINDOW_END - RELEASE_WINDOW_START),
+      );
     },
     dir: -1,
   },
