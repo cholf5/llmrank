@@ -83,13 +83,18 @@ describe('price bands', () => {
     [null, 'all', true],
     [null, 'free', false],
     [0, 'free', true],
+    [0.01, 'free', false],
     [0, 'low', false],
     [0.5, 'low', true],
+    [0.6, 'low', false],
     [0.5, 'mid', false],
     [0.6, 'mid', true],
     [5, 'mid', true],
+    [5, 'high', false],
     [5.01, 'high', true],
+    [5.5, 'mid', false],
     [20, 'high', true],
+    [20.01, 'high', false],
     [20.01, 'ultra', true],
     [20, 'ultra', false],
   ];
@@ -101,6 +106,12 @@ describe('price bands', () => {
       );
     }
   });
+
+  it('excludes unpriced models from every price band', () => {
+    for (const band of ['free', 'low', 'mid', 'high', 'ultra']) {
+      expect(matchesFilters(model({ blend: null }), filters({ price: band })), band).toBe(false);
+    }
+  });
 });
 
 describe('query filter', () => {
@@ -108,6 +119,7 @@ describe('query filter', () => {
     const row = model({ name: 'Claude Fable 5.2', id: 'anthropic/claude-fable-5-2', family: 'Fable' });
     expect(matchesFilters(row, filters({ query: 'fable' }))).toBe(true);
     expect(matchesFilters(row, filters({ query: 'FABLE' }))).toBe(true);
+    expect(matchesFilters(row, filters({ query: '  fable  ' }))).toBe(true);
     expect(matchesFilters(row, filters({ query: 'claude' }))).toBe(true);
     expect(matchesFilters(row, filters({ query: 'gemini' }))).toBe(false);
   });
