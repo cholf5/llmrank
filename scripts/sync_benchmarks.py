@@ -1458,6 +1458,14 @@ def refresh_guard_errors(benchmarks, results, model_ids):
                         "%s: %s count fell from %d to %d (floor %d%%)"
                         % (benchmark_id, label, old, new, floor * 100)
                     )
+        elif old_rows:
+            # apply_results() keeps old breakdowns when the refresh produced
+            # none, which would leave old category scores paired with the new
+            # date. Refuse it unless --force confirms the suite is gone.
+            errors.append(
+                "%s: no breakdown rows were parsed; %d existing row(s) would be "
+                "kept with a new date" % (benchmark_id, old_rows)
+            )
     return errors
 
 

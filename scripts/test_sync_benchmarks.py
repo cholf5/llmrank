@@ -655,6 +655,14 @@ class RefreshGuardTests(unittest.TestCase):
         }
         self.assertEqual(self.guard_breakdowns(old, new), [])
 
+    def test_empty_breakdown_refresh_is_refused_when_old_rows_exist(self):
+        old = {"model-0": {"coding": 90.0, "math": 80.0}}
+        errors = self.guard_breakdowns(old, {})
+        self.assertTrue(any("no breakdown rows were parsed" in error for error in errors))
+
+    def test_empty_breakdown_refresh_passes_without_old_rows(self):
+        self.assertEqual(self.guard_breakdowns({}, {}), [])
+
     def run_main(self, force, result=None, breakdowns=None, strict=False, dry_run=True):
         benchmark_id = "lmarena-agent"
         models_file = {
@@ -729,6 +737,17 @@ class RefreshGuardTests(unittest.TestCase):
             "lmarena-agent",
             scores={"model-%d" % i: 1000.0 for i in range(100)},
             breakdowns={"coding": {"model-0": 90.0}},
+        )
+        code, save = self.run_main(force=True, result=result, breakdowns=old)
+        self.assertEqual(code, 0)
+        self.assertEqual(save.call_count, 0)
+
+    def test_force_allows_an_empty_breakdown_refresh(self):
+        old = {"model-0": {"coding": 90.0}}
+        result = sb.AdapterResult(
+            "lmarena-agent",
+            scores={"model-%d" % i: 1000.0 for i in range(100)},
+            breakdowns={},
         )
         code, save = self.run_main(force=True, result=result, breakdowns=old)
         self.assertEqual(code, 0)
