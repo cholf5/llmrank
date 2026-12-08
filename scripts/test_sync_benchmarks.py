@@ -925,6 +925,61 @@ class PruneWriteOrderTests(unittest.TestCase):
         self.assertEqual(save.call_count, 0)
 
 
+class FakeHeaders(dict):
+    def __init__(self, mapping=None, charset="utf-8"):
+        super().__init__(mapping or {})
+        self.charset = charset
+
+    def get_content_charset(self):
+        return self.charset
+
+
+class FakeResponse:
+    def __init__(self, body, headers):
+        self.body = body
+        self.headers = headers
+        self.offset = 0
+
+    def read(self, size=-1):
+        if size is None or size < 0:
+            size = len(self.body) - self.offset
+        chunk = self.body[self.offset : self.offset + size]
+        self.offset += len(chunk)
+        return chunk
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class HttpTextTests(unittest.TestCase):
+    def call(self, body, charset="utf-8", length=None):
+        headers = FakeHeaders(
+            {} if length is None else {"Content-Length": str(length)}, charset
+        )
+        response = FakeResponse(body, headers)
+        with mock.patch.object(sb.urllib.request, "urlopen", return_value=response):
+            return sb.http_text("https://example.com")
+
+    def test_decodes_with_the_declared_charset(self):
+        self.assertEqual(
+            self.call("héllo".encode("latin-1"), charset="latin-1"), "héllo"
+        )
+
+    def test_rejects_a_declared_oversize_body(self):
+        with self.assertRaises(sb.AdapterError):
+            self.call(b"", length=sb.MAX_DOWNLOAD_BYTES + 1)
+
+    def test_rejects_a_streamed_oversize_body(self):
+        with self.assertRaises(sb.AdapterError):
+            sb.read_limited(FakeResponse(b"0123456789ab", FakeHeaders()), limit=10)
+
+    def test_falls_back_for_an_unknown_charset(self):
+        self.assertEqual(self.call(b"\xffok", charset="x-unknown"), "�ok")
+
+
 class HttpHelperTests(unittest.TestCase):
     def test_version_helpers(self):
         self.assertEqual(sb._version_major("2.0.0"), 2)

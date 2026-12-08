@@ -47,6 +47,7 @@ CACHE_DIR = os.path.join(ROOT, ".cache", "benchmarks")
 
 USER_AGENT = "llm-rank/0.1 (+https://github.com/cholf5/llmrank)"
 HTTP_TIMEOUT = 150
+MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 NOTES = (
@@ -79,6 +80,37 @@ class AdapterError(RuntimeError):
 
 class AdapterUnavailable(AdapterError):
     """The adapter cannot run here (missing credential or cache)."""
+
+
+def read_limited(response, limit=MAX_DOWNLOAD_BYTES):
+    """Read a response fully, refusing bodies above ``limit`` bytes."""
+    declared = response.headers.get("Content-Length")
+    if declared is not None:
+        try:
+            size = int(declared)
+        except (TypeError, ValueError):
+            size = None
+        if size is not None and size > limit:
+            raise AdapterError("response is larger than %d bytes" % limit)
+    chunks = []
+    total = 0
+    while True:
+        chunk = response.read(64 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > limit:
+            raise AdapterError("response exceeded %d bytes" % limit)
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def decode_body(raw, charset):
+    """Decode with the declared charset, falling back to UTF-8 replacement."""
+    try:
+        return raw.decode(charset or "utf-8")
+    except (LookupError, UnicodeDecodeError):
+        return raw.decode("utf-8", errors="replace")
 
 
 # ---------------------------------------------------------------------------
@@ -168,8 +200,8 @@ def http_text(url, headers=None, timeout=HTTP_TIMEOUT):
     for attempt in range(3):
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
-                charset = response.headers.get_content_charset() or "utf-8"
-                return response.read().decode(charset)
+                charset = response.headers.get_content_charset()
+                return decode_body(read_limited(response), charset)
         except urllib.error.HTTPError as exc:
             last_error = exc
             if exc.code in (429, 500, 502, 503, 504) and attempt < 2:

@@ -33,6 +33,7 @@ API_URL = "https://models.dev/api.json"
 # models.dev rejects the default "Python-urllib/x.y" agent with HTTP 403.
 USER_AGENT = "llm-rank/0.1 (+https://github.com/cholf5/llmrank)"
 HTTP_TIMEOUT = 150
+MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024
 
 # Snapshot guards. models.dev currently publishes ~9,900 catalogue rows and
 # ~470 usable models across ~327 providers; a much smaller payload means the
@@ -337,6 +338,29 @@ def parse_knowledge(value):
         return None
 
 
+def read_limited(response, limit=MAX_DOWNLOAD_BYTES):
+    """Read a response fully, refusing bodies above ``limit`` bytes."""
+    declared = response.headers.get("Content-Length")
+    if declared is not None:
+        try:
+            size = int(declared)
+        except (TypeError, ValueError):
+            size = None
+        if size is not None and size > limit:
+            raise RuntimeError("response is larger than %d bytes" % limit)
+    chunks = []
+    total = 0
+    while True:
+        chunk = response.read(64 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > limit:
+            raise RuntimeError("response exceeded %d bytes" % limit)
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 def download(url):
     """Fetch a URL with a real User-Agent and a small retry budget.
 
@@ -355,7 +379,7 @@ def download(url):
     for attempt in range(3):
         try:
             with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT) as resp:
-                return resp.read()
+                return read_limited(resp)
         except urllib.error.HTTPError as exc:
             last_error = exc
             if exc.code in (429, 500, 502, 503, 504) and attempt < 2:

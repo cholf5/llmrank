@@ -130,6 +130,46 @@ class LoadSourceTests(unittest.TestCase):
             self.assertEqual(os.listdir(tmp), ["api.json"])
 
 
+class FakeResponse:
+    def __init__(self, body, headers=None):
+        self.body = body
+        self.headers = headers or {}
+        self.offset = 0
+
+    def read(self, size=-1):
+        if size is None or size < 0:
+            size = len(self.body) - self.offset
+        chunk = self.body[self.offset : self.offset + size]
+        self.offset += len(chunk)
+        return chunk
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class DownloadTests(unittest.TestCase):
+    def test_reads_the_body(self):
+        response = FakeResponse(b"abc", {"Content-Length": "3"})
+        with mock.patch.object(sm.urllib.request, "urlopen", return_value=response):
+            self.assertEqual(sm.download("https://example.com"), b"abc")
+
+    def test_rejects_a_declared_oversize_body(self):
+        response = FakeResponse(
+            b"", {"Content-Length": str(sm.MAX_DOWNLOAD_BYTES + 1)}
+        )
+        with mock.patch.object(sm.urllib.request, "urlopen", return_value=response):
+            with self.assertRaises(RuntimeError):
+                sm.download("https://example.com")
+
+    def test_rejects_a_streamed_oversize_body(self):
+        response = FakeResponse(b"0123456789ab")
+        with self.assertRaises(RuntimeError):
+            sm.read_limited(response, limit=10)
+
+
 class AtomicWriteTests(unittest.TestCase):
     def test_writes_strict_json_without_a_temp_file(self):
         with tempfile.TemporaryDirectory() as tmp:
