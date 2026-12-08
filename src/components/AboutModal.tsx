@@ -59,7 +59,7 @@ export function AboutModal({
       >
         <header className="modal-head">
           <div>
-            <p className="eyebrow">METHODOLOGY</p>
+            <p className="eyebrow">{t('about.eyebrow')}</p>
             <h2 id="aboutTitle">{t('about.title')}</h2>
           </div>
           <button

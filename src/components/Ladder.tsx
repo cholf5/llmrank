@@ -127,8 +127,12 @@ function ModelRow({
                 {model.name}
               </button>
               {model.open && <span className="tag open">{t('ladder.openTag')}</span>}
-              {model.status === 'beta' && <span className="tag beta">Beta</span>}
-              {model.status === 'alpha' && <span className="tag beta">Alpha</span>}
+              {model.status === 'beta' && (
+                <span className="tag beta">{t('ladder.beta')}</span>
+              )}
+              {model.status === 'alpha' && (
+                <span className="tag beta">{t('ladder.alpha')}</span>
+              )}
               {coverage > 0 && (
                 <span
                   className="tag bench measured"
@@ -159,10 +163,13 @@ function ModelRow({
             </div>
             <div className="mobile-stats">
               <span>
-                ctx <b>{fmtTokens(model.ctx)}</b>
+                {t('ladder.contextShort')} <b>{fmtTokens(model.ctx)}</b>
               </span>
               <span>
-                $/M <b>{fmtPrice(model.costIn, locale)} / {fmtPrice(model.costOut, locale)}</b>
+                {t('ladder.priceShort')}{' '}
+                <b>
+                  {fmtPrice(model.costIn, locale)} / {fmtPrice(model.costOut, locale)}
+                </b>
               </span>
               <span>
                 {t('ladder.providers')} <b>{model.providers}</b>

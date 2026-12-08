@@ -271,7 +271,7 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
       >
         <header className="modal-head">
           <div>
-            <p className="eyebrow">SIDE BY SIDE</p>
+            <p className="eyebrow">{t('compare.eyebrow')}</p>
             <h2 id="compareTitle">{t('compare.title')}</h2>
           </div>
           <button
@@ -311,11 +311,11 @@ export function CompareModal({ selectedIds, refId, onRef, onRemove, onClose }: C
                 </div>
                 <h3 title={model.name}>{model.name}</h3>
                 <div className="cc-score">
-                  {model.score.toFixed(1)} <small>INDEX</small>
+                  {model.score.toFixed(1)} <small>{t('compare.index')}</small>
                 </div>
                 <div className="cc-actions">
                   <span className="cc-stat">
-                    ctx <b>{fmtTokens(model.ctx)}</b> · {t('compare.blended')}{' '}
+                    {t('ladder.contextShort')} <b>{fmtTokens(model.ctx)}</b> · {t('compare.blended')}{' '}
                     <b>{fmtPrice(model.blend, locale)}</b>
                   </span>
                   <button

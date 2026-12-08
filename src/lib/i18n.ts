@@ -89,6 +89,10 @@ const zh = {
   'ladder.add': '加入对比',
   'ladder.removeNamed': '从对比中移除 {name}',
   'ladder.addNamed': '将 {name} 加入对比',
+  'ladder.beta': 'Beta 版',
+  'ladder.alpha': 'Alpha 版',
+  'ladder.contextShort': '上下文',
+  'ladder.priceShort': '价格/M',
   'ladder.emptyTitle': '没有匹配的模型',
   'ladder.emptyBody': '试试放宽价格区间、取消能力筛选，或换一个关键词。',
   'ladder.resetFilters': '重置筛选',
@@ -117,6 +121,8 @@ const zh = {
   'tray.compare': '对比模型',
 
   'compare.title': '模型对比',
+  'compare.eyebrow': '并排对比',
+  'compare.index': '规格指数',
   'compare.close': '关闭对比',
   'compare.blended': '混合价',
   'compare.reference': '参照',
@@ -196,6 +202,7 @@ const zh = {
   'spec.updated': '更新',
 
   'about.title': '这座天梯是怎么排的',
+  'about.eyebrow': '方法论',
   'about.close': '关闭说明',
   'about.sourceTitle': '数据来源',
   'about.sourceBodyBefore': '模型名称、上下文、价格、能力标记、发布时间等字段来自 ',
@@ -448,6 +455,10 @@ const en: Record<MessageKey, string> = {
   'ladder.add': 'Add to comparison',
   'ladder.removeNamed': 'Remove {name} from comparison',
   'ladder.addNamed': 'Add {name} to comparison',
+  'ladder.beta': 'Beta',
+  'ladder.alpha': 'Alpha',
+  'ladder.contextShort': 'ctx',
+  'ladder.priceShort': '$/M',
   'ladder.emptyTitle': 'No models match',
   'ladder.emptyBody': 'Try a wider price band, fewer capability filters, or another keyword.',
   'ladder.resetFilters': 'Reset filters',
@@ -476,6 +487,8 @@ const en: Record<MessageKey, string> = {
   'tray.compare': 'Compare models',
 
   'compare.title': 'Compare models',
+  'compare.eyebrow': 'SIDE BY SIDE',
+  'compare.index': 'INDEX',
   'compare.close': 'Close comparison',
   'compare.blended': 'Blended',
   'compare.reference': 'Reference',
@@ -555,6 +568,7 @@ const en: Record<MessageKey, string> = {
   'spec.updated': 'Updated',
 
   'about.title': 'How this ladder is built',
+  'about.eyebrow': 'METHODOLOGY',
   'about.close': 'Close',
   'about.sourceTitle': 'Data sources',
   'about.sourceBodyBefore':
