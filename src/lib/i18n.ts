@@ -397,7 +397,7 @@ const en: Record<MessageKey, string> = {
   'header.repo': 'GitHub repository',
 
   'masthead.kicker': 'OPEN LLM LEADERBOARD',
-  'masthead.title': 'The LLM Ladder',
+  'masthead.title': 'LLM Rank',
   'masthead.ledeBefore':
     '{models} general-purpose models on one ruler: the home ladder ranks by the LMArena Agent Arena measured index; specs come from ',
   'masthead.ledeAfter':
