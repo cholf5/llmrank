@@ -24,6 +24,7 @@ import { matchesFilters } from './lib/filters';
 import { isMetricEligible } from './lib/eligibility';
 import { countLabs } from './lib/labs';
 import { useI18n } from './lib/locale-context';
+import { REPO_URL } from './lib/links';
 import { Header } from './components/Header';
 import { Masthead } from './components/Masthead';
 import { Toolbar } from './components/Toolbar';
@@ -466,7 +467,13 @@ export default function App() {
             </a>{' '}
             {t('app.footerNote')}
           </p>
-          <p className="footer-dim">{t('app.footerStack')}</p>
+          <p className="footer-dim">
+            {t('app.footerStack')}
+            {' · '}
+            <a href={REPO_URL} target="_blank" rel="noreferrer">
+              {t('app.footerRepo')}
+            </a>
+          </p>
         </div>
       </footer>
 

@@ -21,6 +21,7 @@ const zh = {
   'header.brandSub': 'LLM 天梯榜',
   'header.about': '榜单说明',
   'header.language': '切换语言',
+  'header.repo': 'GitHub 仓库',
 
   'masthead.kicker': '公开大模型榜单',
   'masthead.title': '大模型天梯榜',
@@ -112,6 +113,7 @@ const zh = {
   'app.footerSource': '数据来源',
   'app.footerNote': '· Benchmark 来源见模型详情 · 本站不是 models.dev 官方项目',
   'app.footerStack': 'MIT · React + Vite + TypeScript',
+  'app.footerRepo': 'GitHub 仓库',
 
   'tray.label': '对比清单',
   'tray.clear': '清空',
@@ -243,6 +245,8 @@ const zh = {
   'about.read.5.body': '点行尾的 + 加入清单，最多 4 个；可设参照模型。',
   'about.updated': '数据更新',
   'about.visit': '查看 models.dev',
+  'about.repoTitle': '开源仓库',
+  'about.repoBody': '本站以 MIT 许可证开源：榜单逻辑、数据同步脚本与界面都在同一个仓库里。发现数据问题或想参与改进，欢迎在 GitHub 上提 issue 或 PR：',
 
   'coverage.partial': '部分覆盖',
   'coverage.pending': '待同步',
@@ -390,6 +394,7 @@ const en: Record<MessageKey, string> = {
   'header.brandSub': 'LEADERBOARD',
   'header.about': 'About',
   'header.language': 'Switch language',
+  'header.repo': 'GitHub repository',
 
   'masthead.kicker': 'OPEN LLM LEADERBOARD',
   'masthead.title': 'The LLM Ladder',
@@ -482,6 +487,7 @@ const en: Record<MessageKey, string> = {
   'app.footerSource': 'Data from',
   'app.footerNote': '· Benchmark sources in model details · Not an official models.dev project',
   'app.footerStack': 'MIT · React + Vite + TypeScript',
+  'app.footerRepo': 'GitHub repository',
 
   'tray.label': 'Compare list',
   'tray.clear': 'Clear',
@@ -620,6 +626,9 @@ const en: Record<MessageKey, string> = {
     'Click + at the end of a row to add up to 4 models; set one as the reference.',
   'about.updated': 'Data updated',
   'about.visit': 'Visit models.dev',
+  'about.repoTitle': 'Open source',
+  'about.repoBody':
+    'The site is open source under the MIT license: ranking logic, data sync scripts and UI all live in one repository. Report data issues or send improvements as an issue or pull request on GitHub:',
 
   'coverage.partial': 'Partial coverage',
   'coverage.pending': 'Pending sync',

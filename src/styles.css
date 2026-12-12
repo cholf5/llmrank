@@ -3449,3 +3449,43 @@ a {
     scroll-margin-top: 190px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Repository links
+   -------------------------------------------------------------------------- */
+
+.gh-link {
+  white-space: nowrap;
+}
+
+.gh-link .btn-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.about-body a svg {
+  margin-left: 5px;
+  vertical-align: -2px;
+}
+
+/* .about-body a is more specific than .primary-btn, which leaves the dialog's
+   footer action with light text on its light background. */
+.about-body .primary-btn {
+  color: #0a0f16;
+}
+
+/* On narrow screens the GitHub button collapses to its icon; the accessible
+   name comes from aria-label, so the text label is only visual. */
+@media (max-width: 560px) {
+  .gh-link {
+    width: 34px;
+    padding: 0;
+    flex: none;
+  }
+  .gh-link .ghost-label {
+    display: none;
+  }
+  .header-right .gh-link .btn-icon {
+    display: inline-flex;
+  }
+}

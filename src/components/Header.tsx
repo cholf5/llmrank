@@ -1,5 +1,6 @@
 import { useI18n } from '../lib/locale-context';
 import type { Locale } from '../lib/i18n';
+import { REPO_URL } from '../lib/links';
 import { Icon } from './Icon';
 
 const LOCALE_LABELS: Array<[Locale, string]> = [
@@ -61,6 +62,19 @@ export function Header({ asOf, onAbout }: { asOf: string; onAbout: () => void })
               </button>
             ))}
           </div>
+          <a
+            className="ghost-btn gh-link"
+            href={REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t('header.repo')}
+            title={t('header.repo')}
+          >
+            <span className="btn-icon">
+              <Icon name="github" />
+            </span>
+            <span className="ghost-label">GitHub</span>
+          </a>
           <button
             className="ghost-btn"
             id="aboutBtn"

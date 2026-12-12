@@ -5,6 +5,7 @@ import { BENCHMARKS } from '../data';
 import { WEIGHTS } from '../lib/config';
 import { useFocusTrap } from '../lib/useFocusTrap';
 import { useI18n } from '../lib/locale-context';
+import { REPO_NAME, REPO_URL } from '../lib/links';
 import { Icon } from './Icon';
 
 const BENCHMARK_DESCRIPTIONS: Record<string, MessageKey> = {
@@ -166,6 +167,17 @@ export function AboutModal({
                 </li>
               ))}
             </ul>
+          </section>
+
+          <section>
+            <h3>{t('about.repoTitle')}</h3>
+            <p>
+              {t('about.repoBody')}{' '}
+              <a href={REPO_URL} target="_blank" rel="noreferrer">
+                {REPO_NAME}
+                <Icon name="github" />
+              </a>
+            </p>
           </section>
 
           <div className="about-foot">
