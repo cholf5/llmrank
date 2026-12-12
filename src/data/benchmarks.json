@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-08",
+  "asOf": "2026-12-12",
   "notes": "DeepSWE v1.1 is a manually reviewed top-10 snapshot. SWE-bench Verified uses one mini-SWE-agent major series (bash-only) at a time; LMArena Agent Arena uses the agent_capability index plus per-task cost from the agent config; LMArena text uses the text arena (style control, overall). LMArena keeps one entry per reasoning-effort configuration (Max, xHigh, High, ...). LiveBench 2.0 uses the published suite weights; BFCL uses native function-calling (FC) rows only. Scores are facts cited from the listed source and date, not re-run by this project.",
   "benchmarks": [
     {
@@ -10,7 +10,7 @@
       "higherIsBetter": true,
       "source": "LMArena (Agent Arena)",
       "sourceUrl": "https://arena.ai/leaderboard/agent",
-      "updated": "2026-12-04",
+      "updated": "2026-12-10",
       "description": "LMArena Agent Arena 的能力指数（overall），数据来自 lmarena-ai/leaderboard-dataset 的 agent_capability；每任务成本来自 agent config 的 cost_per_task_p50。同一模型的不同推理档位（Max / xHigh / High / …）分别成行。",
       "coverage": "partial"
     },
@@ -233,64 +233,64 @@
       "lmarena-elo": 1442.8
     },
     "alibaba/qwen3.7-max": {
-      "lmarena-agent": 995.6
+      "lmarena-agent": 990.7
     },
     "alibaba/qwen3.7-max::default": {
-      "lmarena-agent": 995.6
+      "lmarena-agent": 990.7
     },
     "alibaba/qwen3.7-plus": {
-      "lmarena-agent": 993.5,
+      "lmarena-agent": 987.2,
       "lmarena-elo": 1455.4
     },
     "alibaba/qwen3.7-plus::default": {
-      "lmarena-agent": 993.5,
+      "lmarena-agent": 987.2,
       "lmarena-elo": 1455.4
     },
     "alibaba/qwen3.8-27b": {
       "livebench": 54.0,
-      "lmarena-agent": 1031.4,
+      "lmarena-agent": 1033.5,
       "lmarena-elo": 1435.0
     },
     "alibaba/qwen3.8-27b::default": {
-      "lmarena-agent": 1031.4,
+      "lmarena-agent": 1033.5,
       "lmarena-elo": 1435.0
     },
     "alibaba/qwen3.8-flash-next": {
-      "lmarena-agent": 1038.9
+      "lmarena-agent": 1037.2
     },
     "alibaba/qwen3.8-flash-next::default": {
-      "lmarena-agent": 1038.9
+      "lmarena-agent": 1037.2
     },
     "alibaba/qwen3.8-max": {
       "livebench": 60.9,
-      "lmarena-agent": 1088.5,
+      "lmarena-agent": 1089.5,
       "lmarena-elo": 1483.5
     },
     "alibaba/qwen3.8-max::default": {
-      "lmarena-agent": 1088.5,
+      "lmarena-agent": 1089.5,
       "lmarena-elo": 1483.5
     },
     "alibaba/qwen4-35b-a3b": {
       "livebench": 61.1,
-      "lmarena-agent": 1087.2
+      "lmarena-agent": 1087.3
     },
     "alibaba/qwen4-35b-a3b::default": {
-      "lmarena-agent": 1087.2
+      "lmarena-agent": 1087.3
     },
     "alibaba/qwen4-max": {
       "deepswe-1.1": 71.1,
       "livebench": 73.1,
-      "lmarena-agent": 1171.6
+      "lmarena-agent": 1159.1
     },
     "alibaba/qwen4-max::xhigh": {
-      "lmarena-agent": 1171.6
+      "lmarena-agent": 1159.1
     },
     "amazon/ergo-1.0": {
       "livebench": 63.1,
-      "lmarena-agent": 1099.2
+      "lmarena-agent": 1051.3
     },
     "amazon/ergo-1.0::default": {
-      "lmarena-agent": 1099.2
+      "lmarena-agent": 1051.3
     },
     "amazon/nova-2-lite": {
       "bfcl": 27.1,
@@ -347,29 +347,29 @@
       "lmarena-elo": 1261.8
     },
     "anthropic/claude-fable-5": {
-      "lmarena-agent": 1178.5,
+      "lmarena-agent": 1179.1,
       "lmarena-elo": 1504.1
     },
     "anthropic/claude-fable-5-1": {
       "livebench": 84.0,
-      "lmarena-agent": 1272.4,
+      "lmarena-agent": 1272.6,
       "lmarena-elo": 1502.1
     },
     "anthropic/claude-fable-5-1::max": {
-      "lmarena-agent": 1272.4,
+      "lmarena-agent": 1272.6,
       "lmarena-elo": 1502.1
     },
     "anthropic/claude-fable-5-2": {
       "livebench": 84.9,
-      "lmarena-agent": 1434.8,
+      "lmarena-agent": 1432.7,
       "lmarena-elo": 1502.2
     },
     "anthropic/claude-fable-5-2::max": {
-      "lmarena-agent": 1434.8,
+      "lmarena-agent": 1432.7,
       "lmarena-elo": 1502.2
     },
     "anthropic/claude-fable-5::high": {
-      "lmarena-agent": 1178.5,
+      "lmarena-agent": 1179.1,
       "lmarena-elo": 1504.1
     },
     "anthropic/claude-haiku-4-5": {
@@ -382,11 +382,11 @@
     },
     "anthropic/claude-haiku-5-5": {
       "livebench": 68.9,
-      "lmarena-agent": 1102.5,
+      "lmarena-agent": 1101.4,
       "lmarena-elo": 1421.1
     },
     "anthropic/claude-haiku-5-5::high": {
-      "lmarena-agent": 1102.5,
+      "lmarena-agent": 1101.4,
       "lmarena-elo": 1421.1
     },
     "anthropic/claude-opus-4-0": {
@@ -448,26 +448,26 @@
     },
     "anthropic/claude-opus-5": {
       "deepswe-1.1": 72.3,
-      "lmarena-agent": 1179.3,
+      "lmarena-agent": 1184.6,
       "lmarena-elo": 1489.7
     },
     "anthropic/claude-opus-5-5": {
       "livebench": 83.4,
-      "lmarena-agent": 1276.1,
+      "lmarena-agent": 1283.0,
       "lmarena-elo": 1507.0
     },
     "anthropic/claude-opus-5-5::high": {
-      "lmarena-agent": 1276.1,
+      "lmarena-agent": 1283.0,
       "lmarena-elo": 1507.0
     },
     "anthropic/claude-opus-5-5::max": {
-      "lmarena-agent": 1347.8
+      "lmarena-agent": 1361.5
     },
     "anthropic/claude-opus-5::high": {
       "lmarena-elo": 1489.7
     },
     "anthropic/claude-opus-5::max": {
-      "lmarena-agent": 1179.3,
+      "lmarena-agent": 1184.6,
       "lmarena-elo": 1488.6
     },
     "anthropic/claude-sonnet-4-0": {
@@ -497,25 +497,25 @@
       "lmarena-elo": 1471.9
     },
     "anthropic/claude-sonnet-5": {
-      "lmarena-agent": 1111.9,
+      "lmarena-agent": 1108.2,
       "lmarena-elo": 1460.7
     },
     "anthropic/claude-sonnet-5-5": {
       "livebench": 76.8,
-      "lmarena-agent": 1190.5,
+      "lmarena-agent": 1206.2,
       "lmarena-elo": 1473.0
     },
     "anthropic/claude-sonnet-5-5::high": {
-      "lmarena-agent": 1190.5
+      "lmarena-agent": 1206.2
     },
     "anthropic/claude-sonnet-5-5::max": {
-      "lmarena-agent": 1281.2
+      "lmarena-agent": 1285.8
     },
     "anthropic/claude-sonnet-5-5::xhigh": {
       "lmarena-elo": 1473.0
     },
     "anthropic/claude-sonnet-5::high": {
-      "lmarena-agent": 1111.9,
+      "lmarena-agent": 1108.2,
       "lmarena-elo": 1460.7
     },
     "arcee-ai/trinity-large-thinking": {
@@ -618,23 +618,23 @@
       "lmarena-elo": 1435.6
     },
     "deepseek/deepseek-v4-pro-0813": {
-      "lmarena-agent": 1074.1,
+      "lmarena-agent": 1077.1,
       "lmarena-elo": 1458.0
     },
     "deepseek/deepseek-v4-pro-0813::default": {
       "lmarena-elo": 1458.0
     },
     "deepseek/deepseek-v4-pro-0813::high": {
-      "lmarena-agent": 1074.1,
+      "lmarena-agent": 1077.1,
       "lmarena-elo": 1463.6
     },
     "deepseek/deepseek-v4.1-flash-1017": {
       "deepswe-1.1": 69.6,
       "livebench": 70.3,
-      "lmarena-agent": 1102.0
+      "lmarena-agent": 1098.5
     },
     "deepseek/deepseek-v4.1-flash-1017::max": {
-      "lmarena-agent": 1102.0
+      "lmarena-agent": 1098.5
     },
     "google/gemini-2.0-flash-lite": {
       "lmarena-elo": 1353.6
@@ -690,11 +690,11 @@
       "lmarena-elo": 1433.1
     },
     "google/gemini-3.1-pro-preview": {
-      "lmarena-agent": 1039.8,
+      "lmarena-agent": 1034.6,
       "lmarena-elo": 1486.7
     },
     "google/gemini-3.1-pro-preview::default": {
-      "lmarena-agent": 1039.8,
+      "lmarena-agent": 1034.6,
       "lmarena-elo": 1486.7
     },
     "google/gemini-3.5-flash": {
@@ -719,63 +719,63 @@
       "lmarena-elo": 1482.5
     },
     "google/gemini-3.7-flash": {
-      "lmarena-agent": 1060.3,
+      "lmarena-agent": 1064.3,
       "lmarena-elo": 1489.7
     },
     "google/gemini-3.7-flash::high": {
-      "lmarena-agent": 1060.3,
+      "lmarena-agent": 1064.3,
       "lmarena-elo": 1489.7
     },
     "google/gemini-3.8-flash": {
       "livebench": 57.3,
-      "lmarena-agent": 1120.3,
+      "lmarena-agent": 1124.0,
       "lmarena-elo": 1498.0
     },
     "google/gemini-3.8-flash::high": {
-      "lmarena-agent": 1120.3,
+      "lmarena-agent": 1124.0,
       "lmarena-elo": 1498.0
     },
     "google/gemini-4-argon": {
       "livebench": 77.7,
-      "lmarena-agent": 1231.5,
+      "lmarena-agent": 1229.5,
       "lmarena-elo": 1519.8
     },
     "google/gemini-4-argon::high": {
-      "lmarena-agent": 1231.5,
+      "lmarena-agent": 1229.5,
       "lmarena-elo": 1519.8
     },
     "google/gemini-4-carbon": {
       "deepswe-1.1": 75.5,
       "livebench": 83.3,
-      "lmarena-agent": 1304.9,
+      "lmarena-agent": 1311.6,
       "lmarena-elo": 1526.5
     },
     "google/gemini-4-carbon::high": {
-      "lmarena-agent": 1304.9,
+      "lmarena-agent": 1311.6,
       "lmarena-elo": 1526.5
     },
     "google/gemini-4-hydrogen": {
       "deepswe-1.1": 71.7,
       "livebench": 77.0,
-      "lmarena-agent": 1262.3,
+      "lmarena-agent": 1269.5,
       "lmarena-elo": 1490.1
     },
     "google/gemini-4-hydrogen::high": {
       "lmarena-elo": 1490.1
     },
     "google/gemini-4-hydrogen::xhigh": {
-      "lmarena-agent": 1262.3
+      "lmarena-agent": 1269.5
     },
     "google/gemini-4-neon": {
       "livebench": 87.4,
-      "lmarena-agent": 1313.8,
+      "lmarena-agent": 1310.5,
       "lmarena-elo": 1512.2
     },
     "google/gemini-4-neon::high": {
       "lmarena-elo": 1512.2
     },
     "google/gemini-4-neon::xhigh": {
-      "lmarena-agent": 1313.8
+      "lmarena-agent": 1310.5
     },
     "google/gemma-2-27b-it": {
       "lmarena-elo": 1289.5
@@ -880,10 +880,17 @@
       "lmarena-elo": 1321.4
     },
     "meta/muse-ember-1.0": {
-      "lmarena-agent": 1096.7
+      "lmarena-agent": 1093.6
     },
     "meta/muse-ember-1.0::max": {
-      "lmarena-agent": 1096.7
+      "lmarena-agent": 1093.6
+    },
+    "meta/muse-ember-1.1": {
+      "livebench": 69.9,
+      "lmarena-agent": 1126.6
+    },
+    "meta/muse-ember-1.1::max": {
+      "lmarena-agent": 1126.6
     },
     "meta/muse-glimmer-30b": {
       "lmarena-elo": 1424.9
@@ -892,11 +899,11 @@
       "lmarena-elo": 1424.9
     },
     "meta/muse-spark-1.1": {
-      "lmarena-agent": 979.3,
+      "lmarena-agent": 981.3,
       "lmarena-elo": 1491.2
     },
     "meta/muse-spark-1.1::default": {
-      "lmarena-agent": 979.3,
+      "lmarena-agent": 981.3,
       "lmarena-elo": 1491.2
     },
     "meta/muse-spark-1.2": {
@@ -909,11 +916,11 @@
     },
     "meta/muse-spark-1.3": {
       "livebench": 68.6,
-      "lmarena-agent": 1111.9,
+      "lmarena-agent": 1113.3,
       "lmarena-elo": 1497.8
     },
     "meta/muse-spark-1.3::max": {
-      "lmarena-agent": 1111.9,
+      "lmarena-agent": 1113.3,
       "lmarena-elo": 1497.8
     },
     "meta/muse-spark-open": {
@@ -921,11 +928,11 @@
     },
     "meta/muse-wonder-1.0": {
       "livebench": 70.7,
-      "lmarena-agent": 1104.2,
+      "lmarena-agent": 1107.9,
       "lmarena-elo": 1511.9
     },
     "meta/muse-wonder-1.0::max": {
-      "lmarena-agent": 1104.2,
+      "lmarena-agent": 1107.9,
       "lmarena-elo": 1511.9
     },
     "microsoft/phi-4": {
@@ -960,27 +967,27 @@
       "lmarena-elo": 1343.5
     },
     "minimax/MiniMax-M3": {
-      "lmarena-agent": 970.7,
+      "lmarena-agent": 966.1,
       "lmarena-elo": 1434.1
     },
     "minimax/MiniMax-M3.1-Flash": {
       "deepswe-1.1": 73.2,
       "livebench": 63.7,
-      "lmarena-agent": 1043.9
+      "lmarena-agent": 1047.4
     },
     "minimax/MiniMax-M3.1-Flash::default": {
-      "lmarena-agent": 1043.9
+      "lmarena-agent": 1047.4
     },
     "minimax/MiniMax-M3::default": {
-      "lmarena-agent": 970.7,
+      "lmarena-agent": 966.1,
       "lmarena-elo": 1434.1
     },
     "minimax/MiniMax-M4": {
       "livebench": 73.0,
-      "lmarena-agent": 1194.2
+      "lmarena-agent": 1211.5
     },
     "minimax/MiniMax-M4::default": {
-      "lmarena-agent": 1194.2
+      "lmarena-agent": 1211.5
     },
     "minimax/minimax-m1-80k": {
       "lmarena-elo": 1363.8
@@ -1012,11 +1019,11 @@
     },
     "mistral/mistral-large-4": {
       "livebench": 40.9,
-      "lmarena-agent": 1013.8,
+      "lmarena-agent": 1015.7,
       "lmarena-elo": 1423.5
     },
     "mistral/mistral-large-4::default": {
-      "lmarena-agent": 1013.8,
+      "lmarena-agent": 1015.7,
       "lmarena-elo": 1423.5
     },
     "mistral/mistral-large::default": {
@@ -1027,11 +1034,11 @@
       "lmarena-elo": 1387.2
     },
     "mistral/mistral-medium-3-5": {
-      "lmarena-agent": 939.0,
+      "lmarena-agent": 943.5,
       "lmarena-elo": 1426.3
     },
     "mistral/mistral-medium-3-5::default": {
-      "lmarena-agent": 939.0,
+      "lmarena-agent": 943.5,
       "lmarena-elo": 1426.3
     },
     "mistral/mistral-medium-3::default": {
@@ -1077,6 +1084,9 @@
     "mistral/mixtral-8x7b-instruct-v0.1::default": {
       "lmarena-elo": 1197.3
     },
+    "moonshotai/kimi-k2-0905": {
+      "bfcl": 59.1
+    },
     "moonshotai/kimi-k2-thinking": {
       "lmarena-elo": 1430.0
     },
@@ -1102,20 +1112,20 @@
     "moonshotai/kimi-k3": {
       "deepswe-1.1": 70.2,
       "livebench": 65.0,
-      "lmarena-agent": 1095.8,
+      "lmarena-agent": 1098.8,
       "lmarena-elo": 1487.9
     },
     "moonshotai/kimi-k3.1-pro": {
       "livebench": 68.7,
-      "lmarena-agent": 1146.5,
+      "lmarena-agent": 1154.5,
       "lmarena-elo": 1483.1
     },
     "moonshotai/kimi-k3.1-pro::max": {
-      "lmarena-agent": 1146.5,
+      "lmarena-agent": 1154.5,
       "lmarena-elo": 1483.1
     },
     "moonshotai/kimi-k3::max": {
-      "lmarena-agent": 1095.8,
+      "lmarena-agent": 1098.8,
       "lmarena-elo": 1487.9
     },
     "nvidia/llama-3.1-nemotron-70b-instruct": {
@@ -1137,11 +1147,11 @@
       "lmarena-elo": 1359.8
     },
     "nvidia/nemotron-3-ultra-550b-a55b": {
-      "lmarena-agent": 870.7,
+      "lmarena-agent": 881.0,
       "lmarena-elo": 1426.8
     },
     "nvidia/nemotron-3-ultra-550b-a55b::default": {
-      "lmarena-agent": 870.7,
+      "lmarena-agent": 881.0,
       "lmarena-elo": 1426.8
     },
     "nvidia/nemotron-3.5-lightning": {
@@ -1152,11 +1162,11 @@
     },
     "nvidia/nemotron-3.5-super-vl-120b-a12b": {
       "livebench": 47.0,
-      "lmarena-agent": 898.7,
+      "lmarena-agent": 893.5,
       "lmarena-elo": 1414.8
     },
     "nvidia/nemotron-3.5-super-vl-120b-a12b::default": {
-      "lmarena-agent": 898.7,
+      "lmarena-agent": 893.5,
       "lmarena-elo": 1414.8
     },
     "openai/gpt-3.5-turbo": {
@@ -1276,7 +1286,6 @@
       "lmarena-elo": 1450.3
     },
     "openai/gpt-5.4": {
-      "lmarena-agent": 1086.2,
       "lmarena-elo": 1464.9
     },
     "openai/gpt-5.4-mini": {
@@ -1295,11 +1304,9 @@
       "lmarena-elo": 1464.9
     },
     "openai/gpt-5.4::high": {
-      "lmarena-agent": 1086.2,
       "lmarena-elo": 1474.9
     },
     "openai/gpt-5.5": {
-      "lmarena-agent": 1065.0,
       "lmarena-elo": 1476.2
     },
     "openai/gpt-5.5-instant": {
@@ -1309,38 +1316,32 @@
       "lmarena-elo": 1473.4
     },
     "openai/gpt-5.5::default": {
-      "lmarena-agent": 1065.0,
       "lmarena-elo": 1476.2
     },
     "openai/gpt-5.5::high": {
       "lmarena-elo": 1481.1
     },
-    "openai/gpt-5.5::xhigh": {
-      "lmarena-agent": 1095.7
-    },
     "openai/gpt-5.6-luna": {
-      "lmarena-agent": 1049.5,
       "lmarena-elo": 1453.0
     },
     "openai/gpt-5.6-luna::xhigh": {
-      "lmarena-agent": 1049.5,
       "lmarena-elo": 1453.0
     },
     "openai/gpt-5.6-sol": {
-      "lmarena-agent": 1144.8,
+      "lmarena-agent": 1142.4,
       "lmarena-elo": 1485.2
     },
     "openai/gpt-5.6-sol::xhigh": {
-      "lmarena-agent": 1144.8,
+      "lmarena-agent": 1142.4,
       "lmarena-elo": 1485.2
     },
     "openai/gpt-5.6-terra": {
       "livebench": 67.2,
-      "lmarena-agent": 1063.7,
+      "lmarena-agent": 1068.1,
       "lmarena-elo": 1468.1
     },
     "openai/gpt-5.6-terra::xhigh": {
-      "lmarena-agent": 1063.7,
+      "lmarena-agent": 1068.1,
       "lmarena-elo": 1468.1
     },
     "openai/gpt-5::high": {
@@ -1348,79 +1349,82 @@
     },
     "openai/gpt-6-astra": {
       "deepswe-1.1": 71.0,
-      "livebench": 84.3,
-      "lmarena-agent": 1281.9,
+      "livebench": 84.2,
+      "lmarena-agent": 1270.4,
       "lmarena-elo": 1475.4
     },
     "openai/gpt-6-astra::max": {
-      "lmarena-agent": 1281.9,
+      "lmarena-agent": 1270.4,
       "lmarena-elo": 1475.4
     },
     "openai/gpt-6-luna": {
       "livebench": 60.4,
-      "lmarena-agent": 1099.5,
+      "lmarena-agent": 1100.4,
       "lmarena-elo": 1443.0
     },
     "openai/gpt-6-luna::low": {
-      "lmarena-agent": 1015.8
+      "lmarena-agent": 1015.6
     },
     "openai/gpt-6-luna::max": {
-      "lmarena-agent": 1099.5,
+      "lmarena-agent": 1100.4,
       "lmarena-elo": 1443.0
     },
     "openai/gpt-6-luna::medium": {
-      "lmarena-agent": 1061.2
+      "lmarena-agent": 1059.6
     },
     "openai/gpt-6-sol": {
-      "lmarena-agent": 1175.8,
+      "lmarena-agent": 1180.6,
       "lmarena-elo": 1457.9
     },
     "openai/gpt-6-sol::max": {
-      "lmarena-agent": 1175.8,
+      "lmarena-agent": 1180.6,
       "lmarena-elo": 1457.9
     },
     "openai/gpt-6.1-sol": {
       "deepswe-1.1": 69.3,
       "livebench": 81.2,
-      "lmarena-agent": 1237.9,
+      "lmarena-agent": 1236.9,
       "lmarena-elo": 1481.9
     },
     "openai/gpt-6.1-sol::max": {
-      "lmarena-agent": 1237.9,
+      "lmarena-agent": 1236.9,
       "lmarena-elo": 1481.9
     },
     "openai/gpt-6.1-sol::medium": {
-      "lmarena-agent": 1207.2
+      "lmarena-agent": 1198.0
     },
     "openai/gpt-6.1-terra": {
       "livebench": 78.6,
-      "lmarena-agent": 1231.8,
+      "lmarena-agent": 1236.0,
       "lmarena-elo": 1473.9
     },
     "openai/gpt-6.1-terra::max": {
-      "lmarena-agent": 1231.8,
+      "lmarena-agent": 1236.0,
       "lmarena-elo": 1473.9
     },
     "openai/gpt-6.1-terra::medium": {
-      "lmarena-agent": 1152.7
+      "lmarena-agent": 1156.5
     },
     "openai/gpt-6.2-astra": {
       "livebench": 84.9,
-      "lmarena-agent": 1236.2,
+      "lmarena-agent": 1231.6,
       "lmarena-elo": 1466.7
     },
     "openai/gpt-6.2-astra::max": {
-      "lmarena-agent": 1236.2,
+      "lmarena-agent": 1231.6,
       "lmarena-elo": 1466.7
     },
     "openai/gpt-6.2-sol": {
       "livebench": 80.3,
-      "lmarena-agent": 1214.2,
+      "lmarena-agent": 1179.0,
       "lmarena-elo": 1463.7
     },
     "openai/gpt-6.2-sol::max": {
-      "lmarena-agent": 1214.2,
+      "lmarena-agent": 1179.0,
       "lmarena-elo": 1463.7
+    },
+    "openai/gpt-6.3-astra": {
+      "livebench": 85.0
     },
     "openai/gpt-oss-120b": {
       "lmarena-elo": 1351.7
@@ -1464,11 +1468,11 @@
       "lmarena-elo": 1390.8
     },
     "reflection/beam-1.0-501b-a23b": {
-      "lmarena-agent": 992.7,
+      "lmarena-agent": 993.9,
       "lmarena-elo": 1433.7
     },
     "reflection/beam-1.0-501b-a23b::default": {
-      "lmarena-agent": 992.7,
+      "lmarena-agent": 993.9,
       "lmarena-elo": 1433.7
     },
     "stepfun/step-3.5-flash": {
@@ -1479,69 +1483,69 @@
     },
     "stepfun/step-5-preview": {
       "livebench": 54.9,
-      "lmarena-agent": 1043.9,
+      "lmarena-agent": 1040.1,
       "lmarena-elo": 1449.1
     },
     "stepfun/step-5-preview::default": {
-      "lmarena-agent": 1043.9,
+      "lmarena-agent": 1040.1,
       "lmarena-elo": 1449.1
     },
     "tencent/hy3": {
-      "lmarena-agent": 1005.5,
+      "lmarena-agent": 1019.0,
       "lmarena-elo": 1455.5
     },
     "tencent/hy3::default": {
-      "lmarena-agent": 1005.5,
+      "lmarena-agent": 1019.0,
       "lmarena-elo": 1455.5
     },
     "tencent/hy4": {
-      "lmarena-agent": 1167.0
+      "lmarena-agent": 1161.2
     },
     "tencent/hy4::default": {
-      "lmarena-agent": 1167.0
+      "lmarena-agent": 1161.2
     },
     "thinkingmachines/inkling": {
       "livebench": 44.3,
-      "lmarena-agent": 868.3,
+      "lmarena-agent": 868.9,
       "lmarena-elo": 1443.4
     },
     "thinkingmachines/inkling-2-mini": {
       "livebench": 54.9,
-      "lmarena-agent": 1002.8,
+      "lmarena-agent": 1010.1,
       "lmarena-elo": 1366.9
     },
     "thinkingmachines/inkling-2-mini::default": {
-      "lmarena-agent": 1002.8,
+      "lmarena-agent": 1010.1,
       "lmarena-elo": 1366.9
     },
     "thinkingmachines/inkling-2-small": {
       "deepswe-1.1": 69.0,
       "livebench": 62.8,
-      "lmarena-agent": 1104.0,
+      "lmarena-agent": 1099.9,
       "lmarena-elo": 1412.2
     },
     "thinkingmachines/inkling-2-small::default": {
-      "lmarena-agent": 1104.0,
+      "lmarena-agent": 1099.9,
       "lmarena-elo": 1412.2
     },
     "thinkingmachines/inkling-small": {
-      "lmarena-agent": 868.2,
+      "lmarena-agent": 877.9,
       "lmarena-elo": 1405.2
     },
     "thinkingmachines/inkling-small::default": {
-      "lmarena-agent": 868.2,
+      "lmarena-agent": 877.9,
       "lmarena-elo": 1405.2
     },
     "thinkingmachines/inkling::default": {
-      "lmarena-agent": 868.3,
+      "lmarena-agent": 868.9,
       "lmarena-elo": 1443.4
     },
     "upstage/solar-pro4": {
-      "lmarena-agent": 822.3,
+      "lmarena-agent": 820.1,
       "lmarena-elo": 1387.6
     },
     "upstage/solar-pro4::default": {
-      "lmarena-agent": 822.3,
+      "lmarena-agent": 820.1,
       "lmarena-elo": 1387.6
     },
     "writer/palmyra-x4": {
@@ -1595,22 +1599,22 @@
     },
     "xai/grok-4.6": {
       "livebench": 63.5,
-      "lmarena-agent": 1100.5,
+      "lmarena-agent": 1102.1,
       "lmarena-elo": 1456.9
     },
     "xai/grok-4.6::high": {
       "lmarena-elo": 1456.9
     },
     "xai/grok-4.6::xhigh": {
-      "lmarena-agent": 1100.5
+      "lmarena-agent": 1102.1
     },
     "xai/grok-4.7": {
       "livebench": 67.9,
-      "lmarena-agent": 1115.6,
+      "lmarena-agent": 1121.5,
       "lmarena-elo": 1443.8
     },
     "xai/grok-4.7::xhigh": {
-      "lmarena-agent": 1115.6,
+      "lmarena-agent": 1121.5,
       "lmarena-elo": 1443.8
     },
     "xiaomi/mimo-v2-flash": {
@@ -1626,31 +1630,31 @@
       "lmarena-elo": 1433.7
     },
     "xiaomi/mimo-v2.5-pro": {
-      "lmarena-agent": 966.3,
+      "lmarena-agent": 967.9,
       "lmarena-elo": 1466.3
     },
     "xiaomi/mimo-v2.5-pro::default": {
-      "lmarena-agent": 966.3,
+      "lmarena-agent": 967.9,
       "lmarena-elo": 1466.3
     },
     "xiaomi/mimo-v2.5::default": {
       "lmarena-elo": 1433.7
     },
     "xiaomi/mimo-v2.6-flash": {
-      "lmarena-agent": 1080.0,
+      "lmarena-agent": 1082.5,
       "lmarena-elo": 1448.3
     },
     "xiaomi/mimo-v2.6-flash::default": {
-      "lmarena-agent": 1080.0,
+      "lmarena-agent": 1082.5,
       "lmarena-elo": 1448.3
     },
     "xiaomi/mimo-v2.6-pro": {
       "livebench": 66.1,
-      "lmarena-agent": 1101.9,
+      "lmarena-agent": 1104.2,
       "lmarena-elo": 1481.3
     },
     "xiaomi/mimo-v2.6-pro::default": {
-      "lmarena-agent": 1101.9,
+      "lmarena-agent": 1104.2,
       "lmarena-elo": 1481.3
     },
     "zhipuai/glm-4.5": {
@@ -1707,36 +1711,36 @@
       "lmarena-elo": 1464.8
     },
     "zhipuai/glm-5.2": {
-      "lmarena-agent": 1087.4,
+      "lmarena-agent": 1083.8,
       "lmarena-elo": 1475.2
     },
     "zhipuai/glm-5.2::max": {
-      "lmarena-agent": 1087.4,
+      "lmarena-agent": 1083.8,
       "lmarena-elo": 1475.2
     },
     "zhipuai/glm-5.3": {
-      "lmarena-agent": 1096.2,
+      "lmarena-agent": 1094.0,
       "lmarena-elo": 1481.1
     },
     "zhipuai/glm-5.3-flash": {
       "livebench": 60.7,
-      "lmarena-agent": 1048.2,
+      "lmarena-agent": 1051.0,
       "lmarena-elo": 1475.8
     },
     "zhipuai/glm-5.3-flash::default": {
-      "lmarena-agent": 1048.2,
+      "lmarena-agent": 1051.0,
       "lmarena-elo": 1475.8
     },
     "zhipuai/glm-5.3::max": {
-      "lmarena-agent": 1096.2,
+      "lmarena-agent": 1094.0,
       "lmarena-elo": 1481.1
     },
     "zhipuai/glm-5.4": {
       "livebench": 68.2,
-      "lmarena-agent": 1130.8
+      "lmarena-agent": 1101.4
     },
     "zhipuai/glm-5.4::max": {
-      "lmarena-agent": 1130.8
+      "lmarena-agent": 1101.4
     },
     "zhipuai/glm-5::default": {
       "lmarena-elo": 1457.2
@@ -1932,6 +1936,13 @@
         "multi_turn": 11.5,
         "non_live": 73.6,
         "web_search": 31.0
+      },
+      "moonshotai/kimi-k2-0905": {
+        "live": 78.7,
+        "memory": 29.0,
+        "multi_turn": 50.6,
+        "non_live": 81.6,
+        "web_search": 66.5
       },
       "openai/gpt-4.1": {
         "live": 70.0,
@@ -2172,6 +2183,15 @@
         "reasoning": 68.3,
         "research": 38.1
       },
+      "meta/muse-ember-1.1": {
+        "browser": 63.7,
+        "coding": 78.2,
+        "data_analysis": 80.0,
+        "design": 70.8,
+        "long_agentic": 40.1,
+        "reasoning": 90.6,
+        "research": 90.9
+      },
       "meta/muse-spark-1.3": {
         "browser": 30.9,
         "coding": 84.4,
@@ -2316,6 +2336,15 @@
         "reasoning": 90.6,
         "research": 90.1
       },
+      "openai/gpt-6.3-astra": {
+        "browser": 96.6,
+        "coding": 89.1,
+        "data_analysis": 82.9,
+        "design": 84.3,
+        "long_agentic": 74.4,
+        "reasoning": 90.1,
+        "research": 86.8
+      },
       "stepfun/step-5-preview": {
         "browser": 24.8,
         "coding": 67.6,
@@ -2400,729 +2429,704 @@
     },
     "lmarena-agent": {
       "alibaba/qwen3.7-max": {
-        "chat": 997.8,
-        "code": 986.6,
-        "work": 978.9
+        "chat": 999.9,
+        "code": 975.3,
+        "work": 976.2
       },
       "alibaba/qwen3.7-max::default": {
-        "chat": 997.8,
-        "code": 986.6,
-        "work": 978.9
+        "chat": 999.9,
+        "code": 975.3,
+        "work": 976.2
       },
       "alibaba/qwen3.7-plus": {
-        "chat": 1014.2,
-        "code": 973.0,
-        "work": 974.7
+        "chat": 995.0,
+        "code": 966.3,
+        "work": 976.2
       },
       "alibaba/qwen3.7-plus::default": {
-        "chat": 1014.2,
-        "code": 973.0,
-        "work": 974.7
+        "chat": 995.0,
+        "code": 966.3,
+        "work": 976.2
       },
       "alibaba/qwen3.8-27b": {
-        "chat": 978.2,
-        "code": 1054.4,
-        "work": 1035.1
+        "chat": 988.0,
+        "code": 1054.0,
+        "work": 1036.0
       },
       "alibaba/qwen3.8-27b::default": {
-        "chat": 978.2,
-        "code": 1054.4,
-        "work": 1035.1
+        "chat": 988.0,
+        "code": 1054.0,
+        "work": 1036.0
       },
       "alibaba/qwen3.8-flash-next": {
-        "chat": 1001.9,
-        "code": 1070.1,
-        "work": 1047.4
+        "chat": 1001.1,
+        "code": 1064.0,
+        "work": 1044.2
       },
       "alibaba/qwen3.8-flash-next::default": {
-        "chat": 1001.9,
-        "code": 1070.1,
-        "work": 1047.4
+        "chat": 1001.1,
+        "code": 1064.0,
+        "work": 1044.2
       },
       "alibaba/qwen3.8-max": {
-        "chat": 1074.7,
-        "code": 1088.0,
-        "work": 1086.1
+        "chat": 1076.2,
+        "code": 1089.3,
+        "work": 1084.8
       },
       "alibaba/qwen3.8-max::default": {
-        "chat": 1074.7,
-        "code": 1088.0,
-        "work": 1086.1
+        "chat": 1076.2,
+        "code": 1089.3,
+        "work": 1084.8
       },
       "alibaba/qwen4-35b-a3b": {
-        "chat": 1016.8,
-        "code": 1119.7,
-        "work": 1104.8
+        "chat": 1028.3,
+        "code": 1105.3,
+        "work": 1097.1
       },
       "alibaba/qwen4-35b-a3b::default": {
-        "chat": 1016.8,
-        "code": 1119.7,
-        "work": 1104.8
+        "chat": 1028.3,
+        "code": 1105.3,
+        "work": 1097.1
       },
       "alibaba/qwen4-max": {
-        "chat": 1148.4,
-        "code": 1175.7,
-        "work": 1175.8
+        "chat": 1138.2,
+        "code": 1156.4,
+        "work": 1160.6
       },
       "alibaba/qwen4-max::xhigh": {
-        "chat": 1148.4,
-        "code": 1175.7,
-        "work": 1175.8
+        "chat": 1138.2,
+        "code": 1156.4,
+        "work": 1160.6
       },
       "amazon/ergo-1.0": {
-        "chat": 997.1,
-        "code": 1174.1,
-        "work": 1134.3
+        "chat": 957.7,
+        "code": 1116.3,
+        "work": 1080.5
       },
       "amazon/ergo-1.0::default": {
-        "chat": 997.1,
-        "code": 1174.1,
-        "work": 1134.3
+        "chat": 957.7,
+        "code": 1116.3,
+        "work": 1080.5
       },
       "anthropic/claude-fable-5": {
-        "chat": 1167.2,
-        "code": 1200.0,
-        "work": 1181.6
+        "chat": 1154.0,
+        "code": 1207.0,
+        "work": 1184.8
       },
       "anthropic/claude-fable-5-1": {
-        "chat": 1302.8,
-        "code": 1265.0,
-        "work": 1264.4
+        "chat": 1298.0,
+        "code": 1259.5,
+        "work": 1259.3
       },
       "anthropic/claude-fable-5-1::max": {
-        "chat": 1302.8,
-        "code": 1265.0,
-        "work": 1264.4
+        "chat": 1298.0,
+        "code": 1259.5,
+        "work": 1259.3
       },
       "anthropic/claude-fable-5-2": {
-        "chat": 1364.7,
-        "code": 1483.2,
-        "work": 1430.8
+        "chat": 1394.2,
+        "code": 1457.3,
+        "work": 1424.0
       },
       "anthropic/claude-fable-5-2::max": {
-        "chat": 1364.7,
-        "code": 1483.2,
-        "work": 1430.8
+        "chat": 1394.2,
+        "code": 1457.3,
+        "work": 1424.0
       },
       "anthropic/claude-fable-5::high": {
-        "chat": 1167.2,
-        "code": 1200.0,
-        "work": 1181.6
+        "chat": 1154.0,
+        "code": 1207.0,
+        "work": 1184.8
       },
       "anthropic/claude-haiku-5-5": {
-        "chat": 1055.0,
-        "code": 1163.6,
-        "work": 1113.5
+        "chat": 1053.6,
+        "code": 1162.4,
+        "work": 1111.5
       },
       "anthropic/claude-haiku-5-5::high": {
-        "chat": 1055.0,
-        "code": 1163.6,
-        "work": 1113.5
+        "chat": 1053.6,
+        "code": 1162.4,
+        "work": 1111.5
       },
       "anthropic/claude-opus-5": {
-        "chat": 1174.9,
-        "code": 1176.7,
-        "work": 1167.0
+        "chat": 1185.5,
+        "code": 1187.7,
+        "work": 1175.3
       },
       "anthropic/claude-opus-5-5": {
-        "chat": 1241.2,
-        "code": 1309.0,
-        "work": 1263.6
+        "chat": 1239.4,
+        "code": 1319.1,
+        "work": 1276.8
       },
       "anthropic/claude-opus-5-5::high": {
-        "chat": 1241.2,
-        "code": 1309.0,
-        "work": 1263.6
+        "chat": 1239.4,
+        "code": 1319.1,
+        "work": 1276.8
       },
       "anthropic/claude-opus-5-5::max": {
-        "chat": 1374.2,
-        "code": 1381.1,
-        "work": 1318.2
+        "chat": 1369.3,
+        "code": 1392.3,
+        "work": 1339.0
       },
       "anthropic/claude-opus-5::max": {
-        "chat": 1174.9,
-        "code": 1176.7,
-        "work": 1167.0
+        "chat": 1185.5,
+        "code": 1187.7,
+        "work": 1175.3
       },
       "anthropic/claude-sonnet-5": {
-        "chat": 1075.4,
-        "code": 1122.1,
-        "work": 1118.2
+        "chat": 1061.0,
+        "code": 1123.3,
+        "work": 1117.5
       },
       "anthropic/claude-sonnet-5-5": {
-        "chat": 1144.2,
-        "code": 1219.1,
-        "work": 1186.4
+        "chat": 1155.9,
+        "code": 1236.4,
+        "work": 1203.8
       },
       "anthropic/claude-sonnet-5-5::high": {
-        "chat": 1144.2,
-        "code": 1219.1,
-        "work": 1186.4
+        "chat": 1155.9,
+        "code": 1236.4,
+        "work": 1203.8
       },
       "anthropic/claude-sonnet-5-5::max": {
-        "chat": 1274.2,
-        "code": 1305.8,
-        "work": 1289.1
+        "chat": 1261.1,
+        "code": 1302.5,
+        "work": 1302.7
       },
       "anthropic/claude-sonnet-5::high": {
-        "chat": 1075.4,
-        "code": 1122.1,
-        "work": 1118.2
+        "chat": 1061.0,
+        "code": 1123.3,
+        "work": 1117.5
       },
       "deepseek/deepseek-v4-pro-0813": {
-        "chat": 1036.5,
-        "code": 1085.0,
-        "work": 1084.2
+        "chat": 1037.5,
+        "code": 1087.1,
+        "work": 1086.2
       },
       "deepseek/deepseek-v4-pro-0813::high": {
-        "chat": 1036.5,
-        "code": 1085.0,
-        "work": 1084.2
+        "chat": 1037.5,
+        "code": 1087.1,
+        "work": 1086.2
       },
       "deepseek/deepseek-v4.1-flash-1017": {
-        "chat": 1081.7,
-        "code": 1123.2,
-        "work": 1105.4
+        "chat": 1074.8,
+        "code": 1118.0,
+        "work": 1102.7
       },
       "deepseek/deepseek-v4.1-flash-1017::max": {
-        "chat": 1081.7,
-        "code": 1123.2,
-        "work": 1105.4
+        "chat": 1074.8,
+        "code": 1118.0,
+        "work": 1102.7
       },
       "google/gemini-3.1-pro-preview": {
-        "chat": 1069.3,
-        "code": 1010.9,
-        "work": 1017.6
+        "chat": 1060.4,
+        "code": 1009.9,
+        "work": 1011.1
       },
       "google/gemini-3.1-pro-preview::default": {
-        "chat": 1069.3,
-        "code": 1010.9,
-        "work": 1017.6
+        "chat": 1060.4,
+        "code": 1009.9,
+        "work": 1011.1
       },
       "google/gemini-3.7-flash": {
-        "chat": 1102.4,
-        "code": 1034.7,
-        "work": 1041.7
+        "chat": 1094.3,
+        "code": 1043.1,
+        "work": 1047.6
       },
       "google/gemini-3.7-flash::high": {
-        "chat": 1102.4,
-        "code": 1034.7,
-        "work": 1041.7
+        "chat": 1094.3,
+        "code": 1043.1,
+        "work": 1047.6
       },
       "google/gemini-3.8-flash": {
-        "chat": 1154.9,
-        "code": 1090.8,
-        "work": 1098.9
+        "chat": 1148.4,
+        "code": 1098.9,
+        "work": 1106.2
       },
       "google/gemini-3.8-flash::high": {
-        "chat": 1154.9,
-        "code": 1090.8,
-        "work": 1098.9
+        "chat": 1148.4,
+        "code": 1098.9,
+        "work": 1106.2
       },
       "google/gemini-4-argon": {
-        "chat": 1256.6,
-        "code": 1215.8,
-        "work": 1219.7
+        "chat": 1243.6,
+        "code": 1215.1,
+        "work": 1214.2
       },
       "google/gemini-4-argon::high": {
-        "chat": 1256.6,
-        "code": 1215.8,
-        "work": 1219.7
+        "chat": 1243.6,
+        "code": 1215.1,
+        "work": 1214.2
       },
       "google/gemini-4-carbon": {
-        "chat": 1302.3,
-        "code": 1295.8,
-        "work": 1293.0
+        "chat": 1311.0,
+        "code": 1292.2,
+        "work": 1295.6
       },
       "google/gemini-4-carbon::high": {
-        "chat": 1302.3,
-        "code": 1295.8,
-        "work": 1293.0
+        "chat": 1311.0,
+        "code": 1292.2,
+        "work": 1295.6
       },
       "google/gemini-4-hydrogen": {
-        "chat": 1272.5,
-        "code": 1254.8,
-        "work": 1246.5
+        "chat": 1286.4,
+        "code": 1254.2,
+        "work": 1251.1
       },
       "google/gemini-4-hydrogen::xhigh": {
-        "chat": 1272.5,
-        "code": 1254.8,
-        "work": 1246.5
+        "chat": 1286.4,
+        "code": 1254.2,
+        "work": 1251.1
       },
       "google/gemini-4-neon": {
-        "chat": 1310.1,
-        "code": 1317.4,
-        "work": 1310.2
+        "chat": 1303.0,
+        "code": 1312.5,
+        "work": 1304.7
       },
       "google/gemini-4-neon::xhigh": {
-        "chat": 1310.1,
-        "code": 1317.4,
-        "work": 1310.2
+        "chat": 1303.0,
+        "code": 1312.5,
+        "work": 1304.7
       },
       "meta/muse-ember-1.0": {
         "chat": 1063.0,
-        "code": 1091.8,
-        "work": 1102.5
+        "code": 1086.5,
+        "work": 1097.6
       },
       "meta/muse-ember-1.0::max": {
         "chat": 1063.0,
-        "code": 1091.8,
-        "work": 1102.5
+        "code": 1086.5,
+        "work": 1097.6
+      },
+      "meta/muse-ember-1.1": {
+        "chat": 1049.9,
+        "code": 1142.4,
+        "work": 1130.5
+      },
+      "meta/muse-ember-1.1::max": {
+        "chat": 1049.9,
+        "code": 1142.4,
+        "work": 1130.5
       },
       "meta/muse-spark-1.1": {
-        "chat": 1023.3,
-        "code": 958.0,
-        "work": 964.9
+        "chat": 1024.3,
+        "code": 959.9,
+        "work": 966.7
       },
       "meta/muse-spark-1.1::default": {
-        "chat": 1023.3,
-        "code": 958.0,
-        "work": 964.9
+        "chat": 1024.3,
+        "code": 959.9,
+        "work": 966.7
       },
       "meta/muse-spark-1.2": {
-        "chat": 1008.1,
-        "code": 971.5,
-        "work": 967.5
+        "chat": 999.8,
+        "code": 977.5,
+        "work": 969.6
       },
       "meta/muse-spark-1.2::xhigh": {
-        "chat": 1008.1,
-        "code": 971.5,
-        "work": 967.5
+        "chat": 999.8,
+        "code": 977.5,
+        "work": 969.6
       },
       "meta/muse-spark-1.3": {
-        "chat": 1095.2,
-        "code": 1128.9,
-        "work": 1112.4
+        "chat": 1096.4,
+        "code": 1123.5,
+        "work": 1109.9
       },
       "meta/muse-spark-1.3::max": {
-        "chat": 1095.2,
-        "code": 1128.9,
-        "work": 1112.4
+        "chat": 1096.4,
+        "code": 1123.5,
+        "work": 1109.9
       },
       "meta/muse-wonder-1.0": {
-        "chat": 1056.5,
-        "code": 1123.8,
-        "work": 1122.9
+        "chat": 1070.5,
+        "code": 1127.5,
+        "work": 1125.2
       },
       "meta/muse-wonder-1.0::max": {
-        "chat": 1056.5,
-        "code": 1123.8,
-        "work": 1122.9
+        "chat": 1070.5,
+        "code": 1127.5,
+        "work": 1125.2
       },
       "minimax/MiniMax-M3": {
-        "chat": 925.9,
-        "code": 992.1,
-        "work": 978.7
+        "chat": 922.4,
+        "code": 997.8,
+        "work": 968.3
       },
       "minimax/MiniMax-M3.1-Flash": {
-        "chat": 976.6,
-        "code": 1087.8,
-        "work": 1048.1
+        "chat": 980.0,
+        "code": 1090.1,
+        "work": 1052.6
       },
       "minimax/MiniMax-M3.1-Flash::default": {
-        "chat": 976.6,
-        "code": 1087.8,
-        "work": 1048.1
+        "chat": 980.0,
+        "code": 1090.1,
+        "work": 1052.6
       },
       "minimax/MiniMax-M3::default": {
-        "chat": 925.9,
-        "code": 992.1,
-        "work": 978.7
+        "chat": 922.4,
+        "code": 997.8,
+        "work": 968.3
       },
       "minimax/MiniMax-M4": {
-        "chat": 1158.4,
-        "code": 1240.3,
-        "work": 1205.7
+        "chat": 1159.2,
+        "code": 1256.5,
+        "work": 1215.5
       },
       "minimax/MiniMax-M4::default": {
-        "chat": 1158.4,
-        "code": 1240.3,
-        "work": 1205.7
+        "chat": 1159.2,
+        "code": 1256.5,
+        "work": 1215.5
       },
       "mistral/mistral-large-4": {
-        "chat": 951.1,
-        "code": 1053.0,
-        "work": 1008.9
+        "chat": 981.2,
+        "code": 1049.7,
+        "work": 1016.5
       },
       "mistral/mistral-large-4::default": {
-        "chat": 951.1,
-        "code": 1053.0,
-        "work": 1008.9
+        "chat": 981.2,
+        "code": 1049.7,
+        "work": 1016.5
       },
       "mistral/mistral-medium-3-5": {
-        "chat": 956.4,
-        "code": 923.7,
-        "work": 925.3
+        "chat": 969.7,
+        "code": 933.1,
+        "work": 929.7
       },
       "mistral/mistral-medium-3-5::default": {
-        "chat": 956.4,
-        "code": 923.7,
-        "work": 925.3
+        "chat": 969.7,
+        "code": 933.1,
+        "work": 929.7
       },
       "moonshotai/kimi-k3": {
-        "chat": 1071.5,
-        "code": 1097.2,
-        "work": 1099.4
+        "chat": 1065.3,
+        "code": 1103.2,
+        "work": 1100.7
       },
       "moonshotai/kimi-k3.1-pro": {
-        "chat": 1098.1,
-        "code": 1173.8,
-        "work": 1149.0
+        "chat": 1111.4,
+        "code": 1180.9,
+        "work": 1158.9
       },
       "moonshotai/kimi-k3.1-pro::max": {
-        "chat": 1098.1,
-        "code": 1173.8,
-        "work": 1149.0
+        "chat": 1111.4,
+        "code": 1180.9,
+        "work": 1158.9
       },
       "moonshotai/kimi-k3::max": {
-        "chat": 1071.5,
-        "code": 1097.2,
-        "work": 1099.4
+        "chat": 1065.3,
+        "code": 1103.2,
+        "work": 1100.7
       },
       "nvidia/nemotron-3-ultra-550b-a55b": {
-        "chat": 895.1,
-        "code": 865.4,
-        "work": 860.6
+        "chat": 884.0,
+        "code": 889.6,
+        "work": 879.5
       },
       "nvidia/nemotron-3-ultra-550b-a55b::default": {
-        "chat": 895.1,
-        "code": 865.4,
-        "work": 860.6
+        "chat": 884.0,
+        "code": 889.6,
+        "work": 879.5
       },
       "nvidia/nemotron-3.5-super-vl-120b-a12b": {
-        "chat": 888.2,
-        "code": 901.6,
-        "work": 891.7
+        "chat": 878.3,
+        "code": 900.9,
+        "work": 888.2
       },
       "nvidia/nemotron-3.5-super-vl-120b-a12b::default": {
-        "chat": 888.2,
-        "code": 901.6,
-        "work": 891.7
-      },
-      "openai/gpt-5.4": {
-        "chat": 1057.3,
-        "code": 1096.2,
-        "work": 1088.9
-      },
-      "openai/gpt-5.4::high": {
-        "chat": 1057.3,
-        "code": 1096.2,
-        "work": 1088.9
-      },
-      "openai/gpt-5.5": {
-        "chat": 1004.1,
-        "code": 1085.3,
-        "work": 1084.7
-      },
-      "openai/gpt-5.5::default": {
-        "chat": 1004.1,
-        "code": 1085.3,
-        "work": 1084.7
-      },
-      "openai/gpt-5.5::xhigh": {
-        "chat": 1053.4,
-        "code": 1108.2,
-        "work": 1099.7
-      },
-      "openai/gpt-5.6-luna": {
-        "chat": 1032.6,
-        "code": 1049.0,
-        "work": 1052.4
-      },
-      "openai/gpt-5.6-luna::xhigh": {
-        "chat": 1032.6,
-        "code": 1049.0,
-        "work": 1052.4
+        "chat": 878.3,
+        "code": 900.9,
+        "work": 888.2
       },
       "openai/gpt-5.6-sol": {
-        "chat": 1131.2,
-        "code": 1160.8,
-        "work": 1145.7
+        "chat": 1133.8,
+        "code": 1157.3,
+        "work": 1146.7
       },
       "openai/gpt-5.6-sol::xhigh": {
-        "chat": 1131.2,
-        "code": 1160.8,
-        "work": 1145.7
+        "chat": 1133.8,
+        "code": 1157.3,
+        "work": 1146.7
       },
       "openai/gpt-5.6-terra": {
-        "chat": 1045.8,
-        "code": 1073.4,
-        "work": 1064.3
+        "chat": 1049.7,
+        "code": 1081.9,
+        "work": 1069.9
       },
       "openai/gpt-5.6-terra::xhigh": {
-        "chat": 1045.8,
-        "code": 1073.4,
-        "work": 1064.3
+        "chat": 1049.7,
+        "code": 1081.9,
+        "work": 1069.9
       },
       "openai/gpt-6-astra": {
-        "chat": 1234.7,
-        "code": 1301.6,
-        "work": 1273.6
+        "chat": 1216.2,
+        "code": 1287.3,
+        "work": 1274.9
       },
       "openai/gpt-6-astra::max": {
-        "chat": 1234.7,
-        "code": 1301.6,
-        "work": 1273.6
+        "chat": 1216.2,
+        "code": 1287.3,
+        "work": 1274.9
       },
       "openai/gpt-6-luna": {
-        "chat": 1062.4,
-        "code": 1123.3,
-        "work": 1104.0
+        "chat": 1064.1,
+        "code": 1125.2,
+        "work": 1104.3
       },
       "openai/gpt-6-luna::low": {
-        "chat": 978.9,
-        "code": 1040.7,
-        "work": 1020.5
+        "chat": 986.4,
+        "code": 1042.5,
+        "work": 1016.9
       },
       "openai/gpt-6-luna::max": {
-        "chat": 1062.4,
-        "code": 1123.3,
-        "work": 1104.0
+        "chat": 1064.1,
+        "code": 1125.2,
+        "work": 1104.3
       },
       "openai/gpt-6-luna::medium": {
-        "chat": 1024.3,
-        "code": 1088.3,
-        "work": 1067.9
+        "chat": 1025.8,
+        "code": 1087.4,
+        "work": 1065.7
       },
       "openai/gpt-6-sol": {
-        "chat": 1129.8,
-        "code": 1225.1,
-        "work": 1174.5
+        "chat": 1148.8,
+        "code": 1214.4,
+        "work": 1174.6
       },
       "openai/gpt-6-sol::max": {
-        "chat": 1129.8,
-        "code": 1225.1,
-        "work": 1174.5
+        "chat": 1148.8,
+        "code": 1214.4,
+        "work": 1174.6
       },
       "openai/gpt-6.1-sol": {
-        "chat": 1215.0,
-        "code": 1237.5,
-        "work": 1230.1
+        "chat": 1217.4,
+        "code": 1235.5,
+        "work": 1230.6
       },
       "openai/gpt-6.1-sol::max": {
-        "chat": 1215.0,
-        "code": 1237.5,
-        "work": 1230.1
+        "chat": 1217.4,
+        "code": 1235.5,
+        "work": 1230.6
       },
       "openai/gpt-6.1-sol::medium": {
-        "chat": 1170.4,
-        "code": 1239.1,
-        "work": 1209.7
+        "chat": 1171.8,
+        "code": 1223.7,
+        "work": 1198.9
       },
       "openai/gpt-6.1-terra": {
-        "chat": 1197.4,
-        "code": 1267.7,
-        "work": 1227.3
+        "chat": 1208.5,
+        "code": 1265.0,
+        "work": 1230.9
       },
       "openai/gpt-6.1-terra::max": {
-        "chat": 1197.4,
-        "code": 1267.7,
-        "work": 1227.3
+        "chat": 1208.5,
+        "code": 1265.0,
+        "work": 1230.9
       },
       "openai/gpt-6.1-terra::medium": {
-        "chat": 1125.7,
-        "code": 1188.9,
-        "work": 1155.7
+        "chat": 1134.9,
+        "code": 1187.7,
+        "work": 1155.4
       },
       "openai/gpt-6.2-astra": {
-        "chat": 1211.4,
-        "code": 1262.3,
-        "work": 1221.1
+        "chat": 1209.2,
+        "code": 1247.5,
+        "work": 1213.9
       },
       "openai/gpt-6.2-astra::max": {
-        "chat": 1211.4,
-        "code": 1262.3,
-        "work": 1221.1
+        "chat": 1209.2,
+        "code": 1247.5,
+        "work": 1213.9
       },
       "openai/gpt-6.2-sol": {
-        "chat": 1226.9,
-        "code": 1231.1,
-        "work": 1216.5
+        "chat": 1128.9,
+        "code": 1221.1,
+        "work": 1181.6
       },
       "openai/gpt-6.2-sol::max": {
-        "chat": 1226.9,
-        "code": 1231.1,
-        "work": 1216.5
+        "chat": 1128.9,
+        "code": 1221.1,
+        "work": 1181.6
       },
       "reflection/beam-1.0-501b-a23b": {
-        "chat": 1060.4,
-        "code": 972.6,
-        "work": 994.4
+        "chat": 1067.0,
+        "code": 973.4,
+        "work": 998.7
       },
       "reflection/beam-1.0-501b-a23b::default": {
-        "chat": 1060.4,
-        "code": 972.6,
-        "work": 994.4
+        "chat": 1067.0,
+        "code": 973.4,
+        "work": 998.7
       },
       "stepfun/step-5-preview": {
-        "chat": 1000.8,
-        "code": 1072.5,
-        "work": 1056.9
+        "chat": 1005.1,
+        "code": 1066.7,
+        "work": 1046.5
       },
       "stepfun/step-5-preview::default": {
-        "chat": 1000.8,
-        "code": 1072.5,
-        "work": 1056.9
+        "chat": 1005.1,
+        "code": 1066.7,
+        "work": 1046.5
       },
       "tencent/hy3": {
-        "chat": 954.1,
-        "code": 1014.2,
-        "work": 1014.2
+        "chat": 951.6,
+        "code": 1057.9,
+        "work": 1026.4
       },
       "tencent/hy3::default": {
-        "chat": 954.1,
-        "code": 1014.2,
-        "work": 1014.2
+        "chat": 951.6,
+        "code": 1057.9,
+        "work": 1026.4
       },
       "tencent/hy4": {
-        "chat": 1126.7,
-        "code": 1195.3,
-        "work": 1177.1
+        "chat": 1125.7,
+        "code": 1182.3,
+        "work": 1167.2
       },
       "tencent/hy4::default": {
-        "chat": 1126.7,
-        "code": 1195.3,
-        "work": 1177.1
+        "chat": 1125.7,
+        "code": 1182.3,
+        "work": 1167.2
       },
       "thinkingmachines/inkling": {
-        "chat": 911.2,
-        "code": 866.6,
-        "work": 847.6
+        "chat": 887.5,
+        "code": 864.5,
+        "work": 852.2
       },
       "thinkingmachines/inkling-2-mini": {
-        "chat": 974.5,
-        "code": 1023.5,
-        "work": 1019.6
+        "chat": 993.4,
+        "code": 1040.0,
+        "work": 1012.6
       },
       "thinkingmachines/inkling-2-mini::default": {
-        "chat": 974.5,
-        "code": 1023.5,
-        "work": 1019.6
+        "chat": 993.4,
+        "code": 1040.0,
+        "work": 1012.6
       },
       "thinkingmachines/inkling-2-small": {
-        "chat": 1077.6,
-        "code": 1129.1,
-        "work": 1106.5
+        "chat": 1070.8,
+        "code": 1116.6,
+        "work": 1100.8
       },
       "thinkingmachines/inkling-2-small::default": {
-        "chat": 1077.6,
-        "code": 1129.1,
-        "work": 1106.5
+        "chat": 1070.8,
+        "code": 1116.6,
+        "work": 1100.8
       },
       "thinkingmachines/inkling-small": {
-        "chat": 912.6,
-        "code": 812.7,
-        "work": 843.5
+        "chat": 897.7,
+        "code": 820.8,
+        "work": 853.2
       },
       "thinkingmachines/inkling-small::default": {
-        "chat": 912.6,
-        "code": 812.7,
-        "work": 843.5
+        "chat": 897.7,
+        "code": 820.8,
+        "work": 853.2
       },
       "thinkingmachines/inkling::default": {
-        "chat": 911.2,
-        "code": 866.6,
-        "work": 847.6
+        "chat": 887.5,
+        "code": 864.5,
+        "work": 852.2
       },
       "upstage/solar-pro4": {
-        "chat": 851.1,
-        "code": 802.1,
-        "work": 799.2
+        "chat": 856.9,
+        "code": 797.3,
+        "work": 799.1
       },
       "upstage/solar-pro4::default": {
-        "chat": 851.1,
-        "code": 802.1,
-        "work": 799.2
+        "chat": 856.9,
+        "code": 797.3,
+        "work": 799.1
       },
       "xai/grok-4.6": {
-        "chat": 1087.3,
-        "code": 1111.1,
-        "work": 1100.2
+        "chat": 1101.1,
+        "code": 1103.1,
+        "work": 1098.4
       },
       "xai/grok-4.6::xhigh": {
-        "chat": 1087.3,
-        "code": 1111.1,
-        "work": 1100.2
+        "chat": 1101.1,
+        "code": 1103.1,
+        "work": 1098.4
       },
       "xai/grok-4.7": {
-        "chat": 1106.4,
-        "code": 1135.6,
-        "work": 1115.6
+        "chat": 1099.5,
+        "code": 1142.5,
+        "work": 1121.7
       },
       "xai/grok-4.7::xhigh": {
-        "chat": 1106.4,
-        "code": 1135.6,
-        "work": 1115.6
+        "chat": 1099.5,
+        "code": 1142.5,
+        "work": 1121.7
       },
       "xiaomi/mimo-v2.5-pro": {
-        "chat": 982.4,
-        "code": 966.4,
-        "work": 960.6
+        "chat": 984.0,
+        "code": 968.7,
+        "work": 962.8
       },
       "xiaomi/mimo-v2.5-pro::default": {
-        "chat": 982.4,
-        "code": 966.4,
-        "work": 960.6
+        "chat": 984.0,
+        "code": 968.7,
+        "work": 962.8
       },
       "xiaomi/mimo-v2.6-flash": {
-        "chat": 1063.8,
-        "code": 1088.3,
-        "work": 1085.3
+        "chat": 1061.1,
+        "code": 1089.6,
+        "work": 1087.3
       },
       "xiaomi/mimo-v2.6-flash::default": {
-        "chat": 1063.8,
-        "code": 1088.3,
-        "work": 1085.3
+        "chat": 1061.1,
+        "code": 1089.6,
+        "work": 1087.3
       },
       "xiaomi/mimo-v2.6-pro": {
-        "chat": 1070.3,
-        "code": 1108.7,
-        "work": 1103.6
+        "chat": 1076.7,
+        "code": 1110.2,
+        "work": 1105.9
       },
       "xiaomi/mimo-v2.6-pro::default": {
-        "chat": 1070.3,
-        "code": 1108.7,
-        "work": 1103.6
+        "chat": 1076.7,
+        "code": 1110.2,
+        "work": 1105.9
       },
       "zhipuai/glm-5.2": {
-        "chat": 1050.2,
-        "code": 1111.0,
-        "work": 1096.5
+        "chat": 1053.8,
+        "code": 1104.2,
+        "work": 1088.2
       },
       "zhipuai/glm-5.2::max": {
-        "chat": 1050.2,
-        "code": 1111.0,
-        "work": 1096.5
+        "chat": 1053.8,
+        "code": 1104.2,
+        "work": 1088.2
       },
       "zhipuai/glm-5.3": {
-        "chat": 1071.4,
-        "code": 1098.1,
-        "work": 1093.5
+        "chat": 1077.0,
+        "code": 1097.7,
+        "work": 1087.6
       },
       "zhipuai/glm-5.3-flash": {
-        "chat": 1031.1,
-        "code": 1063.5,
-        "work": 1046.9
+        "chat": 1040.4,
+        "code": 1060.9,
+        "work": 1050.6
       },
       "zhipuai/glm-5.3-flash::default": {
-        "chat": 1031.1,
-        "code": 1063.5,
-        "work": 1046.9
+        "chat": 1040.4,
+        "code": 1060.9,
+        "work": 1050.6
       },
       "zhipuai/glm-5.3::max": {
-        "chat": 1071.4,
-        "code": 1098.1,
-        "work": 1093.5
+        "chat": 1077.0,
+        "code": 1097.7,
+        "work": 1087.6
       },
       "zhipuai/glm-5.4": {
-        "chat": 1084.2,
-        "code": 1151.4,
-        "work": 1149.3
+        "chat": 1064.7,
+        "code": 1123.4,
+        "work": 1110.5
       },
       "zhipuai/glm-5.4::max": {
-        "chat": 1084.2,
-        "code": 1151.4,
-        "work": 1149.3
+        "chat": 1064.7,
+        "code": 1123.4,
+        "work": 1110.5
       }
     },
     "lmarena-elo": {
@@ -6657,602 +6661,584 @@
   "entries": {
     "lmarena-agent": {
       "alibaba/qwen3.7-max::default": {
-        "cost": 0.3998,
+        "cost": 0.4135,
         "modelId": "alibaba/qwen3.7-max",
         "name": "Qwen3.7-Max",
-        "rank": 65,
-        "sessions": 24192,
+        "rank": 63,
+        "sessions": 24559,
         "variant": null
       },
       "alibaba/qwen3.7-plus::default": {
-        "cost": 0.1761,
+        "cost": 0.1856,
         "modelId": "alibaba/qwen3.7-plus",
         "name": "Qwen3.7-Plus",
-        "rank": 66,
-        "sessions": 14306,
+        "rank": 64,
+        "sessions": 14673,
         "variant": null
       },
       "alibaba/qwen3.8-27b::default": {
-        "cost": 0.5461,
+        "cost": 0.51,
         "modelId": "alibaba/qwen3.8-27b",
         "name": "Qwen3.8-27B",
-        "rank": 60,
-        "sessions": 45148,
+        "rank": 57,
+        "sessions": 45416,
         "variant": null
       },
       "alibaba/qwen3.8-flash-next::default": {
-        "cost": 0.311,
+        "cost": 0.2886,
         "modelId": "alibaba/qwen3.8-flash-next",
         "name": "Qwen3.8-Flash-Next",
-        "rank": 59,
-        "sessions": 73923,
+        "rank": 55,
+        "sessions": 75600,
         "variant": null
       },
       "alibaba/qwen3.8-max::default": {
-        "cost": 1.6613,
+        "cost": 1.5005,
         "modelId": "alibaba/qwen3.8-max",
         "name": "Qwen3.8-Max",
-        "rank": 44,
-        "sessions": 59545,
+        "rank": 43,
+        "sessions": 61438,
         "variant": null
       },
       "alibaba/qwen4-35b-a3b::default": {
-        "cost": 0.0992,
+        "cost": 0.0735,
         "modelId": "alibaba/qwen4-35b-a3b",
         "name": "Qwen4-35B-A3B",
-        "rank": 46,
-        "sessions": 4502,
+        "rank": 44,
+        "sessions": 7809,
         "variant": null
       },
       "alibaba/qwen4-max::xhigh": {
-        "cost": 0.5801,
+        "cost": 1.914,
         "modelId": "alibaba/qwen4-max",
         "name": "Qwen4-Max (xHigh)",
-        "rank": 22,
-        "sessions": 10896,
+        "rank": 23,
+        "sessions": 14934,
         "variant": "xHigh"
       },
       "amazon/ergo-1.0::default": {
-        "cost": 0.3284,
+        "cost": 0.3134,
         "modelId": "amazon/ergo-1.0",
         "name": "Ergo",
-        "rank": 39,
-        "sessions": 8804,
+        "rank": 51,
+        "sessions": 12574,
         "variant": null
       },
       "anthropic/claude-fable-5-1::max": {
-        "cost": 10.4234,
+        "cost": 10.0787,
         "modelId": "anthropic/claude-fable-5-1",
         "name": "Claude Fable 5.1 (Max)",
-        "rank": 8,
-        "sessions": 11627,
+        "rank": 7,
+        "sessions": 11875,
         "variant": "Max"
       },
       "anthropic/claude-fable-5-2::max": {
-        "cost": 21.6598,
+        "cost": 12.0606,
         "modelId": "anthropic/claude-fable-5-2",
         "name": "Claude Fable 5.2 (Max)",
         "rank": 1,
-        "sessions": 9146,
+        "sessions": 12785,
         "variant": "Max"
       },
       "anthropic/claude-fable-5::high": {
-        "cost": 4.3897,
+        "cost": 4.77,
         "modelId": "anthropic/claude-fable-5",
         "name": "Claude Fable 5 (High)",
         "rank": 20,
-        "sessions": 30357,
+        "sessions": 30762,
         "variant": "High"
       },
       "anthropic/claude-haiku-5-5::high": {
-        "cost": 0.1524,
+        "cost": 0.165,
         "modelId": "anthropic/claude-haiku-5-5",
         "name": "Claude Haiku 5.5 (High)",
-        "rank": 34,
-        "sessions": 27131,
+        "rank": 36,
+        "sessions": 29445,
         "variant": "High"
       },
       "anthropic/claude-opus-5-5::high": {
-        "cost": 2.2508,
+        "cost": 2.4359,
         "modelId": "anthropic/claude-opus-5-5",
         "name": "Claude Opus 5.5 (High)",
-        "rank": 7,
-        "sessions": 18692,
+        "rank": 6,
+        "sessions": 19262,
         "variant": "High"
       },
       "anthropic/claude-opus-5-5::max": {
-        "cost": 8.0248,
+        "cost": 8.0821,
         "modelId": "anthropic/claude-opus-5-5",
         "name": "Claude Opus 5.5 (Max)",
         "rank": 2,
-        "sessions": 9976,
+        "sessions": 10621,
         "variant": "Max"
       },
       "anthropic/claude-opus-5::max": {
-        "cost": 9.9362,
+        "cost": 7.0454,
         "modelId": "anthropic/claude-opus-5",
         "name": "Claude Opus 5 (Max)",
-        "rank": 19,
-        "sessions": 18309,
+        "rank": 18,
+        "sessions": 18664,
         "variant": "Max"
       },
       "anthropic/claude-sonnet-5-5::high": {
-        "cost": 0.8899,
+        "cost": 1.0724,
         "modelId": "anthropic/claude-sonnet-5-5",
         "name": "Claude Sonnet 5.5 (High)",
-        "rank": 18,
-        "sessions": 8816,
+        "rank": 15,
+        "sessions": 9414,
         "variant": "High"
       },
       "anthropic/claude-sonnet-5-5::max": {
-        "cost": 4.976,
+        "cost": 5.025,
         "modelId": "anthropic/claude-sonnet-5-5",
         "name": "Claude Sonnet 5.5 (Max)",
-        "rank": 6,
-        "sessions": 6177,
+        "rank": 5,
+        "sessions": 6490,
         "variant": "Max"
       },
       "anthropic/claude-sonnet-5::high": {
-        "cost": 1.1948,
+        "cost": 1.5254,
         "modelId": "anthropic/claude-sonnet-5",
         "name": "Claude Sonnet 5 (High)",
         "rank": 31,
-        "sessions": 23552,
+        "sessions": 24008,
         "variant": "High"
       },
       "deepseek/deepseek-v4-pro-0813::high": {
         "modelId": "deepseek/deepseek-v4-pro-0813",
         "name": "DeepSeek-V4-Pro (High, 20260813)",
-        "rank": 49,
-        "sessions": 5491,
+        "rank": 47,
+        "sessions": 5484,
         "variant": "High"
       },
       "deepseek/deepseek-v4.1-flash-1017::max": {
-        "cost": 0.172,
+        "cost": 0.1751,
         "modelId": "deepseek/deepseek-v4.1-flash-1017",
         "name": "DeepSeek-V4.1-Flash-20261017 (Max)",
-        "rank": 35,
-        "sessions": 99002,
+        "rank": 40,
+        "sessions": 132540,
         "variant": "Max"
       },
       "google/gemini-3.1-pro-preview::default": {
-        "cost": 0.4681,
+        "cost": 0.6822,
         "modelId": "google/gemini-3.1-pro-preview",
         "name": "Gemini 3.1 Pro Preview",
-        "rank": 58,
-        "sessions": 42142,
+        "rank": 56,
+        "sessions": 42349,
         "variant": null
       },
       "google/gemini-3.7-flash::high": {
-        "cost": 0.5436,
+        "cost": 0.6197,
         "modelId": "google/gemini-3.7-flash",
         "name": "Gemini 3.7 Flash (High)",
-        "rank": 53,
-        "sessions": 44439,
+        "rank": 49,
+        "sessions": 44665,
         "variant": "High"
       },
       "google/gemini-3.8-flash::high": {
-        "cost": 0.9515,
+        "cost": 0.8734,
         "modelId": "google/gemini-3.8-flash",
         "name": "Gemini 3.8 Flash (High)",
         "rank": 28,
-        "sessions": 36065,
+        "sessions": 36444,
         "variant": "High"
       },
       "google/gemini-4-argon::high": {
-        "cost": 1.5086,
+        "cost": 1.2301,
         "modelId": "google/gemini-4-argon",
         "name": "Gemini 4 Argon (High)",
         "rank": 13,
-        "sessions": 40435,
+        "sessions": 42772,
         "variant": "High"
       },
       "google/gemini-4-carbon::high": {
-        "cost": 2.8372,
+        "cost": 2.2601,
         "modelId": "google/gemini-4-carbon",
         "name": "Gemini 4 Carbon (High)",
-        "rank": 4,
-        "sessions": 50167,
+        "rank": 3,
+        "sessions": 60837,
         "variant": "High"
       },
       "google/gemini-4-hydrogen::xhigh": {
-        "cost": 1.5015,
+        "cost": 1.5587,
         "modelId": "google/gemini-4-hydrogen",
         "name": "Gemini 4 Hydrogen (xHigh)",
         "rank": 9,
-        "sessions": 12077,
+        "sessions": 15948,
         "variant": "xHigh"
       },
       "google/gemini-4-neon::xhigh": {
-        "cost": 2.8565,
+        "cost": 2.6912,
         "modelId": "google/gemini-4-neon",
         "name": "Gemini 4 Neon (xHigh)",
-        "rank": 3,
-        "sessions": 9712,
+        "rank": 4,
+        "sessions": 12812,
         "variant": "xHigh"
       },
       "meta/muse-ember-1.0::max": {
-        "cost": 0.0229,
+        "cost": 0.0234,
         "modelId": "meta/muse-ember-1.0",
         "name": "Muse Ember (Max)",
-        "rank": 40,
-        "sessions": 78406,
+        "rank": 42,
+        "sessions": 135888,
+        "variant": "Max"
+      },
+      "meta/muse-ember-1.1::max": {
+        "cost": 0.0307,
+        "modelId": "meta/muse-ember-1.1",
+        "name": "Muse Ember 1.1 (Max)",
+        "rank": 27,
+        "sessions": 7456,
         "variant": "Max"
       },
       "meta/muse-spark-1.1::default": {
+        "cost": 0.6181,
         "modelId": "meta/muse-spark-1.1",
         "name": "Muse Spark 1.1",
-        "rank": 69,
-        "sessions": 90662,
+        "rank": 65,
+        "sessions": 90529,
         "variant": null
       },
       "meta/muse-spark-1.2::xhigh": {
-        "cost": 0.6986,
+        "cost": 0.6277,
         "modelId": "meta/muse-spark-1.2",
         "name": "Muse Spark 1.2 (xHigh)",
-        "rank": 68,
-        "sessions": 39879,
+        "rank": 66,
+        "sessions": 40283,
         "variant": "xHigh"
       },
       "meta/muse-spark-1.3::max": {
-        "cost": 0.6044,
+        "cost": 0.6647,
         "modelId": "meta/muse-spark-1.3",
         "name": "Muse Spark 1.3 (Max)",
         "rank": 30,
-        "sessions": 61824,
+        "sessions": 62665,
         "variant": "Max"
       },
       "meta/muse-wonder-1.0::max": {
-        "cost": 1.7632,
+        "cost": 1.8992,
         "modelId": "meta/muse-wonder-1.0",
         "name": "Muse Wonder (Max)",
         "rank": 32,
-        "sessions": 13249,
+        "sessions": 14619,
         "variant": "Max"
       },
       "minimax/MiniMax-M3.1-Flash::default": {
-        "cost": 0.3103,
+        "cost": 0.2577,
         "modelId": "minimax/MiniMax-M3.1-Flash",
         "name": "MiniMax-M3.1-Flash",
-        "rank": 56,
-        "sessions": 12378,
+        "rank": 53,
+        "sessions": 13951,
         "variant": null
       },
       "minimax/MiniMax-M3::default": {
-        "cost": 0.872,
+        "cost": 0.3818,
         "modelId": "minimax/MiniMax-M3",
         "name": "MiniMax-M3",
-        "rank": 70,
-        "sessions": 25520,
+        "rank": 68,
+        "sessions": 25898,
         "variant": null
       },
       "minimax/MiniMax-M4::default": {
-        "cost": 0.7204,
+        "cost": 0.6629,
         "modelId": "minimax/MiniMax-M4",
         "name": "MiniMax-M4",
-        "rank": 17,
-        "sessions": 10021,
+        "rank": 14,
+        "sessions": 15183,
         "variant": null
       },
       "mistral/mistral-large-4::default": {
-        "cost": 0.3995,
+        "cost": 0.4115,
         "modelId": "mistral/mistral-large-4",
         "name": "Mistral Large 4",
-        "rank": 62,
-        "sessions": 4863,
+        "rank": 59,
+        "sessions": 6754,
         "variant": null
       },
       "mistral/mistral-medium-3-5::default": {
-        "cost": 0.5205,
+        "cost": 0.5454,
         "modelId": "mistral/mistral-medium-3-5",
         "name": "Mistral Medium 3.5",
-        "rank": 73,
-        "sessions": 9076,
+        "rank": 70,
+        "sessions": 9194,
         "variant": null
       },
       "moonshotai/kimi-k3.1-pro::max": {
-        "cost": 1.4311,
+        "cost": 1.5144,
         "modelId": "moonshotai/kimi-k3.1-pro",
         "name": "Kimi K3.1 Pro (Max)",
         "rank": 25,
-        "sessions": 19109,
+        "sessions": 21693,
         "variant": "Max"
       },
       "moonshotai/kimi-k3::max": {
-        "cost": 1.6786,
+        "cost": 1.4104,
         "modelId": "moonshotai/kimi-k3",
         "name": "Kimi K3 (Max)",
-        "rank": 42,
-        "sessions": 99409,
+        "rank": 39,
+        "sessions": 100418,
         "variant": "Max"
       },
       "nvidia/nemotron-3-ultra-550b-a55b::default": {
-        "cost": 0.2067,
+        "cost": 0.1421,
         "modelId": "nvidia/nemotron-3-ultra-550b-a55b",
         "name": "Nemotron 3 Ultra",
-        "rank": 75,
-        "sessions": 4850,
+        "rank": 72,
+        "sessions": 5085,
         "variant": null
       },
       "nvidia/nemotron-3.5-super-vl-120b-a12b::default": {
         "modelId": "nvidia/nemotron-3.5-super-vl-120b-a12b",
         "name": "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)",
-        "rank": 74,
-        "sessions": 40400,
+        "rank": 71,
+        "sessions": 51224,
         "variant": null
-      },
-      "openai/gpt-5.4::high": {
-        "modelId": "openai/gpt-5.4",
-        "name": "GPT-5.4 (High)",
-        "rank": 47,
-        "sessions": 38309,
-        "variant": "High"
-      },
-      "openai/gpt-5.5::default": {
-        "modelId": "openai/gpt-5.5",
-        "name": "GPT-5.5",
-        "rank": 50,
-        "sessions": 39929,
-        "variant": null
-      },
-      "openai/gpt-5.5::xhigh": {
-        "modelId": "openai/gpt-5.5",
-        "name": "GPT-5.5 (xHigh)",
-        "rank": 43,
-        "sessions": 31661,
-        "variant": "xHigh"
-      },
-      "openai/gpt-5.6-luna::xhigh": {
-        "modelId": "openai/gpt-5.6-luna",
-        "name": "GPT-5.6 Luna (xHigh)",
-        "rank": 54,
-        "sessions": 35343,
-        "variant": "xHigh"
       },
       "openai/gpt-5.6-sol::xhigh": {
-        "cost": 2.0014,
+        "cost": 2.0659,
         "modelId": "openai/gpt-5.6-sol",
         "name": "GPT-5.6 Sol (xHigh)",
         "rank": 26,
-        "sessions": 28282,
+        "sessions": 28774,
         "variant": "xHigh"
       },
       "openai/gpt-5.6-terra::xhigh": {
-        "cost": 0.7022,
+        "cost": 0.7155,
         "modelId": "openai/gpt-5.6-terra",
         "name": "GPT-5.6 Terra (xHigh)",
-        "rank": 51,
-        "sessions": 30638,
+        "rank": 48,
+        "sessions": 31061,
         "variant": "xHigh"
       },
       "openai/gpt-6-astra::max": {
-        "cost": 9.8538,
+        "cost": 6.8401,
         "modelId": "openai/gpt-6-astra",
         "name": "GPT-6 Astra (Max)",
-        "rank": 5,
-        "sessions": 11757,
+        "rank": 8,
+        "sessions": 12207,
         "variant": "Max"
       },
       "openai/gpt-6-luna::low": {
-        "cost": 0.0118,
+        "cost": 0.0115,
         "modelId": "openai/gpt-6-luna",
         "name": "GPT-6 Luna (Low)",
-        "rank": 61,
-        "sessions": 49714,
+        "rank": 60,
+        "sessions": 65425,
         "variant": "Low"
       },
       "openai/gpt-6-luna::max": {
-        "cost": 0.1129,
+        "cost": 0.1067,
         "modelId": "openai/gpt-6-luna",
         "name": "GPT-6 Luna (Max)",
-        "rank": 38,
-        "sessions": 191593,
+        "rank": 37,
+        "sessions": 216922,
         "variant": "Max"
       },
       "openai/gpt-6-luna::medium": {
-        "cost": 0.0355,
+        "cost": 0.031,
         "modelId": "openai/gpt-6-luna",
         "name": "GPT-6 Luna (Medium)",
-        "rank": 52,
-        "sessions": 106194,
+        "rank": 50,
+        "sessions": 152119,
         "variant": "Medium"
       },
       "openai/gpt-6-sol::max": {
-        "cost": 2.169,
+        "cost": 2.0298,
         "modelId": "openai/gpt-6-sol",
         "name": "GPT-6 Sol (Max)",
-        "rank": 21,
-        "sessions": 10800,
+        "rank": 19,
+        "sessions": 11482,
         "variant": "Max"
       },
       "openai/gpt-6.1-sol::max": {
-        "cost": 1.4052,
+        "cost": 1.0973,
         "modelId": "openai/gpt-6.1-sol",
         "name": "GPT-6.1 Sol (Max)",
         "rank": 10,
-        "sessions": 24752,
+        "sessions": 26117,
         "variant": "Max"
       },
       "openai/gpt-6.1-sol::medium": {
-        "cost": 0.4661,
+        "cost": 0.4638,
         "modelId": "openai/gpt-6.1-sol",
         "name": "GPT-6.1 Sol (Medium)",
-        "rank": 15,
-        "sessions": 20945,
+        "rank": 17,
+        "sessions": 25605,
         "variant": "Medium"
       },
       "openai/gpt-6.1-terra::max": {
-        "cost": 1.148,
+        "cost": 0.991,
         "modelId": "openai/gpt-6.1-terra",
         "name": "GPT-6.1 Terra (Max)",
-        "rank": 12,
-        "sessions": 25106,
+        "rank": 11,
+        "sessions": 31244,
         "variant": "Max"
       },
       "openai/gpt-6.1-terra::medium": {
-        "cost": 0.1955,
+        "cost": 0.1889,
         "modelId": "openai/gpt-6.1-terra",
         "name": "GPT-6.1 Terra (Medium)",
         "rank": 24,
-        "sessions": 60637,
+        "sessions": 86213,
         "variant": "Medium"
       },
       "openai/gpt-6.2-astra::max": {
-        "cost": 4.8546,
+        "cost": 3.8944,
         "modelId": "openai/gpt-6.2-astra",
         "name": "GPT-6.2 Astra (Max)",
-        "rank": 11,
-        "sessions": 7937,
+        "rank": 12,
+        "sessions": 10832,
         "variant": "Max"
       },
       "openai/gpt-6.2-sol::max": {
-        "cost": 1.0809,
+        "cost": 1.1739,
         "modelId": "openai/gpt-6.2-sol",
         "name": "GPT-6.2 Sol (Max)",
-        "rank": 14,
-        "sessions": 7158,
+        "rank": 21,
+        "sessions": 9995,
         "variant": "Max"
       },
       "reflection/beam-1.0-501b-a23b::default": {
         "modelId": "reflection/beam-1.0-501b-a23b",
         "name": "Beam 1.0 501B A23B",
-        "rank": 67,
-        "sessions": 9437,
+        "rank": 62,
+        "sessions": 9546,
         "variant": null
       },
       "stepfun/step-5-preview::default": {
-        "cost": 0.6913,
+        "cost": 0.7756,
         "modelId": "stepfun/step-5-preview",
         "name": "Step 5 Preview",
-        "rank": 57,
-        "sessions": 12772,
+        "rank": 54,
+        "sessions": 13176,
         "variant": null
       },
       "tencent/hy3::default": {
-        "cost": 0.0604,
+        "cost": 0.0725,
         "modelId": "tencent/hy3",
         "name": "Hy3",
-        "rank": 63,
-        "sessions": 18781,
+        "rank": 58,
+        "sessions": 21182,
         "variant": null
       },
       "tencent/hy4::default": {
-        "cost": 0.4068,
+        "cost": 0.5954,
         "modelId": "tencent/hy4",
         "name": "Hy4",
-        "rank": 23,
-        "sessions": 25951,
+        "rank": 22,
+        "sessions": 34597,
         "variant": null
       },
       "thinkingmachines/inkling-2-mini::default": {
-        "cost": 0.1802,
+        "cost": 0.1669,
         "modelId": "thinkingmachines/inkling-2-mini",
         "name": "Inkling 2 Mini",
-        "rank": 64,
-        "sessions": 4092,
+        "rank": 61,
+        "sessions": 5269,
         "variant": null
       },
       "thinkingmachines/inkling-2-small::default": {
-        "cost": 0.2538,
+        "cost": 0.2674,
         "modelId": "thinkingmachines/inkling-2-small",
         "name": "Inkling 2 Small",
-        "rank": 33,
-        "sessions": 33516,
+        "rank": 38,
+        "sessions": 44134,
         "variant": null
       },
       "thinkingmachines/inkling-small::default": {
-        "cost": 0.1823,
+        "cost": 0.1944,
         "modelId": "thinkingmachines/inkling-small",
         "name": "Inkling-Small",
-        "rank": 77,
-        "sessions": 9266,
+        "rank": 73,
+        "sessions": 9417,
         "variant": null
       },
       "thinkingmachines/inkling::default": {
-        "cost": 0.2506,
+        "cost": 0.4003,
         "modelId": "thinkingmachines/inkling",
         "name": "Inkling",
-        "rank": 76,
-        "sessions": 22744,
+        "rank": 74,
+        "sessions": 22870,
         "variant": null
       },
       "upstage/solar-pro4::default": {
-        "cost": 0.0612,
+        "cost": 0.0573,
         "modelId": "upstage/solar-pro4",
         "name": "Solar Pro 4",
-        "rank": 78,
-        "sessions": 7840,
+        "rank": 75,
+        "sessions": 8086,
         "variant": null
       },
       "xai/grok-4.6::xhigh": {
-        "cost": 2.1483,
+        "cost": 2.0349,
         "modelId": "xai/grok-4.6",
         "name": "Grok 4.6 (xHigh)",
-        "rank": 37,
-        "sessions": 20966,
+        "rank": 34,
+        "sessions": 21196,
         "variant": "xHigh"
       },
       "xai/grok-4.7::xhigh": {
-        "cost": 3.2914,
+        "cost": 3.5695,
         "modelId": "xai/grok-4.7",
         "name": "Grok 4.7 (xHigh)",
         "rank": 29,
-        "sessions": 14047,
+        "sessions": 14440,
         "variant": "xHigh"
       },
       "xiaomi/mimo-v2.5-pro::default": {
+        "cost": 0.102,
         "modelId": "xiaomi/mimo-v2.5-pro",
         "name": "MiMo-V2.5-Pro",
-        "rank": 71,
-        "sessions": 26771,
+        "rank": 67,
+        "sessions": 26731,
         "variant": null
       },
       "xiaomi/mimo-v2.6-flash::default": {
-        "cost": 0.0801,
+        "cost": 0.0756,
         "modelId": "xiaomi/mimo-v2.6-flash",
         "name": "MiMo-V2.6-Flash",
-        "rank": 48,
-        "sessions": 35252,
+        "rank": 46,
+        "sessions": 52652,
         "variant": null
       },
       "xiaomi/mimo-v2.6-pro::default": {
-        "cost": 0.1967,
+        "cost": 0.1798,
         "modelId": "xiaomi/mimo-v2.6-pro",
         "name": "MiMo-V2.6-Pro",
-        "rank": 36,
-        "sessions": 45183,
+        "rank": 33,
+        "sessions": 54054,
         "variant": null
       },
       "zhipuai/glm-5.2::max": {
-        "cost": 0.8317,
+        "cost": 1.2402,
         "modelId": "zhipuai/glm-5.2",
         "name": "GLM-5.2 (Max)",
         "rank": 45,
-        "sessions": 53812,
+        "sessions": 54685,
         "variant": "Max"
       },
       "zhipuai/glm-5.3-flash::default": {
-        "cost": 0.2332,
+        "cost": 0.1989,
         "modelId": "zhipuai/glm-5.3-flash",
         "name": "GLM-5.3-Flash",
-        "rank": 55,
-        "sessions": 71353,
+        "rank": 52,
+        "sessions": 72551,
         "variant": null
       },
       "zhipuai/glm-5.3::max": {
-        "cost": 1.394,
+        "cost": 1.3721,
         "modelId": "zhipuai/glm-5.3",
         "name": "GLM-5.3 (Max)",
         "rank": 41,
-        "sessions": 63773,
+        "sessions": 63926,
         "variant": "Max"
       },
       "zhipuai/glm-5.4::max": {
-        "cost": 1.0605,
+        "cost": 0.9879,
         "modelId": "zhipuai/glm-5.4",
         "name": "GLM-5.4 (Max)",
-        "rank": 27,
-        "sessions": 5227,
+        "rank": 35,
+        "sessions": 7148,
         "variant": "Max"
       }
     },
