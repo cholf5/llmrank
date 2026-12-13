@@ -23,12 +23,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       actions: read
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -93,8 +94,8 @@ jobs:
       - name: Test data pipeline
         run: python -m unittest discover -s scripts -p "test_*.py"
 
-      # Generated files never enter git. Keep a short-lived workflow artifact
-      # so a failed deployment can be investigated or rolled back.
+      # Generated model snapshots never enter git. Keep a short-lived workflow
+      # artifact so a failed deployment can be investigated or rolled back.
       - name: Upload generated data snapshot
         uses: actions/upload-artifact@v4
         with:
@@ -107,6 +108,32 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+      # A manual refresh is the review step. Persist its snapshot so a later
+      # push or scheduled deploy cannot revert the site to the previous scores.
+      - name: Persist refreshed benchmark snapshot
+        if: github.event_name == 'workflow_dispatch' && inputs.refresh_benchmarks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- src/data/benchmarks.json scripts/benchmark_aliases.json; then
+            echo "Benchmark snapshot unchanged; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/benchmarks.json scripts/benchmark_aliases.json
+          git commit -m "chore: refresh benchmark scores to $(date -u +%F)"
+          for attempt in 1 2 3; do
+            if git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main; then
+              exit 0
+            fi
+            echo "Push rejected; rebasing on origin/main (attempt ${attempt})."
+            git fetch origin main
+            git rebase origin/main
+          done
+          echo "::error::Could not persist the refreshed benchmark snapshot."
+          exit 1
 
       - uses: actions/upload-pages-artifact@v3
         with:

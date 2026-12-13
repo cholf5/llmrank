@@ -125,7 +125,9 @@ latest data artifact/release first and fall back to a live sync.
 
 **Decision:** `src/data/models.json` is generated and **gitignored**. It is never
 committed and there is no data branch. `src/data/benchmarks.json` is different: it is a
-small, manually curated source file with provenance, so it stays in the repository.
+small, manually curated source file with provenance, so it stays in the repository. A
+manual `Refresh data` run commits the refreshed benchmark snapshot back to `main` after
+validation; the model snapshot remains a build artifact.
 
 **Why generated data is out of git:**
 
@@ -140,8 +142,8 @@ the snapshot is missing.
 
 **Rollback/audit:** `update-data.yml` uploads a 30-day `data-snapshot` workflow artifact.
 If a longer audit trail is needed, publish snapshots as GitHub Release assets; do not
-reintroduce generated data into git. The generated model file was removed from git
-history before the first push.
+reintroduce the generated model snapshot into git. The generated model file was removed
+from git history before the first push.
 
 **If zero data in the repository is required:** move `benchmarks.json` to a release or
 artifact as well, and download it during the build. This is not the current choice

@@ -204,11 +204,14 @@ GitHub Pages is static, so data updates are build-time updates:
    runs the web tests, builds and deploys. A manual dispatch with the `refresh_benchmarks`
    input also runs the benchmark adapters before validation; scheduled runs validate the
    reviewed snapshot instead of replacing it.
-3. Generated JSON stays in the runner: it is bundled into `dist/` and **never committed**.
-   A 30-day workflow artifact (`data-snapshot`) is uploaded for debugging and rollback.
+3. The generated model snapshot stays in the runner: it is bundled into `dist/` and
+   **never committed**. A manual benchmark refresh commits the reviewed
+   `src/data/benchmarks.json` back to `main`, so later push and scheduled deploys keep
+   the refreshed scores. A 30-day workflow artifact (`data-snapshot`) is uploaded for
+   debugging and rollback.
 4. If validation fails, the workflow stops and the last successful deployment stays live.
-5. `deploy.yml` and `ci.yml` also generate the snapshot before building, so a code push
-   never depends on a committed data file.
+5. `deploy.yml` and `ci.yml` also generate the model snapshot before building, so a code
+   push never depends on a committed model snapshot.
 
 `.github/workflows/deploy.yml` handles normal pushes to `main`. `.github/workflows/ci.yml`
 runs lint, tests and build on pull requests. Browser interaction tests run with
