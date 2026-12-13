@@ -454,6 +454,53 @@ class NumericMainTests(unittest.TestCase):
         self.assertEqual(payload["models"][0]["id"], "p/m")
 
 
+class DeepSeekCanonicalStabilityTests(unittest.TestCase):
+    """models.dev alternates the V4 Pro canonical between the dated snapshot
+    id and the family id. The generated registry must keep one stable id."""
+
+    def listing(self, name):
+        return {
+            "name": name,
+            "canonical_model_id": "deepseek/deepseek-v4-pro-0813",
+            "modalities": {"input": ["text"], "output": ["text"]},
+            "limit": {"context": 1048576, "output": 393216},
+            "cost": {"input": 0.14, "output": 0.28},
+        }
+
+    def test_dated_canonical_is_rewritten_to_the_family_id(self):
+        catalogue = {
+            "deepseek": {"models": {"deepseek-v4-pro": self.listing("DeepSeek V4 Pro")}},
+            "openrouter": {
+                "models": {"deepseek/deepseek-v4-pro": self.listing("DeepSeek V4 Pro")}
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "models.json")
+            with contextlib.ExitStack() as stack:
+                stack.enter_context(
+                    mock.patch.object(sm, "load_source", return_value=catalogue)
+                )
+                stack.enter_context(mock.patch.object(sm, "OUT", out))
+                stack.enter_context(
+                    mock.patch.object(sm, "previous_model_count", return_value=None)
+                )
+                for name, value in (
+                    ("MIN_RAW_MODELS", 1),
+                    ("MIN_PROVIDERS", 1),
+                    ("MIN_MODELS_HARD", 1),
+                    ("MIN_MODELS_EXPECTED", 1),
+                ):
+                    stack.enter_context(mock.patch.object(sm, name, value))
+                self.assertEqual(sm.main([]), 0)
+            with open(out, encoding="utf-8") as fh:
+                payload = json.load(fh)
+        self.assertEqual(
+            [model["id"] for model in payload["models"]],
+            ["deepseek/deepseek-v4-pro"],
+        )
+        self.assertEqual(payload["models"][0]["canonical"], "deepseek/deepseek-v4-pro")
+
+
 class SnapshotGuardMainTests(unittest.TestCase):
     catalogue = {
         "p": {

@@ -617,14 +617,14 @@
     "deepseek/deepseek-v4-flash::default": {
       "lmarena-elo": 1435.6
     },
-    "deepseek/deepseek-v4-pro-0813": {
+    "deepseek/deepseek-v4-pro": {
       "lmarena-agent": 1077.1,
       "lmarena-elo": 1458.0
     },
-    "deepseek/deepseek-v4-pro-0813::default": {
+    "deepseek/deepseek-v4-pro::default": {
       "lmarena-elo": 1458.0
     },
-    "deepseek/deepseek-v4-pro-0813::high": {
+    "deepseek/deepseek-v4-pro::high": {
       "lmarena-agent": 1077.1,
       "lmarena-elo": 1463.6
     },
@@ -1071,12 +1071,6 @@
     },
     "mistral/mistral-small-3.1-24b-instruct::default": {
       "lmarena-elo": 1302.6
-    },
-    "mistral/mixtral-8x22b-instruct": {
-      "lmarena-elo": 1229.7
-    },
-    "mistral/mixtral-8x22b-instruct::default": {
-      "lmarena-elo": 1229.7
     },
     "mistral/mixtral-8x7b-instruct-v0.1": {
       "lmarena-elo": 1197.3
@@ -2598,12 +2592,12 @@
         "code": 1123.3,
         "work": 1117.5
       },
-      "deepseek/deepseek-v4-pro-0813": {
+      "deepseek/deepseek-v4-pro": {
         "chat": 1037.5,
         "code": 1087.1,
         "work": 1086.2
       },
-      "deepseek/deepseek-v4-pro-0813::high": {
+      "deepseek/deepseek-v4-pro::high": {
         "chat": 1037.5,
         "code": 1087.1,
         "work": 1086.2
@@ -4302,7 +4296,7 @@
         "instruction_following": 1427.8,
         "math": 1423.8
       },
-      "deepseek/deepseek-v4-pro-0813": {
+      "deepseek/deepseek-v4-pro": {
         "chinese": 1488.1,
         "coding": 1500.6,
         "creative_writing": 1446.4,
@@ -4310,7 +4304,7 @@
         "instruction_following": 1452.8,
         "math": 1442.9
       },
-      "deepseek/deepseek-v4-pro-0813::default": {
+      "deepseek/deepseek-v4-pro::default": {
         "chinese": 1488.1,
         "coding": 1500.6,
         "creative_writing": 1446.4,
@@ -4318,7 +4312,7 @@
         "instruction_following": 1452.8,
         "math": 1442.9
       },
-      "deepseek/deepseek-v4-pro-0813::high": {
+      "deepseek/deepseek-v4-pro::high": {
         "chinese": 1491.9,
         "coding": 1502.5,
         "creative_writing": 1444.0,
@@ -5235,22 +5229,6 @@
         "hard_prompts": 1318.8,
         "instruction_following": 1292.9,
         "math": 1276.4
-      },
-      "mistral/mixtral-8x22b-instruct": {
-        "chinese": 1211.9,
-        "coding": 1277.6,
-        "creative_writing": 1190.2,
-        "hard_prompts": 1244.1,
-        "instruction_following": 1215.5,
-        "math": 1228.7
-      },
-      "mistral/mixtral-8x22b-instruct::default": {
-        "chinese": 1211.9,
-        "coding": 1277.6,
-        "creative_writing": 1190.2,
-        "hard_prompts": 1244.1,
-        "instruction_following": 1215.5,
-        "math": 1228.7
       },
       "mistral/mixtral-8x7b-instruct-v0.1": {
         "chinese": 1155.6,
@@ -6804,8 +6782,8 @@
         "sessions": 24008,
         "variant": "High"
       },
-      "deepseek/deepseek-v4-pro-0813::high": {
-        "modelId": "deepseek/deepseek-v4-pro-0813",
+      "deepseek/deepseek-v4-pro::high": {
+        "modelId": "deepseek/deepseek-v4-pro",
         "name": "DeepSeek-V4-Pro (High, 20260813)",
         "rank": 47,
         "sessions": 5484,
@@ -7729,14 +7707,14 @@
         "rank": 110,
         "variant": null
       },
-      "deepseek/deepseek-v4-pro-0813::default": {
-        "modelId": "deepseek/deepseek-v4-pro-0813",
+      "deepseek/deepseek-v4-pro::default": {
+        "modelId": "deepseek/deepseek-v4-pro",
         "name": "DeepSeek-V4-Pro",
         "rank": 71,
         "variant": null
       },
-      "deepseek/deepseek-v4-pro-0813::high": {
-        "modelId": "deepseek/deepseek-v4-pro-0813",
+      "deepseek/deepseek-v4-pro::high": {
+        "modelId": "deepseek/deepseek-v4-pro",
         "name": "DeepSeek-V4-Pro (High, 20260813)",
         "rank": 65,
         "variant": "High"
@@ -8093,12 +8071,6 @@
         "modelId": "mistral/mistral-small-3.1-24b-instruct",
         "name": "Mistral Small 3.1 24B Instruct (2503)",
         "rank": 297,
-        "variant": null
-      },
-      "mistral/mixtral-8x22b-instruct::default": {
-        "modelId": "mistral/mixtral-8x22b-instruct",
-        "name": "Mixtral 8x22B Instruct v0.1",
-        "rank": 343,
         "variant": null
       },
       "mistral/mixtral-8x7b-instruct-v0.1::default": {

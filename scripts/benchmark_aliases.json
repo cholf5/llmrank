@@ -191,7 +191,6 @@
     "Mistral Small 24B Instruct (2501)": "mistral/mistral-small-24b-instruct-2501",
     "Mistral Small 3.1 24B Instruct (2503)": "mistral/mistral-small-3.1-24b-instruct",
     "Mistral Small 3.2 (2506)": "mistral/mistral-small-2506",
-    "Mixtral 8x22B Instruct v0.1": "mistral/mixtral-8x22b-instruct",
     "Mixtral 8x7B Instruct v0.1": "mistral/mixtral-8x7b-instruct-v0.1",
     "Muse Glimmer": "meta/muse-glimmer-30b",
     "Muse Spark 1.1": "meta/muse-spark-1.1",

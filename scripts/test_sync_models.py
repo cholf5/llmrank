@@ -176,5 +176,33 @@ class ParseDateTests(unittest.TestCase):
         self.assertLess(old_parts["recency"], 0.1)
 
 
+class ResolveCanonTest(unittest.TestCase):
+    def test_keeps_a_plain_canonical_id(self):
+        model = {"canonical_model_id": "openai/gpt-5", "name": "GPT-5"}
+        self.assertEqual(sm.resolve_canon(model), "openai/gpt-5")
+
+    def test_returns_none_without_a_canonical_id(self):
+        self.assertIsNone(sm.resolve_canon({"name": "GPT-5"}))
+
+    def test_collapses_the_dated_deepseek_v4_pro_snapshot(self):
+        for name in ("DeepSeek V4 Pro", "deepseek-v4-pro"):
+            model = {
+                "canonical_model_id": "deepseek/deepseek-v4-pro-0813",
+                "name": name,
+            }
+            self.assertEqual(
+                sm.resolve_canon(model), "deepseek/deepseek-v4-pro"
+            )
+
+    def test_leaves_an_explicitly_dated_deepseek_listing_alone(self):
+        model = {
+            "canonical_model_id": "deepseek/deepseek-v4-pro-0813",
+            "name": "DeepSeek V4 Pro 0813",
+        }
+        self.assertEqual(
+            sm.resolve_canon(model), "deepseek/deepseek-v4-pro-0813"
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

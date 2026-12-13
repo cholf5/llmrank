@@ -220,6 +220,11 @@ def norm_name(name):
 CANONICAL_OVERRIDES = {
     ("alibaba/qwen3.8-max-preview", "qwen38max"): "alibaba/qwen3.8-max",
     ("xai/grok-code-fast-1", "grok41fastreasoning"): "xai/grok-4.1-fast-reasoning",
+    # models.dev alternates between the dated snapshot id and the family id for
+    # the same DeepSeek V4 Pro listing, which made the generated models.json
+    # flip between snapshots. Keep the shorter family id so benchmark aliases
+    # and deployed URLs stay stable.
+    ("deepseek/deepseek-v4-pro-0813", "deepseekv4pro"): "deepseek/deepseek-v4-pro",
 }
 
 
