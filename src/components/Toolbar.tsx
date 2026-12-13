@@ -1,6 +1,13 @@
-import { useMemo, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
+import {
+  useMemo,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react';
 import { LABS } from '../data';
 import { CAPS, METRICS, METRIC_ORDER, PRICE_BANDS, type MetricKey } from '../lib/config';
+import { rankLabs } from '../lib/labs';
 import { nextTabIndex } from '../lib/tablist';
 import { useI18n } from '../lib/locale-context';
 import { Icon } from './Icon';
@@ -47,18 +54,19 @@ export function Toolbar({
   searchRef,
 }: ToolbarProps) {
   const { t } = useI18n();
-  const { topLabs, sortedLabs } = useMemo(() => {
-    const sorted = Array.from(labCounts.entries())
-      .filter(([, count]) => count > 0)
-      .sort(
-        (a, b) =>
-          b[1] - a[1] || (LABS[a[0]]?.name ?? a[0]).localeCompare(LABS[b[0]]?.name ?? b[0]),
-      );
-    return {
-      topLabs: sorted.slice(0, 10),
-      sortedLabs: sorted,
-    };
-  }, [labCounts]);
+  const [labsExpanded, setLabsExpanded] = useState(false);
+  const { visible, all } = useMemo(() => rankLabs(labCounts), [labCounts]);
+  const listed = labsExpanded ? all : visible;
+  // Keep the active lab visible even when it sits below the chip limit.
+  const activeOutside =
+    !labsExpanded &&
+    lab !== 'all' &&
+    (labCounts.get(lab) ?? 0) > 0 &&
+    !listed.some(([id]) => id === lab)
+      ? ([[lab, labCounts.get(lab) ?? 0]] as Array<[string, number]>)
+      : [];
+  const shown = [...listed, ...activeOutside];
+  const hiddenCount = all.length - shown.length;
 
   const activeBits: string[] = [];
   if (query) activeBits.push(t('toolbar.queryBit', { q: query }));
@@ -133,7 +141,7 @@ export function Toolbar({
           >
             {t('toolbar.all')}
           </button>
-          {topLabs.map(([labId, count]) => {
+          {shown.map(([labId, count]) => {
             const meta = LABS[labId];
             return (
               <button
@@ -151,14 +159,31 @@ export function Toolbar({
               </button>
             );
           })}
+          {(hiddenCount > 0 || labsExpanded) && (
+            <button
+              className="lab-chip"
+              type="button"
+              aria-expanded={labsExpanded}
+              title={
+                labsExpanded
+                  ? t('toolbar.lessLabs')
+                  : t('toolbar.moreLabs', { n: hiddenCount })
+              }
+              onClick={() => setLabsExpanded((expanded) => !expanded)}
+            >
+              {labsExpanded
+                ? t('toolbar.lessLabs')
+                : t('toolbar.moreLabs', { n: hiddenCount })}
+            </button>
+          )}
         </div>
 
         <div className="filter-controls">
           <label className="select-wrap">
             <span className="sr-only">{t('toolbar.labSr')}</span>
             <select value={lab} onChange={(event) => onLab(event.target.value)}>
-              <option value="all">{t('toolbar.allLabs', { n: sortedLabs.length })}</option>
-              {sortedLabs.map(([labId, count]) => (
+              <option value="all">{t('toolbar.allLabs', { n: all.length })}</option>
+              {all.map(([labId, count]) => (
                 <option key={labId} value={labId}>
                   {LABS[labId]?.name ?? labId} · {count}
                 </option>
