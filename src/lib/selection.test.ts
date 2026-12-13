@@ -125,13 +125,12 @@ describe('compare selection', () => {
   });
 
   it('puts an empty-string variant in the default slot', () => {
-    const high = MODEL_BY_ID.get('deepseek/deepseek-v4-pro-0813::high')!;
     const blank = {
       ...high,
-      id: 'deepseek/deepseek-v4-pro-0813::blank',
+      id: 'lab/model::blank',
       variant: '',
     };
-    expect(compareKey(blank)).toBe('deepseek/deepseek-v4-pro-0813|');
+    expect(compareKey(blank)).toBe('lab/model|');
     expect(compareKey(blank)).not.toBe(compareKey(high));
   });
 
