@@ -1,12 +1,15 @@
 # Daily runs refresh the models.dev catalogue only; benchmark scores are validated,
-# not refreshed. A manual dispatch with refresh_benchmarks=true fetches every
-# benchmark adapter and commits the reviewed snapshot back to main.
+# not refreshed. Mondays at 04:17 UTC (12:17 Beijing) and manual dispatches with
+# refresh_benchmarks=true fetch every benchmark adapter and commit the snapshot back
+# to main. A failed refresh leaves the last successful deployment live.
 name: Refresh data
 
 on:
   schedule:
     # Daily at 03:17 UTC (11:17 Beijing). GitHub may delay scheduled runs.
     - cron: '17 3 * * *'
+    # Weekly benchmark refresh, Mondays at 04:17 UTC (12:17 Beijing).
+    - cron: '17 4 * * 1'
   workflow_dispatch:
     inputs:
       refresh_benchmarks:
@@ -28,6 +31,9 @@ jobs:
     permissions:
       contents: write
       actions: read
+    env:
+      # True for a manual refresh and for the Monday benchmark schedule.
+      BENCHMARK_REFRESH: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_benchmarks) || github.event.schedule == '17 4 * * 1' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,10 +57,16 @@ jobs:
       - name: Sync models.dev snapshot
         run: python scripts/sync_models.py
       - name: Refresh benchmark adapters
-        if: github.event_name == 'workflow_dispatch' && inputs.refresh_benchmarks
+        if: env.BENCHMARK_REFRESH == 'true'
         env:
-          STRICT_FLAG: ${{ inputs.strict_adapters && '--strict' || '' }}
+          STRICT_INPUT: ${{ inputs.strict_adapters }}
         run: |
+          # Scheduled refreshes default to strict; a manual dispatch can opt out.
+          if [ "${STRICT_INPUT}" = "false" ]; then
+            STRICT_FLAG=""
+          else
+            STRICT_FLAG="--strict"
+          fi
           # shellcheck disable=SC2086 # intentional: expands to "--strict" or nothing
           python scripts/sync_benchmarks.py --refresh $STRICT_FLAG
       - name: Validate benchmark layer and data
@@ -79,10 +91,10 @@ jobs:
       - run: npm test
       - run: npm run build
 
-      # A manual refresh is the review step. Persist its snapshot so a later
-      # push or scheduled deploy cannot revert the site to the previous scores.
+      # A manual or Monday refresh is the review step. Persist its snapshot so a
+      # later push or scheduled deploy cannot revert the site to older scores.
       - name: Persist refreshed benchmark snapshot
-        if: github.event_name == 'workflow_dispatch' && inputs.refresh_benchmarks
+        if: env.BENCHMARK_REFRESH == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -106,13 +118,11 @@ jobs:
           exit 1
 
       - name: Summarize data refresh
-        env:
-          REFRESH_BENCHMARKS: ${{ inputs.refresh_benchmarks }}
         run: |
           {
             echo "### Data refresh"
             echo "- \`models.json\`: generated from models.dev; not committed."
-            if [ "${REFRESH_BENCHMARKS}" = "true" ]; then
+            if [ "${BENCHMARK_REFRESH}" = "true" ]; then
               echo "- \`benchmarks.json\`: adapters refreshed and committed to \`main\`."
             else
               echo "- \`benchmarks.json\`: validated from the committed snapshot; scores not refreshed."

@@ -126,8 +126,8 @@ latest data artifact/release first and fall back to a live sync.
 **Decision:** `src/data/models.json` is generated and **gitignored**. It is never
 committed and there is no data branch. `src/data/benchmarks.json` is different: it is a
 small, manually curated source file with provenance, so it stays in the repository. A
-manual `Refresh data` run commits the refreshed benchmark snapshot back to `main` after
-validation; the model snapshot remains a build artifact.
+weekly scheduled or manual `Refresh data` run commits the refreshed benchmark snapshot
+back to `main` after validation; the model snapshot remains a build artifact.
 
 **Why generated data is out of git:**
 

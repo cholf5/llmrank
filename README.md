@@ -199,13 +199,14 @@ free, unpriced and unranked models are left out.
 
 GitHub Pages is static, so data updates are build-time updates:
 
-1. `.github/workflows/update-data.yml` runs daily at 03:17 UTC, or on demand.
+1. `.github/workflows/update-data.yml` runs daily at 03:17 UTC, on Mondays at 04:17 UTC
+   for a benchmark refresh, or on demand.
 2. It runs `sync_models.py`, validates the benchmark layer, runs the Python data tests,
-   runs the web tests, builds and deploys. A manual dispatch with the `refresh_benchmarks`
-   input also runs the benchmark adapters before validation; scheduled runs validate the
-   reviewed snapshot instead of replacing it.
+   runs the web tests, builds and deploys. The Monday run and a manual dispatch with the
+   `refresh_benchmarks` input run the benchmark adapters before validation; other
+   scheduled runs validate the reviewed snapshot instead of replacing it.
 3. The generated model snapshot stays in the runner: it is bundled into `dist/` and
-   **never committed**. A manual benchmark refresh commits the reviewed
+   **never committed**. A weekly or manual benchmark refresh commits the reviewed
    `src/data/benchmarks.json` back to `main`, so later push and scheduled deploys keep
    the refreshed scores. A 30-day workflow artifact (`data-snapshot`) is uploaded for
    debugging and rollback.
