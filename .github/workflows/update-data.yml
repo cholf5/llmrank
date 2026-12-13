@@ -1,3 +1,6 @@
+# Daily runs refresh the models.dev catalogue only; benchmark scores are validated,
+# not refreshed. A manual dispatch with refresh_benchmarks=true fetches every
+# benchmark adapter and commits the reviewed snapshot back to main.
 name: Refresh data
 
 on:
@@ -42,40 +45,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           WORKFLOW: update-data.yml
-        run: |
-          runs=()
-          if gh run list --workflow "$WORKFLOW" --status success --limit 5 \
-              --json databaseId --jq '.[].databaseId' > "$RUNNER_TEMP/previous-runs.txt"; then
-            mapfile -t runs < "$RUNNER_TEMP/previous-runs.txt"
-          else
-            echo "::warning::Could not list previous $WORKFLOW runs; the relative shrink guard is skipped."
-            exit 0
-          fi
-          mkdir -p "$RUNNER_TEMP/previous-data"
-          for run_id in "${runs[@]}"; do
-            [ -z "$run_id" ] && continue
-            echo "Trying the data snapshot from $WORKFLOW run $run_id."
-            # Start each attempt clean so files from an earlier run cannot leak
-            # into the next one.
-            rm -rf "$RUNNER_TEMP/previous-data"
-            mkdir -p "$RUNNER_TEMP/previous-data"
-            if ! gh run download "$run_id" --name data-snapshot --dir "$RUNNER_TEMP/previous-data"; then
-              echo "Run $run_id has no downloadable data-snapshot; trying the next one."
-              continue
-            fi
-            if [ ! -f "$RUNNER_TEMP/previous-data/models.json" ]; then
-              echo "Run $run_id has no models.json; trying the next one."
-              continue
-            fi
-            if cp "$RUNNER_TEMP/previous-data/models.json" src/data/models.json; then
-              python -c "import json; d=json.load(open('src/data/models.json', encoding='utf-8')); print('restored models:', d.get('counts', {}).get('models'))" \
-                || echo "::warning::Could not read the restored models.json; continuing."
-            else
-              echo "::warning::Could not copy the previous models.json; continuing."
-            fi
-            exit 0
-          done
-          echo "::warning::No usable data-snapshot; the relative shrink guard is skipped."
+        run: bash scripts/restore_models_snapshot.sh
 
       - run: npm ci
       - name: Sync models.dev snapshot
@@ -134,6 +104,20 @@ jobs:
           done
           echo "::error::Could not persist the refreshed benchmark snapshot."
           exit 1
+
+      - name: Summarize data refresh
+        env:
+          REFRESH_BENCHMARKS: ${{ inputs.refresh_benchmarks }}
+        run: |
+          {
+            echo "### Data refresh"
+            echo "- \`models.json\`: generated from models.dev; not committed."
+            if [ "${REFRESH_BENCHMARKS}" = "true" ]; then
+              echo "- \`benchmarks.json\`: adapters refreshed and committed to \`main\`."
+            else
+              echo "- \`benchmarks.json\`: validated from the committed snapshot; scores not refreshed."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-pages-artifact@v3
         with:
