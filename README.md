@@ -213,6 +213,9 @@ GitHub Pages is static, so data updates are build-time updates:
 5. `deploy.yml` and `ci.yml` also generate the model snapshot before building, so a code
    push never depends on a committed model snapshot.
 
+See [`docs/DATA_PIPELINE.md`](docs/DATA_PIPELINE.md) for the full workflow matrix and
+the invariants that keep model data and benchmark scores from overwriting each other.
+
 `.github/workflows/deploy.yml` handles normal pushes to `main`. `.github/workflows/ci.yml`
 runs lint, tests and build on pull requests. Browser interaction tests run with
 `npm run test:e2e` (Playwright, Chromium; the script builds first). Stop any existing
