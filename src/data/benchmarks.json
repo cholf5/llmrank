@@ -549,6 +549,12 @@
     "cohere/command-r7b-12-2024": {
       "bfcl": 32.1
     },
+    "deepseek/deepseek-chat-v3-0324": {
+      "lmarena-elo": 1395.1
+    },
+    "deepseek/deepseek-chat-v3-0324::default": {
+      "lmarena-elo": 1395.1
+    },
     "deepseek/deepseek-r1": {
       "lmarena-elo": 1398.0
     },
@@ -563,12 +569,6 @@
     },
     "deepseek/deepseek-v3": {
       "lmarena-elo": 1358.4
-    },
-    "deepseek/deepseek-chat-v3-0324": {
-      "lmarena-elo": 1395.1
-    },
-    "deepseek/deepseek-chat-v3-0324::default": {
-      "lmarena-elo": 1395.1
     },
     "deepseek/deepseek-v3.1": {
       "lmarena-elo": 1417.2
@@ -1078,8 +1078,14 @@
     "mistral/mixtral-8x7b-instruct-v0.1::default": {
       "lmarena-elo": 1197.3
     },
-    "moonshotai/kimi-k2-0905": {
+    "moonshotai/kimi-k2": {
       "bfcl": 59.1
+    },
+    "moonshotai/kimi-k2-0905": {
+      "lmarena-elo": 1418.6
+    },
+    "moonshotai/kimi-k2-0905::default": {
+      "lmarena-elo": 1418.6
     },
     "moonshotai/kimi-k2-thinking": {
       "lmarena-elo": 1430.0
@@ -1935,7 +1941,7 @@
         "non_live": 73.6,
         "web_search": 31.0
       },
-      "moonshotai/kimi-k2-0905": {
+      "moonshotai/kimi-k2": {
         "live": 78.7,
         "memory": 29.0,
         "multi_turn": 50.6,
@@ -4138,6 +4144,22 @@
         "instruction_following": 1200.1,
         "math": 1177.6
       },
+      "deepseek/deepseek-chat-v3-0324": {
+        "chinese": 1415.0,
+        "coding": 1427.7,
+        "creative_writing": 1389.8,
+        "hard_prompts": 1407.9,
+        "instruction_following": 1377.6,
+        "math": 1366.1
+      },
+      "deepseek/deepseek-chat-v3-0324::default": {
+        "chinese": 1415.0,
+        "coding": 1427.7,
+        "creative_writing": 1389.8,
+        "hard_prompts": 1407.9,
+        "instruction_following": 1377.6,
+        "math": 1366.1
+      },
       "deepseek/deepseek-r1": {
         "chinese": 1428.2,
         "coding": 1443.8,
@@ -4177,22 +4199,6 @@
         "hard_prompts": 1349.9,
         "instruction_following": 1343.1,
         "math": 1309.5
-      },
-      "deepseek/deepseek-chat-v3-0324": {
-        "chinese": 1415.0,
-        "coding": 1427.7,
-        "creative_writing": 1389.8,
-        "hard_prompts": 1407.9,
-        "instruction_following": 1377.6,
-        "math": 1366.1
-      },
-      "deepseek/deepseek-chat-v3-0324::default": {
-        "chinese": 1415.0,
-        "coding": 1427.7,
-        "creative_writing": 1389.8,
-        "hard_prompts": 1407.9,
-        "instruction_following": 1377.6,
-        "math": 1366.1
       },
       "deepseek/deepseek-v3.1": {
         "chinese": 1454.8,
@@ -5259,6 +5265,22 @@
         "hard_prompts": 1211.5,
         "instruction_following": 1180.9,
         "math": 1191.5
+      },
+      "moonshotai/kimi-k2-0905": {
+        "chinese": 1455.8,
+        "coding": 1467.8,
+        "creative_writing": 1382.5,
+        "hard_prompts": 1438.1,
+        "instruction_following": 1390.7,
+        "math": 1415.6
+      },
+      "moonshotai/kimi-k2-0905::default": {
+        "chinese": 1455.8,
+        "coding": 1467.8,
+        "creative_writing": 1382.5,
+        "hard_prompts": 1438.1,
+        "instruction_following": 1390.7,
+        "math": 1415.6
       },
       "moonshotai/kimi-k2-thinking": {
         "chinese": 1472.1,
@@ -7651,6 +7673,12 @@
         "rank": 344,
         "variant": null
       },
+      "deepseek/deepseek-chat-v3-0324::default": {
+        "modelId": "deepseek/deepseek-chat-v3-0324",
+        "name": "DeepSeek-V3 (0324)",
+        "rank": 177,
+        "variant": null
+      },
       "deepseek/deepseek-r1-0528::default": {
         "modelId": "deepseek/deepseek-r1-0528",
         "name": "DeepSeek-R1 (0528)",
@@ -7661,12 +7689,6 @@
         "modelId": "deepseek/deepseek-r1",
         "name": "DeepSeek-R1",
         "rank": 175,
-        "variant": null
-      },
-      "deepseek/deepseek-chat-v3-0324::default": {
-        "modelId": "deepseek/deepseek-chat-v3-0324",
-        "name": "DeepSeek-V3 (0324)",
-        "rank": 177,
         "variant": null
       },
       "deepseek/deepseek-v3.1-terminus::default": {
@@ -8099,6 +8121,12 @@
         "modelId": "mistral/mixtral-8x7b-instruct-v0.1",
         "name": "Mixtral 8x7B Instruct v0.1",
         "rank": 360,
+        "variant": null
+      },
+      "moonshotai/kimi-k2-0905::default": {
+        "modelId": "moonshotai/kimi-k2-0905",
+        "name": "Kimi K2 Preview (0905)",
+        "rank": 140,
         "variant": null
       },
       "moonshotai/kimi-k2-thinking::default": {
