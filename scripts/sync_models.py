@@ -225,6 +225,10 @@ CANONICAL_OVERRIDES = {
     # flip between snapshots. Keep the shorter family id so benchmark aliases
     # and deployed URLs stay stable.
     ("deepseek/deepseek-v4-pro-0813", "deepseekv4pro"): "deepseek/deepseek-v4-pro",
+    # models.dev also alternates the DeepSeek V3 0324 canonical between the
+    # dated id and the chat id. Keep the chat id used by the committed
+    # benchmark snapshot so a refresh cannot strand its LMArena rows.
+    ("deepseek/deepseek-v3-0324", "deepseekv30324"): "deepseek/deepseek-chat-v3-0324",
 }
 
 

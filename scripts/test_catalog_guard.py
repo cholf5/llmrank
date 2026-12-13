@@ -501,6 +501,57 @@ class DeepSeekCanonicalStabilityTests(unittest.TestCase):
         self.assertEqual(payload["models"][0]["canonical"], "deepseek/deepseek-v4-pro")
 
 
+class DeepSeekV3CanonicalStabilityTests(unittest.TestCase):
+    """models.dev alternates the V3 0324 canonical between the dated snapshot
+    id and the chat id. The generated registry must keep the committed id."""
+
+    def listing(self, name):
+        return {
+            "name": name,
+            "canonical_model_id": "deepseek/deepseek-v3-0324",
+            "modalities": {"input": ["text"], "output": ["text"]},
+            "limit": {"context": 163840, "output": 163840},
+            "cost": {"input": 0.27, "output": 1.1},
+        }
+
+    def test_dated_canonical_is_rewritten_to_the_chat_id(self):
+        catalogue = {
+            "deepseek": {"models": {"deepseek-v3-0324": self.listing("DeepSeek V3 0324")}},
+            "openrouter": {
+                "models": {
+                    "deepseek/deepseek-chat-v3-0324": self.listing("DeepSeek V3 0324")
+                }
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "models.json")
+            with contextlib.ExitStack() as stack:
+                stack.enter_context(
+                    mock.patch.object(sm, "load_source", return_value=catalogue)
+                )
+                stack.enter_context(mock.patch.object(sm, "OUT", out))
+                stack.enter_context(
+                    mock.patch.object(sm, "previous_model_count", return_value=None)
+                )
+                for name, value in (
+                    ("MIN_RAW_MODELS", 1),
+                    ("MIN_PROVIDERS", 1),
+                    ("MIN_MODELS_HARD", 1),
+                    ("MIN_MODELS_EXPECTED", 1),
+                ):
+                    stack.enter_context(mock.patch.object(sm, name, value))
+                self.assertEqual(sm.main([]), 0)
+            with open(out, encoding="utf-8") as fh:
+                payload = json.load(fh)
+        self.assertEqual(
+            [model["id"] for model in payload["models"]],
+            ["deepseek/deepseek-chat-v3-0324"],
+        )
+        self.assertEqual(
+            payload["models"][0]["canonical"], "deepseek/deepseek-chat-v3-0324"
+        )
+
+
 class SnapshotGuardMainTests(unittest.TestCase):
     catalogue = {
         "p": {
