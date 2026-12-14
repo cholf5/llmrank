@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-13",
+  "asOf": "2026-12-14",
   "notes": "DeepSWE v1.1 is a manually reviewed top-10 snapshot. SWE-bench Verified uses one mini-SWE-agent major series (bash-only) at a time; LMArena Agent Arena uses the agent_capability index plus per-task cost from the agent config; LMArena text uses the text arena (style control, overall). LMArena keeps one entry per reasoning-effort configuration (Max, xHigh, High, ...). LiveBench 2.0 uses the published suite weights; BFCL uses native function-calling (FC) rows only. Scores are facts cited from the listed source and date, not re-run by this project.",
   "benchmarks": [
     {
@@ -401,7 +401,10 @@
     "anthropic/claude-opus-4-1": {
       "lmarena-elo": 1449.8
     },
-    "anthropic/claude-opus-4-1::default": {
+    "anthropic/claude-opus-4-1-20250805": {
+      "lmarena-elo": 1447.9
+    },
+    "anthropic/claude-opus-4-1-20250805::default": {
       "lmarena-elo": 1447.9
     },
     "anthropic/claude-opus-4-1::thinking": {
@@ -549,12 +552,6 @@
     "cohere/command-r7b-12-2024": {
       "bfcl": 32.1
     },
-    "deepseek/deepseek-chat-v3-0324": {
-      "lmarena-elo": 1395.1
-    },
-    "deepseek/deepseek-chat-v3-0324::default": {
-      "lmarena-elo": 1395.1
-    },
     "deepseek/deepseek-r1": {
       "lmarena-elo": 1398.0
     },
@@ -635,6 +632,9 @@
     },
     "deepseek/deepseek-v4.1-flash-1017::max": {
       "lmarena-agent": 1097.1
+    },
+    "deepseek/deepseek-v4.1-flash-1214": {
+      "livebench": 72.6
     },
     "google/gemini-2.0-flash-lite": {
       "lmarena-elo": 1353.6
@@ -2132,6 +2132,15 @@
         "long_agentic": 38.8,
         "reasoning": 89.1,
         "research": 78.6
+      },
+      "deepseek/deepseek-v4.1-flash-1214": {
+        "browser": 70.8,
+        "coding": 81.1,
+        "data_analysis": 79.4,
+        "design": 77.4,
+        "long_agentic": 45.8,
+        "reasoning": 91.1,
+        "research": 82.4
       },
       "google/gemini-3.8-flash": {
         "browser": 45.1,
@@ -3832,7 +3841,15 @@
         "instruction_following": 1457.8,
         "math": 1443.6
       },
-      "anthropic/claude-opus-4-1::default": {
+      "anthropic/claude-opus-4-1-20250805": {
+        "chinese": 1466.6,
+        "coding": 1504.4,
+        "creative_writing": 1442.2,
+        "hard_prompts": 1477.8,
+        "instruction_following": 1454.0,
+        "math": 1433.0
+      },
+      "anthropic/claude-opus-4-1-20250805::default": {
         "chinese": 1466.6,
         "coding": 1504.4,
         "creative_writing": 1442.2,
@@ -4143,22 +4160,6 @@
         "hard_prompts": 1215.4,
         "instruction_following": 1200.1,
         "math": 1177.6
-      },
-      "deepseek/deepseek-chat-v3-0324": {
-        "chinese": 1415.0,
-        "coding": 1427.7,
-        "creative_writing": 1389.8,
-        "hard_prompts": 1407.9,
-        "instruction_following": 1377.6,
-        "math": 1366.1
-      },
-      "deepseek/deepseek-chat-v3-0324::default": {
-        "chinese": 1415.0,
-        "coding": 1427.7,
-        "creative_writing": 1389.8,
-        "hard_prompts": 1407.9,
-        "instruction_following": 1377.6,
-        "math": 1366.1
       },
       "deepseek/deepseek-r1": {
         "chinese": 1428.2,
@@ -7529,8 +7530,8 @@
         "rank": 128,
         "variant": "Thinking"
       },
-      "anthropic/claude-opus-4-1::default": {
-        "modelId": "anthropic/claude-opus-4-1",
+      "anthropic/claude-opus-4-1-20250805::default": {
+        "modelId": "anthropic/claude-opus-4-1-20250805",
         "name": "Claude Opus 4.1 (20250805)",
         "rank": 92,
         "variant": null
@@ -7671,12 +7672,6 @@
         "modelId": "cohere/command-r-08-2024",
         "name": "Command R",
         "rank": 344,
-        "variant": null
-      },
-      "deepseek/deepseek-chat-v3-0324::default": {
-        "modelId": "deepseek/deepseek-chat-v3-0324",
-        "name": "DeepSeek-V3 (0324)",
-        "rank": 177,
         "variant": null
       },
       "deepseek/deepseek-r1-0528::default": {
