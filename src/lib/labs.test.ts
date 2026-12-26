@@ -18,7 +18,6 @@ describe('countLabs', () => {
   it('counts only the labs that have rows in the agent ladder', () => {
     const universe = ARENA_MODELS_BY_BENCHMARK['lmarena-agent'];
     const counts = countLabs(universe);
-    expect(counts.get('cohere') ?? 0).toBe(0);
     expect([...counts.values()].reduce((total, count) => total + count, 0)).toBe(
       universe.length,
     );

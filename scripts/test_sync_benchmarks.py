@@ -1083,6 +1083,59 @@ class PruneWriteOrderTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(save.call_count, 0)
 
+    def test_refresh_prunes_retired_rows_and_aliases_without_prune_flag(self):
+        model_ids_list = ["keep/model"] + ["model-%d" % i for i in range(100)]
+        models_file = {"models": [{"id": model_id} for model_id in model_ids_list]}
+        scores = {
+            model_id: {"lmarena-agent": 1000.0} for model_id in model_ids_list
+        }
+        scores["gone/model"] = {"lmarena-agent": 900.0}
+        benchmarks = {
+            "asOf": "2026-12-07",
+            "notes": "note",
+            "benchmarks": [benchmark_definition("lmarena-agent")],
+            "scores": scores,
+        }
+        aliases = {
+            "lmarena-agent": {
+                "Keep": "keep/model",
+                "Gone": "gone/model",
+            }
+        }
+        seen_aliases = {}
+        result = sb.AdapterResult(
+            "lmarena-agent",
+            scores={"model-%d" % i: 1000.0 + i for i in range(100)},
+        )
+
+        def fake_load(path):
+            return {
+                sb.MODELS: models_file,
+                sb.BENCHMARKS: benchmarks,
+                sb.ALIASES: aliases,
+            }[path]
+
+        def fake_run_refresh(ids, passed_aliases, index, **kwargs):
+            seen_aliases.update(copy.deepcopy(passed_aliases))
+            return [result], []
+
+        with mock.patch.object(sb, "load", side_effect=fake_load), mock.patch.object(
+            sb, "load_unmapped", return_value={}
+        ), mock.patch.object(
+            sb, "run_refresh", side_effect=fake_run_refresh
+        ), mock.patch.object(
+            sb, "validate", return_value=[]
+        ), mock.patch.object(
+            sb, "save"
+        ) as save:
+            code = sb.main(["--refresh", "lmarena-agent"])
+
+        self.assertEqual(code, 0)
+        self.assertEqual(seen_aliases["lmarena-agent"], {"Keep": "keep/model"})
+        self.assertEqual(self.saved_paths(save), [sb.BENCHMARKS, sb.ALIASES])
+        saved_aliases = save.call_args_list[1].args[1]
+        self.assertEqual(saved_aliases["lmarena-agent"], {"Keep": "keep/model"})
+
 
 class FakeHeaders(dict):
     def __init__(self, mapping=None, charset="utf-8"):

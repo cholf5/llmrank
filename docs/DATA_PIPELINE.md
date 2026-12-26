@@ -29,14 +29,21 @@ run uses strict adapter checks; a manual dispatch can opt out with `strict_adapt
 2. `benchmarks.json` is the committed source of truth for measured scores. Daily runs
    and manual runs without `refresh_benchmarks` only prune rows for models that left the
    models.dev catalogue; they never fetch new scores.
-3. A weekly or manual refresh that fetches adapters must persist its result. After
-   validation, tests and the production build pass, `update-data.yml` commits
-   `benchmarks.json` and `benchmark_aliases.json` back to `main`. If that commit cannot
-   be pushed, the job fails and the new data is not deployed.
+3. A weekly or manual refresh that fetches adapters must persist its result. It first
+   prunes rows and aliases for models retired from models.dev, so a refresh cannot
+   resurrect stale ids or fail validation on them. After validation, tests and the
+   production build pass, `update-data.yml` commits `benchmarks.json` and
+   `benchmark_aliases.json` back to `main`. If that commit cannot be pushed, the job
+   fails and the new data is not deployed.
 4. Deploy and CI never fetch benchmark sources. They build from the committed snapshot
    plus a freshly generated model catalogue.
 5. The `data-snapshot` workflow artifact is for debugging, rollback and the model
    shrink guard. It is not a source of truth.
+
+Frontend tests treat the snapshots as generated inputs: they use dynamic fixtures
+instead of pinning model ids, ranks or row coverage that a data refresh can change.
+Snapshot structure and model-universe checks belong to `validate_data.py` and the
+sync scripts.
 
 The relative model shrink guard reads the previous `models.json`.
 `scripts/restore_models_snapshot.sh` is shared by `deploy.yml` and `update-data.yml`;

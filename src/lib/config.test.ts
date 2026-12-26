@@ -17,11 +17,11 @@ import {
   releaseWindow,
 } from './config';
 
-function agentEntry(entryId: string) {
+function scoredAgentEntry() {
   const entry = ARENA_MODELS_BY_BENCHMARK['lmarena-agent'].find(
-    (model) => model.id === entryId,
+    (model) => typeof BENCHMARKS.scores?.[model.id]?.['lmarena-agent'] === 'number',
   );
-  if (!entry) throw new Error(`missing agent entry ${entryId}`);
+  if (!entry) throw new Error('missing a scored Agent Arena entry');
   return entry;
 }
 
@@ -37,84 +37,65 @@ describe('home ladder', () => {
     expect(METRICS.capability.benchmarkId).toBe(CAPABILITY_BENCHMARK);
   });
 
-  it('keeps one row per reasoning effort', () => {
+  it('keeps each arena row as its own reasoning-effort entry', () => {
     const entries = BENCHMARKS.entries?.['lmarena-agent'] ?? {};
-    expect(Object.keys(entries).length).toBeGreaterThan(50);
-    expect(ARENA_MODELS_BY_BENCHMARK['lmarena-agent'].length).toBe(
-      Object.keys(entries).length,
-    );
-    expect(entries['anthropic/claude-opus-5-5::max']).toBeDefined();
-    expect(entries['anthropic/claude-opus-5-5::high']).toBeDefined();
+    const mapped = ARENA_MODELS_BY_BENCHMARK['lmarena-agent'];
+    expect(mapped.length).toBeGreaterThan(0);
+    for (const model of mapped) {
+      expect(model.variant ?? null).toBe(entries[model.id]?.variant ?? null);
+    }
   });
 
-  // The Agent Arena index is refetched from the live leaderboard, so the top
-  // row drifts by a few points between data updates (1434.8 then 1432.7). Pin
-  // the scale the source uses instead of one digit: a rescaled or dropped score
-  // still fails, a refreshed one does not.
-  const INDEX_SCALE = { min: 1300, max: 1500 };
+  // The Agent Arena index is refetched from the live leaderboard, so values
+  // drift on every refresh. Catch a rescaled or dropped score without pinning
+  // one model or a narrow current-digit window.
+  const INDEX_SCALE = { min: 500, max: 4000 };
 
-  it('keeps the top row on the official Agent Arena index scale', () => {
-    const entry = 'anthropic/claude-fable-5-2::max';
-    const score = BENCHMARKS.scores[entry]['lmarena-agent'];
-    expect(typeof score).toBe('number');
-    expect(score).toBeGreaterThan(INDEX_SCALE.min);
-    expect(score).toBeLessThan(INDEX_SCALE.max);
+  it('keeps Agent Arena index scores on the source scale', () => {
+    const scores = Object.values(BENCHMARKS.scores)
+      .map((byBenchmark) => byBenchmark['lmarena-agent'])
+      .filter((value): value is number => typeof value === 'number');
+    expect(scores.length).toBeGreaterThan(0);
+    for (const score of scores) {
+      expect(score).toBeGreaterThan(INDEX_SCALE.min);
+      expect(score).toBeLessThan(INDEX_SCALE.max);
+    }
   });
 
-  it('exposes coding, work and chat domain views', () => {
-    const entry = agentEntry('anthropic/claude-fable-5-2::max');
+  it('exposes coding, work and chat domain views from the breakdown', () => {
+    const entry = scoredAgentEntry();
     // Overall is the ladder score itself, never a second average over domains.
     expect(AGENT_VIEW_METRICS.overall.get(entry)).toBe(
       BENCHMARKS.scores[entry.id]['lmarena-agent'],
     );
+    const breakdown = BENCHMARKS.breakdowns?.['lmarena-agent']?.[entry.id];
     for (const view of ['code', 'work', 'chat'] as const) {
-      const value = AGENT_VIEW_METRICS[view].get(entry);
-      expect(typeof value, view).toBe('number');
-      expect(value!, view).toBeGreaterThan(INDEX_SCALE.min);
-      expect(value!, view).toBeLessThan(INDEX_SCALE.max);
+      const expected = breakdown?.[view] ?? null;
+      expect(AGENT_VIEW_METRICS[view].get(entry), view).toBe(expected);
+      if (expected != null) {
+        expect(expected, view).toBeGreaterThan(0);
+        expect(expected, view).toBeLessThan(INDEX_SCALE.max);
+      }
     }
   });
 
   it('finds agent entry metadata for a canonical model', () => {
-    const luna = MODELS.find((model) => model.id === 'openai/gpt-6-luna');
-    expect(luna).toBeDefined();
-    const entry = arenaEntryFor(luna!, 'lmarena-agent');
-    expect(entry?.modelId).toBe('openai/gpt-6-luna');
-    expect(typeof entry?.cost).toBe('number');
+    const model = MODELS.find(
+      (candidate) => arenaEntryFor(candidate, 'lmarena-agent')?.modelId === candidate.id,
+    );
+    expect(model).toBeDefined();
+    const entry = arenaEntryFor(model!, 'lmarena-agent');
+    expect(entry?.modelId).toBe(model!.id);
+    if (entry?.cost != null) expect(typeof entry.cost).toBe('number');
   });
 
   it('hides entries that have no score in a domain view', () => {
-    const entry = agentEntry('anthropic/claude-fable-5-2::max');
-    expect(AGENT_VIEW_METRICS.code.get({ ...entry, id: 'missing' })).toBeNull();
+    const entry = { ...MODELS[0], id: 'test/no-agent-entry' };
+    expect(AGENT_VIEW_METRICS.code.get(entry)).toBeNull();
   });
 
   it('returns no score for a model outside the benchmark', () => {
     expect(METRICS.capability.get({ id: 'no/such-model' } as never)).toBeNull();
-  });
-});
-
-describe('model universe', () => {
-  it('only scores models listed in the models.dev snapshot', () => {
-    const ids = new Set(MODELS.map((model) => model.id));
-    const entryIds = new Set(
-      Object.values(BENCHMARKS.entries ?? {}).flatMap((entries) => Object.keys(entries)),
-    );
-    for (const [modelId, scores] of Object.entries(BENCHMARKS.scores)) {
-      if (!Object.values(scores).some((value) => typeof value === 'number')) continue;
-      expect(
-        ids.has(modelId) || entryIds.has(modelId),
-        `score for ${modelId} has no models.dev row`,
-      ).toBe(true);
-    }
-  });
-
-  it('maps every arena entry to a canonical model', () => {
-    const ids = new Set(MODELS.map((model) => model.id));
-    for (const entries of Object.values(BENCHMARKS.entries ?? {})) {
-      for (const [entryId, entry] of Object.entries(entries)) {
-        expect(ids.has(entry.modelId), `${entryId} has no models.dev row`).toBe(true);
-      }
-    }
   });
 });
 

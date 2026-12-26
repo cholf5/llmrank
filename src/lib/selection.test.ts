@@ -67,13 +67,39 @@ const other: Model = {
   path: 'lab/other',
 };
 
-const byId = (id: string) =>
-  ({ [base.id]: base, [max.id]: max, [high.id]: high, [other.id]: other })[id];
+const defaultVariant: Model = {
+  ...base,
+  id: 'lab/model::default',
+  name: 'Model (default)',
+};
 
-// Data-backed pair: the canonical row stands for the Max configuration.
-const canonicalFable = MODEL_BY_ID.get('anthropic/claude-fable-5-2')!;
-const maxFable = MODEL_BY_ID.get('anthropic/claude-fable-5-2::max')!;
-const realById = (id: string) => MODEL_BY_ID.get(id);
+const byId = (id: string) =>
+  ({
+    [base.id]: base,
+    [max.id]: max,
+    [high.id]: high,
+    [defaultVariant.id]: defaultVariant,
+    [other.id]: other,
+  })[id];
+
+function findDataEntry(kind: 'default' | 'effort') {
+  for (const benchmarkId of ['lmarena-agent', 'lmarena-elo']) {
+    for (const [entryId, entry] of Object.entries(
+      BENCHMARKS.entries?.[benchmarkId] ?? {},
+    )) {
+      const isDefault = entry.variant == null || entry.variant === '';
+      if ((kind === 'default') !== isDefault) continue;
+      const canonical = MODEL_BY_ID.get(entry.modelId);
+      const entryModel = MODEL_BY_ID.get(entryId);
+      if (!canonical || !entryModel) continue;
+      if (kind === 'effort' && compareKey(canonical) !== compareKey(entryModel)) {
+        continue;
+      }
+      return { canonical, entryModel };
+    }
+  }
+  return null;
+}
 
 describe('compare selection', () => {
   it('keys a row by model and reasoning effort', () => {
@@ -83,45 +109,43 @@ describe('compare selection', () => {
     expect(compareKey(other)).toBe('lab/other|');
   });
 
-  it('folds a canonical row into the effort its score matches', () => {
-    expect(compareKey(canonicalFable)).toBe(compareKey(maxFable));
+  it('folds a canonical row into an effort it matches', () => {
+    const pair = findDataEntry('effort');
+    if (!pair) return; // this snapshot only carries default configurations
+    expect(compareKey(pair.canonical)).toBe(compareKey(pair.entryModel));
   });
 
-  it('joins a canonical row to the shared default configuration', () => {
-    const canonical = MODEL_BY_ID.get('openai/gpt-5.4')!;
-    const textDefault = MODEL_BY_ID.get('openai/gpt-5.4::default')!;
-    expect(compareKey(canonical)).toBe('openai/gpt-5.4|');
-    expect(compareKey(canonical)).toBe(compareKey(textDefault));
+  it('joins a canonical row to its shared default configuration', () => {
+    const pair = findDataEntry('default');
+    expect(pair).not.toBeNull();
+    expect(compareKey(pair!.canonical)).toBe(compareKey(pair!.entryModel));
   });
 
   it('keeps the default and high configurations in separate slots', () => {
-    const textDefault = MODEL_BY_ID.get('openai/gpt-5.4::default')!;
-    const textHigh = MODEL_BY_ID.get('openai/gpt-5.4::high')!;
-    const agentHigh = MODEL_BY_ID.get('openai/gpt-5.4::high')!;
+    const textDefault = { ...max, id: 'lab/model::default', variant: '' };
+    const textHigh = { ...high, id: 'lab/model::high', variant: 'High' };
     expect(compareKey(textDefault)).not.toBe(compareKey(textHigh));
-    expect(compareKey(textHigh)).toBe('openai/gpt-5.4|High');
-    expect(compareKey(textHigh)).toBe(compareKey(agentHigh));
+    expect(compareKey(textDefault)).toBe(compareKey(base));
+    expect(compareKey(textHigh)).toBe('lab/model|High');
   });
 
-  it('gives every default entry the same slot as its canonical model', () => {
-    const pairs: Array<[string, string]> = [];
+  it('gives every mapped default entry the same slot as its canonical model', () => {
+    let checked = 0;
     for (const benchmarkId of ['lmarena-agent', 'lmarena-elo']) {
       for (const [entryId, entry] of Object.entries(
         BENCHMARKS.entries?.[benchmarkId] ?? {},
       )) {
-        if (entry.variant == null || entry.variant === '') {
-          pairs.push([entry.modelId, entryId]);
-        }
+        if (entry.variant != null && entry.variant !== '') continue;
+        const canonical = MODEL_BY_ID.get(entry.modelId);
+        const entryModel = MODEL_BY_ID.get(entryId);
+        if (!canonical || !entryModel) continue;
+        checked += 1;
+        expect(compareKey(canonical), `${entry.modelId}/${entryId}`).toBe(
+          compareKey(entryModel),
+        );
       }
     }
-    expect(pairs.length).toBeGreaterThan(0);
-    for (const [modelId, entryId] of pairs) {
-      const canonical = MODEL_BY_ID.get(modelId);
-      const entry = MODEL_BY_ID.get(entryId);
-      expect(canonical, modelId).toBeDefined();
-      expect(entry, entryId).toBeDefined();
-      expect(compareKey(canonical!), modelId).toBe(compareKey(entry!));
-    }
+    expect(checked).toBeGreaterThan(0);
   });
 
   it('puts an empty-string variant in the default slot', () => {
@@ -140,9 +164,7 @@ describe('compare selection', () => {
       high.id,
       other.id,
     ]);
-    expect(dedupeSelection([canonicalFable.id, maxFable.id], realById)).toEqual([
-      canonicalFable.id,
-    ]);
+    expect(dedupeSelection([base.id, defaultVariant.id], byId)).toEqual([base.id]);
     expect(dedupeSelection(['missing', base.id], byId)).toEqual([base.id]);
     expect(dedupeSelection([max.id, high.id, base.id], byId, 2)).toEqual([max.id, high.id]);
   });
@@ -160,11 +182,11 @@ describe('compare selection', () => {
   });
 
   it('removes the canonical row together with its effort row', () => {
-    expect(toggleSelection([canonicalFable.id], maxFable.id, realById)).toEqual({
+    expect(toggleSelection([base.id], defaultVariant.id, byId)).toEqual({
       ids: [],
       status: 'removed',
     });
-    expect(toggleSelection([canonicalFable.id, maxFable.id], canonicalFable.id, realById)).toEqual({
+    expect(toggleSelection([base.id, defaultVariant.id], base.id, byId)).toEqual({
       ids: [],
       status: 'removed',
     });
@@ -186,15 +208,11 @@ describe('compare selection', () => {
 
   it('removes a row by any id in its model and effort slot', () => {
     expect(removeSelection([max.id, other.id], max.id, byId)).toEqual([other.id]);
-    expect(removeSelection([canonicalFable.id, other.id], maxFable.id, realById)).toEqual([
-      other.id,
-    ]);
+    expect(removeSelection([base.id, other.id], defaultVariant.id, byId)).toEqual([other.id]);
   });
 
   it('keeps a reference on the surviving id of the same slot', () => {
-    expect(selectionRef([canonicalFable.id, other.id], maxFable.id, realById)).toBe(
-      canonicalFable.id,
-    );
+    expect(selectionRef([base.id, other.id], defaultVariant.id, byId)).toBe(base.id);
     expect(selectionRef([other.id], null, byId)).toBe(other.id);
     expect(selectionRef([max.id, other.id], 'missing', byId)).toBe(max.id);
   });

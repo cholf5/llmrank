@@ -2003,7 +2003,10 @@ def main(argv=None):
     aliases = load(ALIASES)
 
     prune_changed = False
-    if args.prune:
+    # A refresh must also prune first: aliases and old rows that point at models
+    # retired from models.dev would otherwise be resurrected by the refresh and
+    # fail validation before the separate --prune workflow step can run.
+    if args.prune or args.refresh is not None:
         # Work on copies so a failed guard or validation never leaves the
         # in-memory snapshot half-pruned. Nothing is written here: the prune is
         # only saved together with the run that finally validates its output.

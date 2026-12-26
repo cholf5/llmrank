@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODELS, MODEL_BY_ID } from '../data';
+import { MODELS, MODEL_BY_ID, scoreFor } from '../data';
 import { definitionForMetric, universeForMetric, type MetricDefinition } from './config';
 import { isMetricEligible } from './eligibility';
 import { countLabs } from './labs';
@@ -60,8 +60,11 @@ describe('isMetricEligible', () => {
   });
 
   it('requires the benchmark score for arena ladders', () => {
-    const scored = MODEL_BY_ID.get('openai/gpt-6-luna')!;
-    expect(eligible(scored, 'capability', 'lmarena-elo')).toBe(true);
+    const scored = [...MODEL_BY_ID.values()].find(
+      (model) => scoreFor(model, 'lmarena-elo') != null,
+    );
+    expect(scored).toBeDefined();
+    expect(eligible(scored!, 'capability', 'lmarena-elo')).toBe(true);
     expect(eligible(base, 'capability', 'lmarena-elo')).toBe(false);
   });
 
@@ -82,6 +85,10 @@ describe('eligible lab counts', () => {
   });
 
   it('drops a lab with no eligible value rows', () => {
-    expect(labCountsFor('value').has('sakana')).toBe(false);
+    const allLabs = new Set(MODELS.map((model) => model.lab));
+    const valueLabs = labCountsFor('value');
+    const missing = [...allLabs].find((lab) => !valueLabs.has(lab));
+    expect(missing).toBeDefined();
+    expect(valueLabs.has(missing!)).toBe(false);
   });
 });

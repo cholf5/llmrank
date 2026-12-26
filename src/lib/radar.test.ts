@@ -4,7 +4,6 @@ import {
   ARENA_MODELS_BY_BENCHMARK,
   BENCHMARKS,
   MODELS,
-  scoreFor,
 } from '../data';
 import {
   RADAR_AXES,
@@ -44,13 +43,10 @@ describe('radar data', () => {
     }
   });
 
-  it('ranks a model on a board it actually appears on', () => {
-    const model = MODELS.find((item) => {
-      const agent = scoreFor(item, AGENT_BENCHMARK);
-      return agent != null && item.blend != null && item.blend > 0;
-    });
-    expect(model).toBeDefined();
+  it('ranks each model on a board it actually appears on', () => {
     for (const item of RADAR_AXES) {
+      const model = MODELS.find((candidate) => item.get(candidate) != null);
+      expect(model, item.key).toBeDefined();
       const reading = radarReading(model!, item);
       expect(reading.pct, item.key).not.toBeNull();
       expect(reading.pct!, item.key).toBeGreaterThanOrEqual(0);
@@ -73,22 +69,21 @@ describe('radar data', () => {
   });
 
   it('leaves a board empty instead of ranking a model that has no score', () => {
-    const model = MODELS.find((item) => scoreFor(item, 'lmarena-elo') == null);
-    expect(model).toBeDefined();
-    const reading = radarReading(model!, axis('text'));
+    const unmeasured = MODELS[0];
+    const emptyAxis = { ...axis('text'), get: () => null };
+    const reading = radarReading(unmeasured, emptyAxis);
     expect(reading.pct).toBeNull();
     expect(reading.rank).toBeNull();
     expect(reading.total).toBeGreaterThan(20);
   });
 
   it('treats a zero blend as free rather than missing', () => {
-    const free = MODELS.find((model) => model.blend === 0);
-    expect(free).toBeDefined();
-    const price = radarReading(free!, axis('price'));
+    const free = { ...MODELS[0], blend: 0, value: null };
+    const price = radarReading(free, axis('price'));
     expect(price.pct).not.toBeNull();
     expect(price.rank).toBe(1);
     // Free cannot be divided into value per dollar, so that axis stays empty.
-    expect(radarReading(free!, axis('value')).rank).toBeNull();
+    expect(radarReading(free, axis('value')).rank).toBeNull();
   });
 
   it('uses an effort variant own score, not its base model score', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODELS } from '../data';
+import { MODELS, scoreFor } from '../data';
 import { matchesFilters, type FilterInput } from './filters';
 import type { Model } from './types';
 
@@ -126,11 +126,15 @@ describe('query filter', () => {
 });
 
 describe('benchmark and measured filters', () => {
-  const scored = MODELS.find((entry) => entry.id === 'openai/gpt-6-luna')!;
+  function scoredModel() {
+    const scored = MODELS.find((entry) => scoreFor(entry, 'lmarena-agent') != null);
+    expect(scored).toBeDefined();
+    return scored!;
+  }
 
   it('keeps only models with the active benchmark score', () => {
     expect(
-      matchesFilters(scored, filters({ benchmarkId: 'lmarena-agent' })),
+      matchesFilters(scoredModel(), filters({ benchmarkId: 'lmarena-agent' })),
     ).toBe(true);
     expect(
       matchesFilters(model(), filters({ benchmarkId: 'lmarena-agent' })),
@@ -138,7 +142,7 @@ describe('benchmark and measured filters', () => {
   });
 
   it('keeps only models with measured coverage when measuredOnly is on', () => {
-    expect(matchesFilters(scored, filters({ measuredOnly: true }))).toBe(true);
+    expect(matchesFilters(scoredModel(), filters({ measuredOnly: true }))).toBe(true);
     expect(matchesFilters(model(), filters({ measuredOnly: true }))).toBe(false);
   });
 });
