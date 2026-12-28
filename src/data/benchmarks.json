@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-26",
+  "asOf": "2026-12-28",
   "notes": "DeepSWE v1.1 is a manually reviewed top-10 snapshot. SWE-bench Verified uses one mini-SWE-agent major series (bash-only) at a time; LMArena Agent Arena uses the agent_capability index plus per-task cost from the agent config; LMArena text uses the text arena (style control, overall). LMArena keeps one entry per reasoning-effort configuration (Max, xHigh, High, ...). LiveBench 2.0 uses the published suite weights; BFCL uses native function-calling (FC) rows only. Scores are facts cited from the listed source and date, not re-run by this project.",
   "benchmarks": [
     {
@@ -404,7 +404,10 @@
     "anthropic/claude-opus-4-1": {
       "lmarena-elo": 1449.7
     },
-    "anthropic/claude-opus-4-1::default": {
+    "anthropic/claude-opus-4-1-20250805": {
+      "lmarena-elo": 1447.8
+    },
+    "anthropic/claude-opus-4-1-20250805::default": {
       "lmarena-elo": 1447.8
     },
     "anthropic/claude-opus-4-1::thinking": {
@@ -549,15 +552,15 @@
     "cohere/c4ai-aya-expanse-32b::default": {
       "lmarena-elo": 1267.4
     },
-    "cohere/command-a-03-2025": {
+    "cohere/command-a": {
       "bfcl": 46.5,
-      "lmarena-elo": 1353.8
-    },
-    "cohere/command-a-03-2025::default": {
       "lmarena-elo": 1353.8
     },
     "cohere/command-a-reasoning-08-2025": {
       "bfcl": 57.1
+    },
+    "cohere/command-a::default": {
+      "lmarena-elo": 1353.8
     },
     "cohere/command-r-08-2024": {
       "lmarena-elo": 1227.2
@@ -567,6 +570,12 @@
     },
     "cohere/command-r7b-12-2024": {
       "bfcl": 32.1
+    },
+    "deepseek/deepseek-chat-v3-0324": {
+      "lmarena-elo": 1395.0
+    },
+    "deepseek/deepseek-chat-v3-0324::default": {
+      "lmarena-elo": 1395.0
     },
     "deepseek/deepseek-r1": {
       "lmarena-elo": 1398.0
@@ -1113,7 +1122,7 @@
     "mistral/mixtral-8x7b-instruct-v0.1::default": {
       "lmarena-elo": 1197.5
     },
-    "moonshotai/kimi-k2-0905": {
+    "moonshotai/kimi-k2-instruct": {
       "bfcl": 59.1
     },
     "moonshotai/kimi-k2-thinking": {
@@ -1867,7 +1876,7 @@
         "non_live": 88.7,
         "web_search": 81.0
       },
-      "cohere/command-a-03-2025": {
+      "cohere/command-a": {
         "live": 78.5,
         "memory": 16.6,
         "multi_turn": 29.5,
@@ -1979,7 +1988,7 @@
         "non_live": 73.6,
         "web_search": 31.0
       },
-      "moonshotai/kimi-k2-0905": {
+      "moonshotai/kimi-k2-instruct": {
         "live": 78.7,
         "memory": 29.0,
         "multi_turn": 50.6,
@@ -3838,7 +3847,15 @@
         "instruction_following": 1457.6,
         "math": 1443.5
       },
-      "anthropic/claude-opus-4-1::default": {
+      "anthropic/claude-opus-4-1-20250805": {
+        "chinese": 1466.5,
+        "coding": 1504.4,
+        "creative_writing": 1441.9,
+        "hard_prompts": 1477.6,
+        "instruction_following": 1453.8,
+        "math": 1433.0
+      },
+      "anthropic/claude-opus-4-1-20250805::default": {
         "chinese": 1466.5,
         "coding": 1504.4,
         "creative_writing": 1441.9,
@@ -4130,7 +4147,7 @@
         "instruction_following": 1249.2,
         "math": 1233.8
       },
-      "cohere/command-a-03-2025": {
+      "cohere/command-a": {
         "chinese": 1360.2,
         "coding": 1388.4,
         "creative_writing": 1335.5,
@@ -4138,7 +4155,7 @@
         "instruction_following": 1341.7,
         "math": 1310.0
       },
-      "cohere/command-a-03-2025::default": {
+      "cohere/command-a::default": {
         "chinese": 1360.2,
         "coding": 1388.4,
         "creative_writing": 1335.5,
@@ -4161,6 +4178,22 @@
         "hard_prompts": 1215.4,
         "instruction_following": 1200.0,
         "math": 1177.8
+      },
+      "deepseek/deepseek-chat-v3-0324": {
+        "chinese": 1415.5,
+        "coding": 1427.6,
+        "creative_writing": 1389.3,
+        "hard_prompts": 1407.8,
+        "instruction_following": 1377.4,
+        "math": 1365.8
+      },
+      "deepseek/deepseek-chat-v3-0324::default": {
+        "chinese": 1415.5,
+        "coding": 1427.6,
+        "creative_writing": 1389.3,
+        "hard_prompts": 1407.8,
+        "instruction_following": 1377.4,
+        "math": 1365.8
       },
       "deepseek/deepseek-r1": {
         "chinese": 1428.6,
@@ -7672,8 +7705,8 @@
         "rank": 135,
         "variant": "Thinking"
       },
-      "anthropic/claude-opus-4-1::default": {
-        "modelId": "anthropic/claude-opus-4-1",
+      "anthropic/claude-opus-4-1-20250805::default": {
+        "modelId": "anthropic/claude-opus-4-1-20250805",
         "name": "Claude Opus 4.1 (20250805)",
         "rank": 97,
         "variant": null
@@ -7810,8 +7843,8 @@
         "rank": 332,
         "variant": null
       },
-      "cohere/command-a-03-2025::default": {
-        "modelId": "cohere/command-a-03-2025",
+      "cohere/command-a::default": {
+        "modelId": "cohere/command-a",
         "name": "Command A (03-2025)",
         "rank": 232,
         "variant": null
@@ -7820,6 +7853,12 @@
         "modelId": "cohere/command-r-08-2024",
         "name": "Command R",
         "rank": 353,
+        "variant": null
+      },
+      "deepseek/deepseek-chat-v3-0324::default": {
+        "modelId": "deepseek/deepseek-chat-v3-0324",
+        "name": "DeepSeek-V3 (0324)",
+        "rank": 186,
         "variant": null
       },
       "deepseek/deepseek-r1-0528::default": {
